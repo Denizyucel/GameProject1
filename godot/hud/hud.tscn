@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://hud/skill_slot.gd" id="13_skill_slot"]
 [ext_resource type="Texture2D" path="res://assets/hud/skills/create-skeleton.png" id="14_skill_skeleton"]
 [ext_resource type="Texture2D" path="res://assets/hud/skills/create-golem.png" id="15_skill_golem"]
+[ext_resource type="Script" path="res://hud/camera_toggle.gd" id="16_camera_toggle"]
 
 [sub_resource type="ShaderMaterial" id="KayipCanMalzemesi"]
 shader = ExtResource("6_fill")
@@ -444,6 +445,19 @@ offset_bottom = 166.0
 grow_horizontal = 0
 mouse_filter = 2
 script = ExtResource("11_minimap")
+
+[node name="KameraSecimi" type="Button" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -330.0
+offset_top = 16.0
+offset_right = -180.0
+offset_bottom = 46.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Kamera: İzometrik"
+script = ExtResource("16_camera_toggle")
 
 [node name="Gorevler" type="VBoxContainer" parent="."]
 visible = false

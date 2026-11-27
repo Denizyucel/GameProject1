@@ -269,6 +269,13 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   çağrılır (static active; ara sahnede kamera yok, hiçbir şey yapmaz). Miktar "trauma"da birikir, saniyede 2
   söner; kayma ekran düzleminde, trauma'nın karesi x SHAKE_REACH (1 m) / zoom. Kılıç darbesi 0.35 (~5 piksel),
   mızrak isabeti 0.3, oyuncu hasar alınca 0.5, mühür kırılınca 0.6; iskeletlerin vuruşu sarsmaz.
+- Kamera kipi (izometrik / TPS): camera_follow.gd. GameCamera.third_person (static, sahne yeniden yüklense de kalır),
+  GameCamera.toggle(); HUD'da sağ üstte küçük haritanın solunda düğme (hud.tscn KameraSecimi + hud/camera_toggle.gd,
+  focus_mode yok: Boşluk/Enter basmasın) ve V tuşu. TPS: perspektif, 60° fov, karakterin göğsüne (1.5 m) 5.5 m / zoom
+  uzaktan ~20° yukarıdan bakar; karakter tıklamayla yürürken/kovalarken kamera yavaşça arkasına döner (yaw), WASD ile
+  yürürken dönmez (dönseydi A'ya basılı tutunca daire çizerdi), Q / E elle döndürür. Tıklama, düşman seçme, WASD, küçük
+  harita kameranın kendisinden okuduğu için iki kipte de çalışır. see_through.gd perspektifte ışını kameranın konumuna
+  çeker. Kameranın çarpışması yok (duvarın içine girebilir). Deneme: tools/camera_test.gd.
 - Altın Şampiyon (yan görev zinciri): enemy.gd champion = true → CHAMPION_STYLE ("Altın Şampiyon": 160 can, 12 hasar,
   1.3 boy, koşarak kovalar, kas gösterir); flash_material'de nabız atan altın parıltı (vurulunca kırmızıya döner) ve
   altın OmniLight3D (AltinIsik; ölünce söner). main.CHAMPION_AT (-11, 0, 46), Kül Yolu'nda gotik patikanın güneyi;
@@ -494,6 +501,7 @@ Sıradaki: birlikte kararlaştırılacak.
 Ayrıntılı plan: Necromancer-Baslangic-Plani.md
 
 ## Sonra
+- TPS kamerası: duvara/eve girmesin (çarpışma ya da yaklaşma), fareyle döndürme (orta tuş), köy evleri kamerayı örtünce saydamlaşma
 - Yol düzleştirme: ızgara yolundaki gereksiz kırılmaları kaldır (görüş hattı kontrolü)
 - Sahneye biraz daha ışık; parçalar şu an çok koyu
 - planlar/yanik-kutuphane-ornek.svg'yi koda göre güncelle (yüksek duvar, duvar rafı, çatı kemeri yok)

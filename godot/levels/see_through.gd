@@ -77,6 +77,8 @@ func check() -> void:
 	var feet := Terrain.on_ground(player.global_position) # karakter ekranda zeminin üstünde durur
 	var here := Vector2(feet.x, feet.z)
 	var to_camera := camera.global_transform.basis.z * RAY_LENGTH # kamera -z'ye bakar; +z kameraya doğru
+	# TPS (perspektif): ışınlar her noktadan kameranın kendisine gider; izometrikte hepsi paralel
+	var perspective := camera.projection == Camera3D.PROJECTION_PERSPECTIVE
 	for piece in pieces:
 		var hides := false
 		if here.distance_squared_to(piece["at"]) < REACH * REACH:
@@ -84,7 +86,8 @@ func check() -> void:
 			var box: AABB = piece["box"]
 			for height in BODY_HEIGHTS:
 				var from: Vector3 = feet + Vector3.UP * height
-				if box.intersects_segment(to_local * from, to_local * (from + to_camera)):
+				var to: Vector3 = camera.global_position if perspective else from + to_camera
+				if box.intersects_segment(to_local * from, to_local * to):
 					hides = true
 					break
 		if hides and not piece["hidden"] and not faded.has(piece):
