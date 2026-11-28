@@ -545,6 +545,12 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   paralel uzaklık (0.7 m); izin yukarı süzülmesi yerel yukarıya çevrilir. Sahne planet/planet_spear.tscn.
   Deneme: tools/planet_spear_test.gd (düşmana sağ tık, iki düşmanı delip geçme (testte donduruluyorlar), bekleme (manayla
   sayılır), binada kırılma, Ctrl + tık).
+  PBR kaplamalar (İNDİRİLDİ, henüz bağlanmadı): `node tools/textures/download_textures.mjs [1K|2K]` (proje kökünden;
+  curl + unzip; ~25 sn) ambientCG'den (hepsi CC0) 22 doku indirir → godot/textures/<anahtar>/color, normal (OpenGL),
+  roughness, ao.jpg + list.json (Git DIŞINDA, 1K'da 91 MB). Liste betiğin başındaki TEXTURES: 12 zemin türü (g_cimen ...
+  r_kaya, planet.gd GROUND sırası) + yapı (tugla, tas_duvar, arduvaz, siva, tahta, kapi, demir, heykel) + doğa (kabuk,
+  kaya). Doku değiştirmek: kimliği değiştir, o klasörü sil, betiği yeniden çalıştır. Sıradaki: zemin shader'ına
+  (planet_ground.gdshader) ve yapı malzemelerine (MATS'ın ts metre ölçüsüyle) takmak.
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
   bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.

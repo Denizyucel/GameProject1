@@ -11,3 +11,6 @@ planet/*.bin
 planet/planet_regions.json
 planet/decor/
 planet/buildings/
+
+# İndirilen PBR kaplamalar (ambientCG, CC0). Yeniden indirmek: node tools/textures/download_textures.mjs
+textures/
