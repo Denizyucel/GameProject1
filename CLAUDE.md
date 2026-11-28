@@ -522,7 +522,7 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   PlanetPlayer'a eski oyuncunun kılıcı: Shift + tık yerinde vuruş (attack1-4.fbx, 1.3 kat, darbe anı sağ elin en hızlı anı),
   düşmana tık kovala (go_to ile yol bulma, 0.3 sn'de bir) + 1.7 m'de ölene kadar vur; 10 hasar, 2.2 m, önde (HIT_ARC);
   HitStop 0.2, sarsıntı 0.35; enemy_under_cursor (ayaktan yerel yukarıya 2 m çizgi), is_target_valid, attack_target.
-  HUD'da düşman barı (DusmanCani) açıldı. Henüz yok: kemik mızrağı, golem, can iksiri, düşmanlar arası /
+  HUD'da düşman barı (DusmanCani) açıldı. Henüz yok: golem, can iksiri, düşmanlar arası /
   oyuncuyla itişme (crowd), ölüm animasyonu (oyuncu), düşmanlarda yol bulma.
   Deneme: tools/planet_combat_test.gd (yerleşim, pençe, gerçek tıkla öldürme ve mühür, Shift + tık).
   Ceset ve iskeletler (TAMAM): düşmanın bedeni yere varınca (buried) planet_world.on_buried: minions/corpse.tscn, yere göre
@@ -537,6 +537,14 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   nearest_corpse, has_golem (false: golem karesi gizli), golem, golem_cooldown, GOLEM_COOLDOWN, GOLEM_MANA var.
   Deneme: tools/planet_raise_test.gd (ceset, iskelet karesi, gerçek 1 tuşu, kalkış, takip, iskeletin dövüşü, serbest kalma;
   test current_scene'i elle verir).
+  Kemik mızrağı (TAMAM): sağ tık (Mac'te Ctrl + tık da), düşmanın üstüne tıklandıysa ona; PlanetPlayer.start_spear /
+  update_spear eski oyuncuyla aynı (spell1-3, 1.8 kat, el en hızlıyken 0.6 m önden göğüs hizasında çıkar, 12 mana, 0.8 sn
+  bekleme). planet/planet_spear.gd (PlanetSpear) eski effects/bone_spear.gd'yi GENİŞLETİR (16 m/sn, 14 m, delip geçer, her
+  düşmana bir kez 15 hasar aynı): uçuş yüzeyi izler (ground_direction, zeminden sabit yükseklik), engel PlanetMove.open_at
+  (yapı, gövde, deniz; banklar ve çeşme de yapı sayılır) ya da önündeki zemin mızraktan yüksekse kırılır; isabet yere
+  paralel uzaklık (0.7 m); izin yukarı süzülmesi yerel yukarıya çevrilir. Sahne planet/planet_spear.tscn.
+  Deneme: tools/planet_spear_test.gd (düşmana sağ tık, iki düşmanı delip geçme (testte donduruluyorlar), bekleme (manayla
+  sayılır), binada kırılma, Ctrl + tık).
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
   bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.

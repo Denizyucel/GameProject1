@@ -1,4 +1,4 @@
-# Küre gezegende Ruh Kıran: yürüme, kılıç dövüşü ve iskelet kaldırma büyüsü (start_cast; kemik mızrağı sonraki adımda).
+# Küre gezegende Ruh Kıran: yürüme, kılıç dövüşü, iskelet kaldırma büyüsü (start_cast) ve kemik mızrağı (sağ tık).
 # Düz dünyadan farkı: "yukarı" her yerde farklı = gezegenin merkezinden karaktere doğru yön (up). Karakterin yeri bu
 # yönle tutulur (direction, birim vektör); dünya konumu = yön x (yarıçap + zemin yüksekliği).
 # Yürürken yön küre üstünde kayar: adım, yüzeye teğet (yere paralel) bir vektör boyunca atılır, sonra yeniden
@@ -6,6 +6,7 @@
 # deniz, dik yamaç kapalı) ve köşeleri sırayla izlenir. Fare basılı tutulunca farenin peşinden yürür; WASD ekrana göre.
 # Dövüş (eski oyuncunun, characters/player.gd, kurallarıyla): Shift + tık olduğu yerde o yöne kılıç sallar; düşmana tık
 # onu kovalar, yetişince ölene kadar vurur. Darbe anı (sağ elin en hızlı anı) önündeki 2.2 m içindeki düşmana 10 hasar.
+# Sağ tık (Mac'te Ctrl + tık da): kemik mızrağı (planet/planet_spear.gd), düşmanın üstüne tıklandıysa ona; 12 mana, 0.8 sn bekleme.
 
 class_name PlanetPlayer
 extends Node3D
@@ -53,6 +54,14 @@ const SPELL_COUNT := 12
 const SPELL_FILE := "res://assets/animations/spell/spell%d.fbx"
 const SPELL_TIME_SCALE := 1.5
 const RAISE_MANA := 25.0 # bir iskelet kaldırma (planet_world.gd ve beceri çubuğu okur)
+# Kemik mızrağı (eski oyuncuyla aynı)
+const BONE_SPEAR := preload("res://planet/planet_spear.tscn")
+const SPEAR_SPELLS := [1, 2, 3] # Magic Spell Pack'in "Standing 1H Magic Attack 01-03"ü
+const SPEAR_TIME_SCALE := 1.8
+const SPEAR_COOLDOWN := 0.8 # iki mızrak arasında en az bu kadar saniye
+const SPEAR_HEIGHT := 1.3 # mızrağın çıktığı yükseklik (göğüs)
+const SPEAR_FORWARD := 0.6 # karakterin ne kadar önünden çıktığı
+const SPEAR_MANA := 12.0
 
 @export_file("*.fbx", "*.glb") var idle_file := "res://assets/character/idle.fbx"
 @export var idle_name := "mixamo_com"
@@ -94,6 +103,12 @@ var chase_timer := 0.0
 var spell_names: Array[String] = []
 var cast_time := -1.0 # büyü başladıysa kaç saniyedir sürdüğü; -1 ise büyü yapmıyor
 var cast_duration := 1.0
+var spear_moves: Array[Dictionary] = [] # her mızrak hareketi: {name, release}
+var spear: Dictionary = {} # süren mızrak büyüsü; boşsa yok
+var spear_time := 0.0
+var spear_released := false
+var spear_direction := Vector3.FORWARD # fırlatma yönü (teğet)
+var spear_ready_at := 0.0 # bir sonraki mızrağın atılabileceği an (saniye)
 
 
 func _ready() -> void:
@@ -122,6 +137,10 @@ func _ready() -> void:
 		var animation_name := "hareket/vurus%d" % (i + 1)
 		if animation_player.has_animation(animation_name):
 			attack_moves.append({"name": animation_name, "hit_moment": RigAnimations.fastest_hand_moment(animation_player, skeleton, animation_name)})
+	for index in SPEAR_SPELLS:
+		var spell_name := "hareket/buyu%d" % index
+		if animation_player.has_animation(spell_name):
+			spear_moves.append({"name": spell_name, "release": RigAnimations.fastest_hand_moment(animation_player, skeleton, spell_name, 0.4)})
 	animation_player.play("hareket/idle")
 	var sword_scene := load(SWORD_FILE) as PackedScene
 	if sword_scene:
@@ -211,6 +230,7 @@ func die() -> void:
 	attack = {}
 	attack_target = null
 	cast_time = -1.0
+	spear = {}
 	dead_time = 0.0
 	walking = true # set_walking beklemeye döndürsün
 	set_walking(false)
@@ -229,7 +249,51 @@ func respawn() -> void:
 
 ## Ölüyken, vururken ya da büyü yaparken yeni bir şey başlamaz
 func is_busy() -> bool:
-	return not alive or not attack.is_empty() or cast_time >= 0
+	return not alive or not attack.is_empty() or cast_time >= 0 or not spear.is_empty()
+
+
+## Kemik mızrağı büyüsünü başlat: hedefe dön, el hareketi oynar, fırlatma anında mızrak çıkar (update_spear)
+func start_spear(toward: Vector3) -> bool:
+	if is_busy() or spear_moves.is_empty() or Time.get_ticks_msec() / 1000.0 < spear_ready_at:
+		return false
+	if not spend_mana(SPEAR_MANA):
+		return false
+	target = Vector3.ZERO
+	path.clear()
+	holding = false
+	attack_target = null
+	walking = false
+	if (toward - global_position).length() > 0.05:
+		facing = tangent(toward - global_position)
+		apply_transform()
+	spear_direction = facing
+	spear = spear_moves.pick_random()
+	spear_time = 0.0
+	spear_released = false
+	spear_ready_at = Time.get_ticks_msec() / 1000.0 + SPEAR_COOLDOWN
+	animation_player.play(spear["name"], ATTACK_BLEND)
+	animation_player.seek(0.0, true)
+	animation_player.speed_scale = SPEAR_TIME_SCALE
+	return true
+
+
+func update_spear(delta: float) -> void:
+	spear_time += delta
+	var duration: float = animation_player.get_animation(spear["name"]).length / SPEAR_TIME_SCALE
+	var progress := spear_time / duration
+	if not spear_released and progress >= spear["release"]:
+		spear_released = true
+		var projectile: PlanetSpear = BONE_SPEAR.instantiate()
+		projectile.planet = planet
+		projectile.objects = objects
+		projectile.decor = decor
+		get_parent().add_child(projectile)
+		var start := (direction * planet.radius + spear_direction * SPEAR_FORWARD).normalized()
+		projectile.launch_on(start, spear_direction, SPEAR_HEIGHT)
+	if progress >= 1.0:
+		spear = {}
+		animation_player.play("hareket/idle", ANIMATION_BLEND)
+		animation_player.speed_scale = 1.0
 
 
 ## Büyüye başla: yürümeyi bırak, hedefe dön, rastgele bir büyü animasyonu. Süresini döndürür; meşgulse -1.
@@ -272,12 +336,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not alive:
 		return
 	var button := event as InputEventMouseButton
-	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+	if button == null or (button.button_index != MOUSE_BUTTON_LEFT and button.button_index != MOUSE_BUTTON_RIGHT):
 		return
-	holding = button.pressed and not button.shift_pressed
+	var spear_click := button.button_index == MOUSE_BUTTON_RIGHT or button.ctrl_pressed
+	if button.button_index == MOUSE_BUTTON_LEFT:
+		holding = button.pressed and not button.shift_pressed and not spear_click
 	if not button.pressed or is_busy():
 		return # vururken ya da büyü yaparken yeni bir şey başlamaz
 	var enemy := enemy_under_cursor(button.position)
+	if spear_click:
+		# Sağ tık (Mac'te Ctrl + tık da): kemik mızrağı, düşmanın üstüne tıklandıysa ona
+		var aim: Variant = enemy.global_position if enemy else ground_under(button.position)
+		if aim != null:
+			start_spear(aim)
+		return
 	if button.shift_pressed:
 		var point: Variant = ground_under(button.position)
 		if enemy:
@@ -446,6 +518,9 @@ func _physics_process(delta: float) -> void:
 	if not attack.is_empty():
 		update_attack(delta)
 		return # vururken yürümez
+	if not spear.is_empty():
+		update_spear(delta)
+		return # mızrak atarken yürümez
 	if cast_time >= 0:
 		cast_time += delta
 		if cast_time >= cast_duration:
