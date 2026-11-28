@@ -2,7 +2,8 @@
 # Arazi verisi tools/planet/build_planet.mjs ile üretilir (editörün koduyla birebir aynı) → planet_terrain.bin.
 # Küp-küre: küpün 6 yüzü şişirilip küreye çevrilir; her yüz (G+1) x (G+1) köşelik ızgara (G = 384, köşeler ~5 m arayla).
 # Her yüz 8 x 8 karoya bölünür (karo = ayrı mesh; ileride yakındakiler ayrıntılı, uzaktakiler kaba çizilecek).
-# Doku yok: her köşe zemin türünün rengini taşır (vertex color), su altında koyulaşır.
+# Zemin dokulu (gotik sonbahar; planet_ground_pbr.gdshader): her köşe kendi türünün ağırlığını taşır, türler arası yumuşak
+# geçiş. Dokular (godot/textures, Git dışında) yoksa eski hali: köşe rengi + gürültü (planet_ground.gdshader).
 
 class_name Planet
 extends Node3D
@@ -28,8 +29,19 @@ const GROUND := [
 	["r", "Kaya", "#706c66", 0, 0.0],
 ]
 
+# Zemin türlerinin dokuları (GROUND sırası; tools/textures/download_textures.mjs) ve bir tekrarlarının boyu (m)
+const GROUND_TEXTURES := ["g_cimen", "l_yaprak", "o_orman", "k_kara_orman", "d_toprak_yol", "c_kaldirim",
+	"f_tas_doseme", "m_bataklik", "h_funda", "t_tarla", "s_kum", "r_kaya"]
+const GROUND_SCALE := [4.5, 4.5, 4.5, 4.0, 4.0, 3.0, 4.0, 5.0, 4.5, 5.0, 5.0, 7.0]
+# Dokunun kendi büyük lekelerini silme oranı (tekrar baklava gibi görünmesin; taş döşemede taşların farkı kalsın)
+const GROUND_FLATTEN := [0.35, 0.6, 0.6, 0.6, 0.6, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 0.5]
+const TEXTURE_DIR := "res://textures/"
+const TANGENT_SIGN := -1.0 # Godot'nun teğet uzayı kuralına göre (tools/planet_ground_test.gd denetler)
+
 ## Karoların ayrıntısı: 1 = her köşe (en ayrıntılı), 2 = bir atlayarak, 4, 8...
 @export var step := 2
+## Zemin dokulu mu (godot/textures varsa). Kapalıysa eski hali: köşe rengi + gürültü.
+@export var use_textures := true
 ## Ayrıntı odağı (genelde oyuncu): yakınındaki karolar her köşeyle (NEAR_STEP) çizilir. Boşsa hepsi step ile kalır.
 @export var focus: Node3D
 
@@ -46,6 +58,8 @@ var heights: Array[PackedFloat32Array] = [] # yüz başına (G+1)^2 yükseklik (
 var types: Array[PackedByteArray] = [] # yüz başına zemin türü (GROUND sırası)
 var colors: Array[Color] = []
 var ground_material: ShaderMaterial
+var textured := false # zemin dokulu mu (dokular varsa)
+var cell_m := 1.0 # küp yüzünde köşe aralığı (m): UV = köşe sırası x cell_m
 var tiles: Array[Dictionary] = [] # {mesh, f, ti, tj, step, center (yön)}
 var lod_left := 0.0
 var lod_queue: Array = [] # [karo, istenen adım]
@@ -65,9 +79,13 @@ func _ready() -> void:
 		return
 	for g in GROUND:
 		colors.append(Color.html(g[2]))
-	# Editörün zemini: köşe rengi + dünya konumuna göre gürültü, kaldırım / taş döşeme deseni, yaprak benekleri
-	ground_material = ShaderMaterial.new()
-	ground_material.shader = load("res://planet/planet_ground.gdshader")
+	cell_m = PI / 2 * radius / grid
+	ground_material = make_textured_material() if use_textures else null
+	textured = ground_material != null
+	if not textured:
+		# Editörün zemini: köşe rengi + dünya konumuna göre gürültü, kaldırım / taş döşeme deseni, yaprak benekleri
+		ground_material = ShaderMaterial.new()
+		ground_material.shader = load("res://planet/planet_ground.gdshader")
 	for f in 6:
 		for tj in TILES:
 			for ti in TILES:
@@ -240,10 +258,45 @@ func vertex_dir(f: int, i: int, j: int) -> Vector3:
 	return cube_dir(f, -1.0 + 2.0 * i / grid, -1.0 + 2.0 * j / grid)
 
 
+## Dokulu zemin: 12 türün renk / normal / pürüzlülük haritaları üç doku dizisine. Dokular yoksa null.
+## İçe aktarma ayarları (VRAM sıkıştırma + mipmap, .import dosyaları indirme betiğinden) sayesinde hepsi aynı biçimde
+## gelir ve olduğu gibi diziye girer.
+func make_textured_material() -> ShaderMaterial:
+	var layers := {"color": [], "normal": [], "roughness": []}
+	for key in GROUND_TEXTURES:
+		for map in layers:
+			var path: String = TEXTURE_DIR + key + "/" + map + ".jpg"
+			if not ResourceLoader.exists(path):
+				push_warning("Zemin dokusu yok (%s): renkli zemin kullanılıyor. İndirmek: node tools/textures/download_textures.mjs" % path)
+				return null
+			(layers[map] as Array).append((load(path) as Texture2D).get_image())
+	var material := ShaderMaterial.new()
+	material.shader = load("res://planet/planet_ground_pbr.gdshader")
+	var uniforms := {"color": "albedo_layers", "normal": "normal_layers", "roughness": "rough_layers"}
+	for map in layers:
+		var images: Array[Image] = []
+		images.assign(layers[map])
+		var array := Texture2DArray.new()
+		if array.create_from_images(images) != OK:
+			push_warning("Zemin dokuları aynı boyut/biçimde değil (%s): renkli zemin kullanılıyor" % map)
+			return null
+		material.set_shader_parameter(uniforms[map], array)
+	material.set_shader_parameter("scale", PackedFloat32Array(GROUND_SCALE))
+	material.set_shader_parameter("flatten", PackedFloat32Array(GROUND_FLATTEN))
+	var palette := PackedVector3Array()
+	for g in GROUND:
+		var c := Color.html(g[2]).srgb_to_linear()
+		palette.append(Vector3(c.r, c.g, c.b))
+	material.set_shader_parameter("palette", palette)
+	return material
+
+
 func vertex_color(f: int, ix: int) -> Color:
 	var h := heights[f][ix]
-	var c: Color = colors[types[f][ix]]
-	var v := 0.9 + float((ix * 2654435761) % 4294967296 % 1000) / 1000.0 * 0.2 # köşeden köşeye hafif ton farkı
+	var c: Color = Color.WHITE if textured else colors[types[f][ix]] # dokuluda yalnızca ton çarpanı
+	# Köşeden köşeye hafif ton farkı (dokuluda yok: düzgün dokuda köşe ızgarası baklava gibi görünüyordu; orada
+	# gölgelendiricinin geniş lekeli gürültüsü var)
+	var v := 1.0 if textured else 0.9 + float((ix * 2654435761) % 4294967296 % 1000) / 1000.0 * 0.2
 	c = Color(c.r * v, c.g * v, c.b * v)
 	if h < 0: # su altı: derinleştikçe koyu yeşil-mavi
 		c = c.lerp(Color(0.04, 0.07, 0.08), clampf(-h / 14.0, 0, 1))
@@ -260,7 +313,15 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 	var positions := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var vcolors := PackedColorArray()
-	var patterns := PackedVector2Array() # x: döşeme deseni, y: yaprak beneği (gölgelendiriciye UV ile gider)
+	var patterns := PackedVector2Array() # x: döşeme deseni, y: yaprak beneği (eski renkli zemine UV2 ile gider)
+	var uvs := PackedVector2Array() # metre cinsinden (dokulu zemin)
+	var tangents := PackedFloat32Array() # 4'er sayı: teğet (UV'nin u yönü) + işaret
+	# 12 tür ağırlığı, 4'erli üç dizi (paket diziler Array içinde kopyalanır: ayrı değişkenler)
+	var w0 := PackedFloat32Array()
+	var w1 := PackedFloat32Array()
+	var w2 := PackedFloat32Array()
+	var one_hot := PackedFloat32Array()
+	one_hot.resize(12)
 	var gw := grid + 1
 	for b in w:
 		for a in w:
@@ -270,9 +331,18 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 			var dir := vertex_dir(f, i, j)
 			positions.append(dir * (radius + hf[ix]))
 			vcolors.append(vertex_color(f, ix))
-			var ground: Array = GROUND[types[f][ix]]
+			var type := types[f][ix]
+			var ground: Array = GROUND[type]
 			patterns.append(Vector2(ground[3], ground[4]))
-			normals.append(surface_normal(f, i, j, s, dir))
+			var nrm := surface_normal(f, i, j, s, dir)
+			normals.append(nrm)
+			uvs.append(Vector2(i, j) * cell_m)
+			tangents.append_array(surface_tangent(f, i, j, s, nrm))
+			one_hot.fill(0.0)
+			one_hot[type] = 1.0
+			w0.append_array(one_hot.slice(0, 4))
+			w1.append_array(one_hot.slice(4, 8))
+			w2.append_array(one_hot.slice(8, 12))
 	# Godot'da ön yüz saat yönünde dizilen üçgendir; arka yüzde (çift yüzlü malzeme) normal ters çevrilir ve güneş
 	# ışığı gelmez. Küpün bazı yüzlerinde köşe sırası ayna gibi ters: ilk üçgen dışarıdan saat yönünün tersindeyse çevir.
 	var outward := (positions[1] - positions[0]).cross(positions[w] - positions[0]).dot(positions[0]) > 0
@@ -298,6 +368,11 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 			normals.append(normals[li])
 			vcolors.append(vcolors[li])
 			patterns.append(patterns[li])
+			uvs.append(uvs[li])
+			tangents.append_array(tangents.slice(li * 4, li * 4 + 4))
+			w0.append_array(w0.slice(li * 4, li * 4 + 4))
+			w1.append_array(w1.slice(li * 4, li * 4 + 4))
+			w2.append_array(w2.slice(li * 4, li * 4 + 4))
 		for q in edge.size() - 1:
 			var s0: int = first + q
 			indices.append_array([edge[q], edge[q + 1], s0, edge[q + 1], s0 + 1, s0])
@@ -306,10 +381,20 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = positions
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = vcolors
-	arrays[Mesh.ARRAY_TEX_UV] = patterns
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = patterns
 	arrays[Mesh.ARRAY_INDEX] = indices
+	var flags := 0
+	if textured:
+		arrays[Mesh.ARRAY_TANGENT] = tangents
+		arrays[Mesh.ARRAY_CUSTOM0] = w0
+		arrays[Mesh.ARRAY_CUSTOM1] = w1
+		arrays[Mesh.ARRAY_CUSTOM2] = w2
+		flags = (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
+			| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
+			| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 	return mesh
 
 
@@ -323,6 +408,16 @@ func surface_normal(f: int, i: int, j: int, s: int, dir: Vector3) -> Vector3:
 	var dv := point(f, i, jb) - point(f, i, ja)
 	var nrm := du.cross(dv).normalized()
 	return -nrm if nrm.dot(dir) < 0 else nrm
+
+
+## Köşenin teğeti (normal haritası için): UV'nin u yönü (i artarken) yüzeye yatırılmış + işaret (v yönü, j artarken,
+## normal x teğet ile aynı tarafta mı). Küpün ayna gibi ters yüzlerinde işaret -1 çıkar.
+func surface_tangent(f: int, i: int, j: int, s: int, nrm: Vector3) -> Array:
+	var du := point(f, mini(i + s, grid), j) - point(f, maxi(i - s, 0), j)
+	var dv := point(f, i, mini(j + s, grid)) - point(f, i, maxi(j - s, 0))
+	var t := (du - nrm * nrm.dot(du)).normalized()
+	var sign := TANGENT_SIGN if nrm.cross(t).dot(dv) > 0 else -TANGENT_SIGN
+	return [t.x, t.y, t.z, sign]
 
 
 func point(f: int, i: int, j: int) -> Vector3:

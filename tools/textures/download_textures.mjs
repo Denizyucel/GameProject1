@@ -90,4 +90,20 @@ for (const [key, source, what] of TEXTURES) {
 	writeFileSync(stamp, want + '\n');
 	console.log(`indi  ${key} (${source}): ${got.join(', ')}  — ${what}`);
 }
+
+// Godot'nun içe aktarma ayarları: GPU sıkıştırması (VRAM) + mipmap. Böylece zemin bunları doku dizisine (Texture2DArray)
+// olduğu gibi koyabilir. Normal haritası düz RGB kalır (Godot'nun normal sıkıştırması mavi kanalı atar).
+// Godot dosyanın geri kalanını ilk içe aktarmada kendisi doldurur.
+for (const [key] of TEXTURES) {
+	const dir = join(out, key);
+	if (!existsSync(dir)) continue;
+	for (const f of readdirSync(dir)) {
+		if (!f.endsWith('.jpg') || existsSync(join(dir, f + '.import'))) continue;
+		writeFileSync(join(dir, f + '.import'), [
+			'[remap]', '', 'importer="texture"', 'type="CompressedTexture2D"', '', '[params]', '',
+			'compress/mode=2', 'compress/high_quality=false', `compress/normal_map=${f === 'normal.jpg' ? 2 : 0}`,
+			'mipmaps/generate=true', 'detect_3d/compress_to=0', '',
+		].join('\n'));
+	}
+}
 writeFileSync(join(out, 'list.json'), JSON.stringify(TEXTURES.map(([key, source, what]) => ({ key, source, what, res })), null, '\t'));

@@ -545,14 +545,28 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   paralel uzaklık (0.7 m); izin yukarı süzülmesi yerel yukarıya çevrilir. Sahne planet/planet_spear.tscn.
   Deneme: tools/planet_spear_test.gd (düşmana sağ tık, iki düşmanı delip geçme (testte donduruluyorlar), bekleme (manayla
   sayılır), binada kırılma, Ctrl + tık).
-  PBR kaplamalar (İNDİRİLDİ, henüz bağlanmadı; tema GOTİK + SONBAHAR, kullanıcı istedi: karanlık, yosunlu, yıpranmış taş,
-  kuru yaprak, solmuş çimen): `node tools/textures/download_textures.mjs [1k|2k]` (proje kökünden; curl + unzip; ~16 sn)
-  Poly Haven ("ph:") ve ambientCG ("acg:") dokularını (hepsi CC0) indirir → godot/textures/<anahtar>/color, normal
-  (OpenGL), roughness, ao.jpg + kaynak.txt + list.json (Git DIŞINDA, 1k'da 65 MB). Liste betiğin başındaki TEXTURES:
-  12 zemin türü (g_cimen ... r_kaya, planet.gd GROUND sırası) + yapı (tugla isli koyu, tas_duvar kale, arduvaz yosunlu,
-  siva, tahta, kapi çivili, demir, heykel yosunlu kumtaşı) + doğa (kabuk yosunlu meşe, kaya yosunlu). Doku değiştirmek:
-  listede kimliği değiştir, betiği yeniden çalıştır (kaynak.txt farklıysa yenisini indirir). Sıradaki: zemin shader'ına
-  (planet_ground.gdshader) ve yapı malzemelerine (MATS'ın ts metre ölçüsüyle) takmak.
+  PBR kaplamalar (tema GOTİK + SONBAHAR, kullanıcı istedi: karanlık, yosunlu, yıpranmış taş, kuru yaprak, solmuş çimen):
+  `node tools/textures/download_textures.mjs [1k|2k]` (proje kökünden; curl + unzip; ~16 sn) Poly Haven ("ph:") ve
+  ambientCG ("acg:") dokularını (hepsi CC0) indirir → godot/textures/<anahtar>/color, normal (OpenGL), roughness, ao.jpg +
+  kaynak.txt + list.json (Git DIŞINDA, 1k'da 65 MB) ve her jpg'ye .import yazar (VRAM sıkıştırma + mipmap; sonra
+  `godot --headless --path godot --import`). Liste betiğin başındaki TEXTURES: 12 zemin türü (g_cimen ... r_kaya, planet.gd
+  GROUND sırası) + yapı (tugla, tas_duvar, arduvaz, siva, tahta, kapi, demir, heykel) + doğa (kabuk, kaya). Doku
+  değiştirmek: kimliği değiştir, betiği yeniden çalıştır (kaynak.txt farklıysa yenisini indirir).
+  Dokulu zemin (TAMAM): planet/planet_ground_pbr.gdshader. planet.gd make_textured_material 12 türün renk / normal /
+  pürüzlülük jpg'lerini üç Texture2DArray'e koyar (hepsi aynı DXT1 1024 + mipmap: işlemsiz, açılışa yük yok). Köşe başına
+  12 tür ağırlığı (CUSTOM0-2, tek tür 1), UV metre (köşe sırası x cell_m ~5.1 m), teğet (surface_tangent; TANGENT_SIGN -1:
+  Godot'nun MikkTSpace'iyle denetlendi), eski desen bilgisi UV2'de (eski planet_ground.gdshader onu okur). Gölgelendirici:
+  üçgende ≤3 tür (textureGrad: dallanmada mipmap için), ağırlık^sharpness ile geçiş; tür başına GROUND_SCALE (bir tekrarın
+  boyu, m; izometrik 18 m görüşe göre 3-7 m: küçükken yapraklar 3 piksele iniyordu), palette'e tint 0.5 (dokunun ortalaması
+  (en küçük mipmap) editörün tür rengine yarı yarıya çekilir: desen dokudan, ton sonbahar paletinden), GROUND_FLATTEN
+  (dokunun büyük lekeleri bulanık haline (mip 4.5) bölünüp silinir: her tekrarda aynı yerdeki leke eğik bakışta baklava
+  deseni yapıyordu; kumda 1, taş döşemede 0.3), tekrar kırma (ikinci örnek 0.6 kat boyda + döndürülmüş, dünya gürültüsüyle
+  kontrastı koruyarak karışır), macro (geniş lekeli dünya gürültüsü). Dokuluda köşe başına rastgele ton yok (düzgün
+  dokuda köşe ızgarası görünüyordu). Planet.use_textures (Inspector) kapatılınca ya da dokular yoksa eski renkli zemin.
+  Deneme: tools/planet_ground_test.gd (oyuncusuz; teğet işaretini denetler, Ashford/Ravensgate ve her türden görüntü;
+  ek: zoom, renkli, kisa, golgesiz). Bulut kapsayıcısında: Godot 4.7.1 + xvfb-run + lavapipe (VK_ICD_FILENAMES=
+  /opt/lavapipe/lvp_icd.json); yazılımla çizildiği için kare süreleri anlamsız. Sıradaki: yapı malzemeleri (MATS'ın ts
+  metre ölçüsüyle) ve ağaç kabuğu / kaya dekoru. Küp yüz sınırlarında UV atlar (dikiş) — henüz bakılmadı.
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
   bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.

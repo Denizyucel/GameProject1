@@ -1,7 +1,7 @@
 // Gezegenin zemini: editörün (Neogotik Gezegen) groundMat'ının aynısı.
 // Köşe rengi (zemin türü) üstüne dünya konumuna göre 3 katlı gürültü (renk %80-120), arnavut kaldırımında sık ve
-// taş döşemede seyrek taş derzleri, yapraklı zeminlerde turuncu yaprak benekleri. UV.x = döşeme deseni (1 kaldırım,
-// 2 taş döşeme), UV.y = yaprak beneği oranı (planet.gd GROUND).
+// taş döşemede seyrek taş derzleri, yapraklı zeminlerde turuncu yaprak benekleri. UV2.x = döşeme deseni (1 kaldırım,
+// 2 taş döşeme), UV2.y = yaprak beneği oranı (planet.gd GROUND).
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -29,8 +29,8 @@ vec3 to_linear(vec3 c) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	paving = UV.x;
-	leaves = UV.y;
+	paving = UV2.x;
+	leaves = UV2.y;
 }
 
 void fragment() {
