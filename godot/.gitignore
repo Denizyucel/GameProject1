@@ -4,3 +4,10 @@
 # Modeller, dokular ve animasyonlar: lisans ham dosyaların dağıtılmasına izin vermiyor, repoya girmesin.
 # Asılları ../public/models içinde; buraya kopyalanır.
 assets/
+
+# Gezegenin üretilen dosyaları: kodla birkaç saniyede yeniden oluşur (proje kökünden):
+#   node tools/planet/build_planet.mjs && node tools/planet/build_decor.mjs && node tools/planet/build_buildings.mjs
+planet/*.bin
+planet/planet_regions.json
+planet/decor/
+planet/buildings/

@@ -1,0 +1,369 @@
+# Küre gezegen (kullanıcının "Neogotik Gezegen" editöründen): 1250 m yarıçaplı, sonbahar renkli.
+# Arazi verisi tools/planet/build_planet.mjs ile üretilir (editörün koduyla birebir aynı) → planet_terrain.bin.
+# Küp-küre: küpün 6 yüzü şişirilip küreye çevrilir; her yüz (G+1) x (G+1) köşelik ızgara (G = 384, köşeler ~5 m arayla).
+# Her yüz 8 x 8 karoya bölünür (karo = ayrı mesh; ileride yakındakiler ayrıntılı, uzaktakiler kaba çizilecek).
+# Doku yok: her köşe zemin türünün rengini taşır (vertex color), su altında koyulaşır.
+
+class_name Planet
+extends Node3D
+
+const DATA_PATH := "res://planet/planet_terrain.bin"
+const TILES := 8 # yüz başına karo (bir kenarda)
+const SKIRT := 6.0 # karo kenarlarından aşağı sarkan perde (m): komşu karo farklı ayrıntıda çizilince arada boşluk görünmesin
+
+# Zemin türleri: editördeki GT dizisiyle aynı sıra ve renkler
+const GROUND := [
+	["g", "Sonbahar çimeni", "#6b6834"],
+	["l", "Yaprak örtüsü", "#8a461c"],
+	["o", "Sonbahar ormanı", "#6e3c18"],
+	["k", "Kara orman", "#3c3125"],
+	["d", "Toprak yol", "#6a4f33"],
+	["c", "Arnavut kaldırımı", "#5c5852"],
+	["f", "Taş döşeme", "#888275"],
+	["m", "Bataklık", "#4a4430"],
+	["h", "Funda bozkırı", "#604756"],
+	["t", "Tarla", "#5c4028"],
+	["s", "Kum ve kıyı", "#a39070"],
+	["r", "Kaya", "#706c66"],
+]
+
+## Karoların ayrıntısı: 1 = her köşe (en ayrıntılı), 2 = bir atlayarak, 4, 8...
+@export var step := 2
+## Ayrıntı odağı (genelde oyuncu): yakınındaki karolar her köşeyle (NEAR_STEP) çizilir. Boşsa hepsi step ile kalır.
+@export var focus: Node3D
+
+const NEAR_STEP := 1
+const NEAR_RANGE := 260.0 # odağa bundan yakın karolar ayrıntılı (m; karo ~250 m)
+const LOD_EVERY := 0.4 # saniye
+const REBUILDS_PER_FRAME := 2
+
+static var active: Planet
+
+var radius := 1250
+var grid := 384
+var heights: Array[PackedFloat32Array] = [] # yüz başına (G+1)^2 yükseklik (m, deniz seviyesi 0)
+var types: Array[PackedByteArray] = [] # yüz başına zemin türü (GROUND sırası)
+var colors: Array[Color] = []
+var ground_material: StandardMaterial3D
+var tiles: Array[Dictionary] = [] # {mesh, f, ti, tj, step, center (yön)}
+var lod_left := 0.0
+var lod_queue: Array = [] # [karo, istenen adım]
+
+
+func _enter_tree() -> void:
+	active = self
+
+
+func _exit_tree() -> void:
+	if active == self:
+		active = null
+
+
+func _ready() -> void:
+	if not load_data():
+		return
+	for g in GROUND:
+		colors.append(Color.html(g[2]))
+	ground_material = StandardMaterial3D.new()
+	ground_material.vertex_color_use_as_albedo = true
+	ground_material.vertex_color_is_srgb = true
+	ground_material.roughness = 0.95
+	ground_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for f in 6:
+		for tj in TILES:
+			for ti in TILES:
+				var mesh := MeshInstance3D.new()
+				mesh.name = "Karo_%d_%d_%d" % [f, ti, tj]
+				mesh.mesh = build_tile(f, ti, tj, step)
+				mesh.material_override = ground_material
+				add_child(mesh)
+				var cells := grid / TILES
+				tiles.append({"mesh": mesh, "f": f, "ti": ti, "tj": tj, "step": step,
+					"center": vertex_dir(f, ti * cells + cells / 2, tj * cells + cells / 2)})
+	add_child(make_sea())
+
+
+func _process(delta: float) -> void:
+	if focus == null or tiles.is_empty():
+		return
+	lod_left -= delta
+	if lod_left <= 0:
+		lod_left = LOD_EVERY
+		lod_queue.clear()
+		var here := focus.global_position
+		for tile in tiles:
+			var center: Vector3 = tile["center"] * radius
+			var want := NEAR_STEP if center.distance_to(here) < NEAR_RANGE else step
+			if want != tile["step"]:
+				lod_queue.append([tile, want])
+		lod_queue.sort_custom(func(a, b): return (a[0]["center"] * radius).distance_to(here) < (b[0]["center"] * radius).distance_to(here))
+	for k in mini(REBUILDS_PER_FRAME, lod_queue.size()):
+		var job: Array = lod_queue.pop_front()
+		var tile: Dictionary = job[0]
+		tile["step"] = job[1]
+		(tile["mesh"] as MeshInstance3D).mesh = build_tile(tile["f"], tile["ti"], tile["tj"], job[1])
+
+
+## Odağın çevresindeki karoları hemen ayrıntılı yap (açılışta ya da ışınlanınca)
+func refine_now() -> void:
+	lod_left = 0
+	_process(0)
+	while not lod_queue.is_empty():
+		_process(0)
+
+
+# --- Sorgular (editördeki gridPos / sampleH / sampleT) ---
+
+## Yönün düştüğü küp yüzü
+static func face_of(d: Vector3) -> int:
+	var a := d.abs()
+	if a.x >= a.y and a.x >= a.z:
+		return 0 if d.x > 0 else 1
+	if a.y >= a.z:
+		return 2 if d.y > 0 else 3
+	return 4 if d.z > 0 else 5
+
+
+## Yönün f yüzündeki (a, b) koordinatı, [-1, 1]
+static func face_coords(f: int, d: Vector3) -> Vector2:
+	var ax: float
+	var ta: float
+	var tb: float
+	match f:
+		0: ax = d.x; ta = -d.z / ax; tb = d.y / ax
+		1: ax = -d.x; ta = d.z / ax; tb = d.y / ax
+		2: ax = d.y; ta = d.x / ax; tb = -d.z / ax
+		3: ax = -d.y; ta = d.x / ax; tb = d.z / ax
+		4: ax = d.z; ta = d.x / ax; tb = d.y / ax
+		_: ax = -d.z; ta = -d.x / ax; tb = d.y / ax
+	return Vector2(atan(ta) * 4 / PI, atan(tb) * 4 / PI)
+
+
+## Yönün ızgaradaki yeri: (yüz, sütun, satır), sütun/satır kesirli
+func grid_pos(d: Vector3) -> Vector3:
+	var f := face_of(d)
+	var c := face_coords(f, d)
+	return Vector3(f, clampf((c.x + 1) * 0.5 * grid, 0, grid - 1e-4), clampf((c.y + 1) * 0.5 * grid, 0, grid - 1e-4))
+
+
+## Bir yöndeki zemin yüksekliği (m, deniz seviyesi 0); dört köşe arasında ara değer
+func height_at(direction: Vector3) -> float:
+	var g := grid_pos(direction.normalized())
+	var f := int(g.x)
+	var i := int(g.y)
+	var j := int(g.z)
+	var u := g.y - i
+	var v := g.z - j
+	var h := heights[f]
+	var gw := grid + 1
+	var o := j * gw + i
+	return lerpf(lerpf(h[o], h[o + 1], u), lerpf(h[o + gw], h[o + gw + 1], u), v)
+
+
+## Bir yöndeki zemin türü (GROUND sırası)
+func type_at(direction: Vector3) -> int:
+	var g := grid_pos(direction.normalized())
+	return types[int(g.x)][roundi(g.z) * (grid + 1) + roundi(g.y)]
+
+
+## Yönün yüzeydeki noktası (dünya konumu)
+func surface_point(direction: Vector3) -> Vector3:
+	var d := direction.normalized()
+	return d * (radius + height_at(d))
+
+
+## Işının araziye ilk değdiği nokta; değmezse null. Önce en yüksek dağları kapsayan küreye kadar gider, sonra
+## 2 m'lik adımlarla ilerler (nokta zeminin altına geçince son adımı ikiye bölerek daraltır). Deniz de zemin sayılır.
+func raycast(origin: Vector3, ray: Vector3) -> Variant:
+	ray = ray.normalized()
+	var top := radius + 150.0
+	var b := origin.dot(ray)
+	var c := origin.length_squared() - top * top
+	var disc := b * b - c
+	if disc < 0:
+		return null
+	var t := maxf(-b - sqrt(disc), 0.0)
+	var t_end := -b + sqrt(disc)
+	var prev := t
+	while t <= t_end:
+		var p := origin + ray * t
+		if p.length() <= radius + maxf(height_at(p), 0.0):
+			var lo := prev
+			var hi := t
+			for k in 12:
+				var mid := (lo + hi) * 0.5
+				var q := origin + ray * mid
+				if q.length() <= radius + maxf(height_at(q), 0.0):
+					hi = mid
+				else:
+					lo = mid
+			return origin + ray * hi
+		prev = t
+		t += 2.0
+	return null
+
+
+func load_data() -> bool:
+	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Gezegen verisi yok: önce  node tools/planet/build_planet.mjs  çalıştır")
+		return false
+	if file.get_buffer(4).get_string_from_ascii() != "NGP1":
+		push_error("Gezegen verisinin biçimi tanınmadı")
+		return false
+	file.get_32() # tohum
+	radius = file.get_32()
+	grid = file.get_32()
+	file.get_32() # zemin türü sayısı
+	var count := (grid + 1) * (grid + 1)
+	for f in 6:
+		heights.append(file.get_buffer(count * 4).to_float32_array())
+		types.append(file.get_buffer(count))
+	return true
+
+
+## Küp yüzündeki (a, b) ∈ [-1, 1] noktanın küre üstündeki yönü (editördeki cubeDir; eş-açılı eşleme)
+static func cube_dir(f: int, a: float, b: float) -> Vector3:
+	var ta := tan(a * PI / 4)
+	var tb := tan(b * PI / 4)
+	var v: Vector3
+	match f:
+		0: v = Vector3(1, tb, -ta)
+		1: v = Vector3(-1, tb, ta)
+		2: v = Vector3(ta, 1, -tb)
+		3: v = Vector3(ta, -1, tb)
+		4: v = Vector3(ta, tb, 1)
+		_: v = Vector3(-ta, tb, -1)
+	return v.normalized()
+
+
+func vertex_dir(f: int, i: int, j: int) -> Vector3:
+	return cube_dir(f, -1.0 + 2.0 * i / grid, -1.0 + 2.0 * j / grid)
+
+
+func vertex_color(f: int, ix: int) -> Color:
+	var h := heights[f][ix]
+	var c: Color = colors[types[f][ix]]
+	var v := 0.9 + float((ix * 2654435761) % 4294967296 % 1000) / 1000.0 * 0.2 # köşeden köşeye hafif ton farkı
+	c = Color(c.r * v, c.g * v, c.b * v)
+	if h < 0: # su altı: derinleştikçe koyu yeşil-mavi
+		c = c.lerp(Color(0.04, 0.07, 0.08), clampf(-h / 14.0, 0, 1))
+	return c
+
+
+func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
+	var cells := grid / TILES
+	var n := cells / s
+	var w := n + 1
+	var i0 := ti * cells
+	var j0 := tj * cells
+	var hf := heights[f]
+	var positions := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var vcolors := PackedColorArray()
+	var gw := grid + 1
+	for b in w:
+		for a in w:
+			var i := i0 + a * s
+			var j := j0 + b * s
+			var ix := j * gw + i
+			var dir := vertex_dir(f, i, j)
+			positions.append(dir * (radius + hf[ix]))
+			vcolors.append(vertex_color(f, ix))
+			normals.append(surface_normal(f, i, j, s, dir))
+	# Godot'da ön yüz saat yönünde dizilen üçgendir; arka yüzde (çift yüzlü malzeme) normal ters çevrilir ve güneş
+	# ışığı gelmez. Küpün bazı yüzlerinde köşe sırası ayna gibi ters: ilk üçgen dışarıdan saat yönünün tersindeyse çevir.
+	var outward := (positions[1] - positions[0]).cross(positions[w] - positions[0]).dot(positions[0]) > 0
+	var indices := PackedInt32Array()
+	for b in n:
+		for a in n:
+			var v0 := b * w + a
+			if outward:
+				indices.append_array([v0, v0 + w, v0 + 1, v0 + 1, v0 + w, v0 + w + 1])
+			else:
+				indices.append_array([v0, v0 + 1, v0 + w, v0 + 1, v0 + w + 1, v0 + w])
+	# Perde: dört kenarın köşelerinin SKIRT kadar aşağısı
+	var edges := [[], [], [], []]
+	for q in w:
+		edges[0].append(q)
+		edges[1].append(n * w + q)
+		edges[2].append(q * w)
+		edges[3].append(q * w + n)
+	for edge in edges:
+		var first := positions.size()
+		for li in edge:
+			positions.append(positions[li] - positions[li].normalized() * SKIRT)
+			normals.append(normals[li])
+			vcolors.append(vcolors[li])
+		for q in edge.size() - 1:
+			var s0: int = first + q
+			indices.append_array([edge[q], edge[q + 1], s0, edge[q + 1], s0 + 1, s0])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = positions
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = vcolors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Köşenin yüzey normali: komşu köşelerin (s adım ötedekiler) farkından; hep dışarı bakar
+func surface_normal(f: int, i: int, j: int, s: int, dir: Vector3) -> Vector3:
+	var ia := maxi(i - s, 0)
+	var ib := mini(i + s, grid)
+	var ja := maxi(j - s, 0)
+	var jb := mini(j + s, grid)
+	var du := point(f, ib, j) - point(f, ia, j)
+	var dv := point(f, i, jb) - point(f, i, ja)
+	var nrm := du.cross(dv).normalized()
+	return -nrm if nrm.dot(dir) < 0 else nrm
+
+
+func point(f: int, i: int, j: int) -> Vector3:
+	return vertex_dir(f, i, j) * (radius + heights[f][j * (grid + 1) + i])
+
+
+func make_sea() -> MeshInstance3D:
+	var sphere := SphereMesh.new()
+	sphere.radius = radius - 0.25
+	sphere.height = 2 * (radius - 0.25)
+	sphere.radial_segments = 256
+	sphere.rings = 128
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#22363a", 0.86)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 0.08
+	material.metallic = 0.35
+	var sea := MeshInstance3D.new()
+	sea.name = "Deniz"
+	sea.mesh = sphere
+	sea.material_override = material
+	return sea
+
+
+## Doğuş için düz bir kara noktası (yön): çimen ya da yaprak örtüsü, 4-20 m yükseklikte, çevresi 30 m içinde
+## 3 m'den fazla inip çıkmayan, tercihen `near` yönüne en yakın olanı.
+func find_spawn(near := Vector3(0, 0.6, 1)) -> Vector3:
+	var best := Vector3.ZERO
+	var best_score := -INF
+	var gw := grid + 1
+	for f in 6:
+		for j in range(8, grid - 8, 6):
+			for i in range(8, grid - 8, 6):
+				var ix := j * gw + i
+				var h := heights[f][ix]
+				if h < 4 or h > 20 or not types[f][ix] in [0, 1]:
+					continue
+				var d := vertex_dir(f, i, j)
+				var flat := true
+				for o in [[-6, 0], [6, 0], [0, -6], [0, 6]]:
+					if absf(heights[f][(j + o[1]) * gw + i + o[0]] - h) > 3:
+						flat = false
+						break
+				var score := d.dot(near.normalized())
+				if flat and score > best_score:
+					best_score = score
+					best = d
+	return best if best != Vector3.ZERO else Vector3.UP

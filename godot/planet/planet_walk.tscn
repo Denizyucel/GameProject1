@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://planet/planet_world.gd" id="1_world"]
+[ext_resource type="Script" path="res://planet/planet.gd" id="2_planet"]
+[ext_resource type="PackedScene" path="res://planet/planet_player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://planet/planet_camera.gd" id="4_camera"]
+[ext_resource type="Script" path="res://planet/planet_decor.gd" id="5_decor"]
+[ext_resource type="Script" path="res://planet/planet_objects.gd" id="6_objects"]
+
+[sub_resource type="Environment" id="Environment_day"]
+background_mode = 1
+background_color = Color(0.81, 0.74, 0.63, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.94, 0.85, 1)
+ambient_light_energy = 0.3
+tonemap_mode = 3
+fog_enabled = true
+fog_light_color = Color(0.78, 0.68, 0.56, 1)
+fog_mode = 1
+fog_depth_begin = 150.0
+fog_depth_end = 700.0
+fog_depth_curve = 1.5
+fog_sky_affect = 0.0
+
+[node name="GezegenYuruyus" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="Arazi" type="Node3D" parent="."]
+script = ExtResource("2_planet")
+
+[node name="Dekor" type="Node3D" parent="."]
+script = ExtResource("5_decor")
+
+[node name="Yapilar" type="Node3D" parent="."]
+script = ExtResource("6_objects")
+
+[node name="Ortam" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_day")
+
+[node name="Gunes" type="DirectionalLight3D" parent="."]
+light_color = Color(1, 0.9, 0.76, 1)
+light_energy = 0.9
+shadow_enabled = true
+directional_shadow_max_distance = 120.0
+
+[node name="Oyuncu" parent="." instance=ExtResource("3_player")]
+
+[node name="Kamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("4_camera")
+target = NodePath("../Oyuncu")

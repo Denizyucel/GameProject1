@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://planet/planet.gd" id="1_planet"]
+
+[sub_resource type="Environment" id="Environment_space"]
+background_mode = 1
+background_color = Color(0.03, 0.025, 0.03, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.45, 0.38, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 2
+
+
+[node name="Gezegen" type="Node3D"]
+
+[node name="Arazi" type="Node3D" parent="."]
+script = ExtResource("1_planet")
+
+[node name="Ortam" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_space")
+
+[node name="Gunes" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707, -0.5, 0.5, 0, 0.707, 0.707, -0.707, -0.5, 0.5, 0, 0, 0)
+light_color = Color(1, 0.9, 0.76, 1)
+light_energy = 1.6
+
+[node name="Kamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8, 0.6, 0, -0.6, 0.8, 0, 2600, 3500)
+fov = 45.0
+far = 20000.0

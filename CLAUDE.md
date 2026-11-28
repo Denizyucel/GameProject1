@@ -417,6 +417,80 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   göğüs ve başından kameraya uzanan çizgi kutuyu kesiyorsa parça %70 saydamlaşır (GeometryInstance3D.transparency,
   ~0.18 sn'de), çıkınca geri belirir. 1.2 m'den alçak parçalar (taş, moloz) sayılmaz. Ağaçta kutu dalları da
   kapsar; birkaç ağaç birden saydamlaşabilir. Düşmanlar için yok. Deneme: tools/see_through_test.gd.
+- KÜRE GEZEGEN (yeni dünya; kullanıcı seçti: gerçek küre, harita editöre göre yeniden kurulacak): kaynak kullanıcının
+  "Neogotik Gezegen" editörü (claude.ai artifact R8DgVTkJEU3h31GE9iVirQ; 1250 m yarıçap, sonbahar renkli Viktorya/neogotik,
+  12 zemin türü, kasaba/köy/malikâne/manastır/fener/kulübe/türbe, yollar; tohum 1837). Eski dokular (çimen/toprak
+  disarisi.tres vb.) kalkacak: zemin yalnızca türün rengiyle (vertex color) boyanır.
+  Aşamalar: 1) arazi (TAMAM) 2) küre üstünde yürüme (yerel "yukarı" = konumun yönü; kamera; yol bulma: Godot navmesh
+  +Y varsayar, küre için ayrı çözüm gerekir) 3) yapı üreticileri (konak, kilise, katedral, sıra ev, ağaçlar...) 4) yerleşimler
+  ve yollar (genSettlements) 5) dövüş/görev/düşmanları yeni haritaya taşıma, Hikaye.md'yi güncelleme, eski bölgeleri kaldırma.
+  Arazi: tools/planet/planet_core.mjs editörün çekirdeğinin KELİMESİ KELİMESİNE kopyası (değiştirme; editörle aynı çıksın; sonuna yalnızca export satırı eklendi).
+  `node tools/planet/build_planet.mjs [tohum]` (proje kökünden, 0.3 sn) → godot/planet/planet_terrain.bin (başlık + yüz başına
+  385 x 385 float32 yükseklik ve uint8 zemin türü). godot/planet/planet.gd (class_name Planet): veriyi okur, küp-küreyi
+  6 yüz x 8 x 8 karo (MeshInstance3D) olarak çizer (step 2: her ikinci köşe; kenarlarda 6 m perde), deniz = yarı saydam
+  küre (R - 0.25). planet/planet.tscn: uzay sahnesi (ışık, kamera). Kurulma ~1.2 sn. Ana oyun (main.tscn) henüz eski
+  haritada; gezegen ayrı sahne. Editörde elle yapılan değişiklikler tarayıcıda kalır: kullanılacaksa editörden
+  "Gezegeni kaydet" JSON'u alınmalı. Deneme: tools/planet_test.gd (uzaydan 4 açı + karaya yakın görüntü).
+  Üretilen dosyalar (planet/*.bin, planet_regions.json, planet/decor/, planet/buildings/; ~66 MB) Git DIŞINDA (godot/.gitignore):
+  klonlayınca proje kökünden `node tools/planet/build_planet.mjs && node tools/planet/build_decor.mjs && node
+  tools/planet/build_buildings.mjs`, sonra `godot --headless --path godot --import`.
+  Planet sorguları (editördeki gridPos/sampleH/sampleT): height_at(yön), type_at(yön), surface_point(yön),
+  raycast(başlangıç, ışın) (R + 150 m küreye girer, 2 m adım + ikiye bölme; deniz de zemin), find_spawn(). Planet.active.
+  Ayrıntı: focus (oyuncu) 260 m içindeki karolar her köşeyle (step 1, ~5 m), uzaktakiler step 2; 0.4 sn'de bir bakılır,
+  karede en fazla 2 karo yeniden kurulur; refine_now() hemen.
+  Yürüme (aşama 2, temel hali TAMAM): planet/planet_walk.tscn (+ planet_world.gd): Arazi, Ortam (gündüz rengi, uzaklık
+  sisi 150-700 m), Gunes, Oyuncu, Kamera. planet/planet_player.gd (class_name PlanetPlayer; ayrı, sade betik: düz
+  dünyadaki player.gd navmesh'e ve y = 0'a çok bağlı): yeri `direction` (merkezden birim yön), konum = yön x (R + zemin);
+  "yukarı" = direction, basis (sağ, yukarı, ileri), model +z'ye bakar. Adım yüzeye teğet atılır, küreye yeniden oturtulur.
+  Yol bulma YOK: tıklanana düz yürür; 0.15 m'den alçak (deniz/kıyı) ya da 45°'den dik yere adım atmaz, ±35°/±70°
+  sapmayı dener, olmazsa durur. Sol tık / basılı tutma (0.12 sn'de bir hedef farenin altına), WASD ekrana göre
+  (kameranın sağı/ilerisi yüzeye yatırılır). Animasyon: idle.fbx + modelin Running'i, kılıç sağ elde. Tıklama halkası:
+  planet/planet_click_ring.gd (ClickRing'in yüzeye yatırılmışı). planet/planet_camera.gd (PlanetCamera): ortografik
+  izometrik, kendi "kuzey"ini (north, teğet) taşır, her karede yeni yüzeye yatırır (ekran kendiliğinden dönmez);
+  konum = odak + (sağ + yukarı - kuzey) x 60 m; Q / E 45° döndürür, tekerlek/pinch zoom. Güneş (planet_world.gd)
+  gezegene sabit değil: hep oyuncunun gökyüzünde aynı açıda (gece/gündüz sonra). Açılış ~2.7 sn.
+  Deneme: tools/planet_walk_test.gd (gerçek tık, W'nin ekrandaki yönü, Q, 25 sn D ile denize girmeme).
+  Işık editörün "Öğleden sonra"sı: güneş #ffe6c2 0.9, ortam 0.3, ACES (three.js şiddeti Godot'nunkinin ~π katı: 2.7 → 0.9).
+  Karolarda üçgen sırası her karoda denetlenir (küpün bazı yüzleri ayna gibi ters; çift yüzlü zeminde arka yüz güneş
+  almıyordu, zemin yalnızca ortam ışığıyla kapkara çıkıyordu). Kürede mesafe: Vector3 tek duyarlıklı, acos(dot) x R bu
+  yarıçapta 0.4 m'den kısayı ölçemez; kiriş kullan (yön1.distance_to(yön2) x R).
+  Dekor (aşama 3a, TAMAM): ağaç (meşe, akçaağaç, huş, çıplak, porsuk), çalı, kaya, yaprak yığını (balkabağı tarlada, tarla
+  yerleşimlerle gelecek). `node tools/planet/build_decor.mjs [tohum]` (0.6 sn): tools/planet/planet_assets.mjs editörün
+  nesne üreticilerinin KELİMESİ KELİMESİNE kopyası (bölüm 0, 2, 3, 4, 4b; three.js Node'da çalışır; dokular
+  tools/planet/mini_canvas.mjs ile: tarayıcı canvas'ının küçük taklidi, npm canvas paketi kurulmadı) → 53 model
+  godot/planet/decor/<tür>_<çeşit>.glb (editörün yakın dekorda kullandığı hafif LITE sürüm, ~1000 üçgen; tek mesh, malzeme
+  başına yüzey; Godot gömülü dokuları <ad>_0.png diye çıkarır) + godot/planet/planet_decor.bin (editörün DECOR kuralı, köşe
+  başına aynı rastgele sayılar; 16 x 16 köşelik ~80 m parçalar; 78 bin nesne, 3.9 MB). planet/planet_decor.gd (PlanetDecor,
+  sahnede Dekor): odağa 190 m'den yakın parçaları kurar (karede bir, en yakını önce), 240 m'den uzaklaşanı siler; aynı
+  modelin kopyaları tek MultiMeshInstance3D. Ağaç gövdeleri yürümeyi engeller (editördeki gibi merkeze 0.55 m;
+  PlanetDecor.blocked, odağın 12 m çevresindeki gövdeler nearby listesinde; oyuncu hem 0.5 m ilerisine hem adımın vardığı
+  yere bakar). Editördeki blockedNear (bina dibinde ağaç olmaz) yerleşimler gelince eklenecek. Kare ~16 ms (60 fps).
+  Deneme: tools/planet_decor_test.gd (doğuş, orman, gövdeye doğru yürüyüş).
+  Yapılar (aşama 3b, TAMAM; yalnızca modeller): planet_assets.mjs'ye editörün 4c bölümü (VIC: Viktorya yapı üreticisi;
+  konak, sıra ev, kır evi, kilise, şapel bunu kullanır) de aynen eklendi. .glb yazıcı ortak: tools/planet/glb_writer.mjs.
+  `node tools/planet/build_buildings.mjs` (0.7 sn) → godot/planet/buildings/<tür>_<çeşit>.glb (tam ayrıntı; konak ~17 bin
+  üçgen) + Viktorya yapılarında <tür>_<çeşit>_lo.glb (editörün uzak görünümü) + list.json (ad, kategori, çeşit sayısı,
+  boyut). 22 tür: konak 6, sıra ev 16, kilise 3, katedral 2, yıkık manastır 3, saat kulesi 2, kır evi 12, şapel 4, anıt
+  mezar 2, mezar taşı 8, melek, mezarlık kapısı, gaz lambası, çit, taş duvar, kayın çiti 3, bank, kuyu, çeşme, köprü, fener
+  2, fıçı/sandık 3 (porsuk dekorda). Önü +z, tabanı y = 0 (kaide aşağı sarkar). Nereye konacakları aşama 4'te
+  (genSettlements). Deneme: tools/planet_buildings_test.gd (doğuşun yanına vitrin, uzaktan iki yönden görüntü).
+  Yerleşimler ve yollar (aşama 4, TAMAM): planet_core.mjs'nin sonuna editörün yerleşim kodu da aynen eklendi (forVerts,
+  kayıtlar, stamp, town / village / estate / abbey / lighthouse / forester / shrine, cemetery, genSettlements); yapıların
+  ayak izi için planet_assets.mjs'nin ASSETS'ini kullanır. build_planet.mjs artık editörün buildWorld sırasını izler:
+  genTerrain, sonra genSettlements (kasabalar araziyi düzler, sokak/yol zeminini boyar) ve üç dosya yazar: planet_terrain.bin,
+  planet_objects.bin (5258 nesne: her biri tür, çeşit = s % çeşit sayısı, editörün recMatrix'i ve engel kutusu _x/_z/_hx/_hz;
+  16 x 16 köşelik parçalar), planet_regions.json (51 yerleşim: başkent Ravensgate, 6 kasaba, 13 köy, 7 malikâne, 5 manastır,
+  6 fener, 8 kulübe, 5 türbe; ad, tür, yön). 31 yol. build_decor.mjs de önce genSettlements çalıştırır, yapıların 1.4 m
+  çevresine dekor koymaz (blockedNear; 73 bin nesne). Sıra: önce build_planet, sonra build_decor (ikisi de aynı tohum).
+  planet/planet_objects.gd (PlanetObjects, sahnede Yapilar): PlanetDecor gibi parçalı (260 m'de kurar, 310 m'de siler),
+  modeller planet/buildings/ ya da doğal olanlar planet/decor/. Engel editörün oyun kipindeki kuralla: taban dikdörtgeni
+  + 0.35 m, karakterin 0.5 m yukarısında (PlanetObjects.blocked; odağın 45 m çevresindeki kutular nearby'de); mezarlık
+  kapısı ve köprüden geçilir, süs eşyaları (çalı, kaya, sandık...) engel değil. Uzak sürüm (_lo.glb) henüz kullanılmıyor;
+  başkentte bile kare ~16 ms. Doğuş hâlâ rastgele bir çimende (find_spawn), yerleşimden uzak.
+  Deneme: tools/planet_settlement_test.gd (başkent, kasaba, köy görüntüleri, kare süresi, yapıya doğru yürüyüş).
+  Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
+  bölgeleri kaldırma), yerleşimlerde yol bulma (sokaklarda duvara takılıyor), ağaç taçlarının saydamlaşması
+  (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.
 
 ## Mimari kurallar
 - src/game/ React import etmez; src/hud/ Three.js nesnelerine dokunmaz.
