@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://minions/minion.tscn" id="1_minion"]
+[ext_resource type="Script" path="res://planet/planet_minion.gd" id="2_script"]
+
+[node name="Iskelet" instance=ExtResource("1_minion")]
+script = ExtResource("2_script")

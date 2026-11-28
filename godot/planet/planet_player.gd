@@ -1,4 +1,4 @@
-# Küre gezegende Ruh Kıran: yürüme ve kılıç dövüşü (büyüler sonraki adımda).
+# Küre gezegende Ruh Kıran: yürüme, kılıç dövüşü ve iskelet kaldırma büyüsü (start_cast; kemik mızrağı sonraki adımda).
 # Düz dünyadan farkı: "yukarı" her yerde farklı = gezegenin merkezinden karaktere doğru yön (up). Karakterin yeri bu
 # yönle tutulur (direction, birim vektör); dünya konumu = yön x (yarıçap + zemin yüksekliği).
 # Yürürken yön küre üstünde kayar: adım, yüzeye teğet (yere paralel) bir vektör boyunca atılır, sonra yeniden
@@ -48,6 +48,11 @@ const ENGAGE_RANGE := 1.7 # kovalanan düşmana bu kadar yaklaşınca vurur
 const CHASE_REPATH := 0.3 # kovalarken yol bu aralıkla yenilenir
 const PICK_HEIGHT := 2.0 # düşmana tıklama: ayağından bu kadar yukarısına uzanan çizgi
 const PICK_RADIUS := 0.6 # o çizgiye ekranda bu kadar metre yakın tık düşmanı seçer
+# Büyü (Magic Spell Pack; eski oyuncuyla aynı): iskelet kaldırırken rastgele biri 1.5 kat hızlı oynar
+const SPELL_COUNT := 12
+const SPELL_FILE := "res://assets/animations/spell/spell%d.fbx"
+const SPELL_TIME_SCALE := 1.5
+const RAISE_MANA := 25.0 # bir iskelet kaldırma (planet_world.gd ve beceri çubuğu okur)
 
 @export_file("*.fbx", "*.glb") var idle_file := "res://assets/character/idle.fbx"
 @export var idle_name := "mixamo_com"
@@ -86,6 +91,9 @@ var attack_time := 0.0
 var attack_has_hit := false
 var attack_target: Node3D # tıklanıp kovalanan düşman; null ise kimseyi kovalamıyor
 var chase_timer := 0.0
+var spell_names: Array[String] = []
+var cast_time := -1.0 # büyü başladıysa kaç saniyedir sürdüğü; -1 ise büyü yapmıyor
+var cast_duration := 1.0
 
 
 func _ready() -> void:
@@ -101,6 +109,13 @@ func _ready() -> void:
 		var move := RigAnimations.take(ATTACK_FILES[i], "mixamo_com", animation_player, skeleton, false)
 		RigAnimations.remove_root_motion(move) # vururken öne kaymasın
 		library.add_animation("vurus%d" % (i + 1), move)
+	for i in range(1, SPELL_COUNT + 1):
+		var spell_file := SPELL_FILE % i
+		if ResourceLoader.exists(spell_file):
+			var spell := RigAnimations.take(spell_file, "mixamo_com", animation_player, skeleton, false)
+			RigAnimations.remove_root_motion(spell)
+			library.add_animation("buyu%d" % i, spell)
+			spell_names.append("hareket/buyu%d" % i)
 	animation_player.add_animation_library("hareket", library)
 	walk_clip_speed = RigAnimations.stride_speed(animation_player, skeleton, "hareket/walk")
 	for i in ATTACK_FILES.size():
@@ -195,6 +210,7 @@ func die() -> void:
 	holding = false
 	attack = {}
 	attack_target = null
+	cast_time = -1.0
 	dead_time = 0.0
 	walking = true # set_walking beklemeye döndürsün
 	set_walking(false)
@@ -209,6 +225,39 @@ func respawn() -> void:
 	health_changed.emit(health, max_health)
 	mana_changed.emit(mana, max_mana)
 	respawned.emit()
+
+
+## Ölüyken, vururken ya da büyü yaparken yeni bir şey başlamaz
+func is_busy() -> bool:
+	return not alive or not attack.is_empty() or cast_time >= 0
+
+
+## Büyüye başla: yürümeyi bırak, hedefe dön, rastgele bir büyü animasyonu. Süresini döndürür; meşgulse -1.
+func start_cast(toward: Vector3) -> float:
+	if is_busy():
+		return -1.0
+	target = Vector3.ZERO
+	path.clear()
+	holding = false
+	attack_target = null
+	walking = false
+	if (toward - global_position).length() > 0.05:
+		facing = tangent(toward - global_position)
+		apply_transform()
+	cast_time = 0.0
+	cast_duration = 1.0
+	if not spell_names.is_empty():
+		var spell: String = spell_names.pick_random()
+		animation_player.play(spell, ATTACK_BLEND)
+		animation_player.seek(0.0, true)
+		animation_player.speed_scale = SPELL_TIME_SCALE
+		cast_duration = animation_player.get_animation(spell).length / SPELL_TIME_SCALE
+	return cast_duration
+
+
+## Süren büyünün ilerlemesi (0..1); büyü yapmıyorsa -1
+func cast_progress() -> float:
+	return minf(cast_time / cast_duration, 1.0) if cast_time >= 0 else -1.0
 
 
 func is_target_valid() -> bool:
@@ -226,8 +275,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
 		return
 	holding = button.pressed and not button.shift_pressed
-	if not button.pressed or not attack.is_empty():
-		return # vururken yeni bir şey başlamaz
+	if not button.pressed or is_busy():
+		return # vururken ya da büyü yaparken yeni bir şey başlamaz
 	var enemy := enemy_under_cursor(button.position)
 	if button.shift_pressed:
 		var point: Variant = ground_under(button.position)
@@ -397,6 +446,13 @@ func _physics_process(delta: float) -> void:
 	if not attack.is_empty():
 		update_attack(delta)
 		return # vururken yürümez
+	if cast_time >= 0:
+		cast_time += delta
+		if cast_time >= cast_duration:
+			cast_time = -1.0
+			animation_player.play("hareket/idle", ANIMATION_BLEND)
+			animation_player.speed_scale = 1.0
+		return # büyü yaparken yürümez
 	var keys := keyboard_direction()
 	plan_timer -= delta
 	if keys != Vector3.ZERO:

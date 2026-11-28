@@ -37,6 +37,8 @@ script = ExtResource("6_objects")
 
 [node name="Dusmanlar" type="Node3D" parent="."]
 
+[node name="Iskeletler" type="Node3D" parent="."]
+
 [node name="Ortam" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_day")
 
