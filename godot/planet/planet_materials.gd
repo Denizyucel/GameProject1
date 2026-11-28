@@ -48,6 +48,7 @@ const MAP := {
 static var cache := {} # malzeme adı → StandardMaterial3D
 static var averages := {} # doku → ortalama renk (doğrusal)
 static var available := -1 # dokular var mı (-1: bakılmadı)
+static var missing: Array[String] = [] # rengi bulunamayan dokular
 static var enabled := true # kapatılırsa editörün dokuları kalır (karşılaştırma için; modeller yüklenmeden önce)
 
 
@@ -62,15 +63,25 @@ static func apply(mesh: Mesh) -> void:
 		mesh.surface_set_material(i, material_for(old.resource_name, old))
 
 
+## En az bir yapı dokusu var mı. Eksik olanların malzemesi editörünkü kalır (missing), ötekiler yine dokulu.
 static func has_textures() -> bool:
 	if available == -1:
-		available = 1
 		for key in SIZE:
 			if not ResourceLoader.exists(TEXTURE_DIR + key + "/color.jpg"):
-				push_warning("Yapı dokusu yok (%s): editörün dokuları kullanılıyor. İndirmek: node tools/textures/download_textures.mjs" % key)
-				available = 0
-				break
+				missing.append(key)
+		available = 0 if missing.size() == SIZE.size() else 1
+		if not missing.is_empty():
+			push_warning("Yapı dokuları eksik (%s): o malzemeler editörün dokularıyla kalıyor. İndirmek: node tools/textures/download_textures.mjs" % ", ".join(missing))
 	return available == 1
+
+
+## Output'taki durum satırı için: "AÇIK", "AÇIK (eksik: demir)" ya da "KAPALI (...)"
+static func status() -> String:
+	if not enabled:
+		return "KAPALI (kapatıldı)"
+	if not has_textures():
+		return "KAPALI (dokular yok: godot/textures)"
+	return "AÇIK" if missing.is_empty() else "AÇIK (eksik: %s)" % ", ".join(missing)
 
 
 static func material_for(name: String, old: Material) -> Material:
@@ -78,6 +89,9 @@ static func material_for(name: String, old: Material) -> Material:
 		return cache[name]
 	var entry: Array = MAP[name]
 	var key: String = entry[0]
+	if key in missing:
+		cache[name] = old # bu doku yok: editörün malzemesi kalır
+		return old
 	var ts: float = entry[1]
 	var dir := TEXTURE_DIR + key + "/"
 	var color_tex := load(dir + "color.jpg") as Texture2D

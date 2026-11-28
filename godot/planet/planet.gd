@@ -83,7 +83,7 @@ func _ready() -> void:
 	ground_material = make_textured_material() if use_textures else null
 	textured = ground_material != null
 	print("Gezegen dokuları: zemin %s, yapılar %s" % ["AÇIK" if textured else "KAPALI (eski renkli zemin)",
-		"AÇIK" if PlanetMaterials.enabled and PlanetMaterials.has_textures() else "KAPALI (editörün dokuları)"])
+		PlanetMaterials.status()])
 	if not textured:
 		# Editörün zemini: köşe rengi + dünya konumuna göre gürültü, kaldırım / taş döşeme deseni, yaprak benekleri
 		ground_material = ShaderMaterial.new()
