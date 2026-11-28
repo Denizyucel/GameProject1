@@ -1,0 +1,25 @@
+[gd_resource type="Environment" format=3]
+
+; Gezegenin ortamı (planet_walk.tscn Ortam; tools/planet_ground_test.gd de bunu kullanır).
+; Soluk, sisli sonbahar (gotik): gri-bej gökyüzü, gri-mavi ortam ışığı (bulutlu hava: ışık her yönden), mesafeyle
+; katlanarak artan sis (kamera odağa ~104 m uzakta: derinlik sisi 150 m'de başlayınca hiç görünmüyordu), doygunluk biraz
+; düşük, kontrast biraz yüksek.
+
+[resource]
+background_mode = 1
+background_color = Color(0.64, 0.63, 0.6, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.76, 0.82, 1)
+ambient_light_energy = 0.42
+tonemap_mode = 3
+tonemap_white = 1.2
+fog_enabled = true
+fog_mode = 0
+fog_light_color = Color(0.5, 0.5, 0.49, 1)
+fog_light_energy = 1.0
+fog_density = 0.0013
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_brightness = 1.0
+adjustment_contrast = 1.06
+adjustment_saturation = 0.9

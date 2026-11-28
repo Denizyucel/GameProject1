@@ -89,25 +89,13 @@ func build_world() -> void:
 		node.planet = planet
 		node.focus = focus
 		world.add_child(node)
-	var env := Environment.new() # planet_walk.tscn'deki Environment_day
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.81, 0.74, 0.63)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(1, 0.94, 0.85)
-	env.ambient_light_energy = 0.3
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.78, 0.68, 0.56)
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 150
-	env.fog_depth_end = 700
-	env.fog_depth_curve = 1.5
+	var env: Environment = load("res://planet/planet_env.tres") # oyunla aynı ortam
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color(1, 0.9, 0.76)
-	sun.light_energy = 0.9
+	sun.light_color = Color(0.93, 0.9, 0.84) # planet_walk.tscn Gunes ile aynı tut
+	sun.light_energy = 0.65
 	sun.shadow_enabled = not ("golgesiz" in OS.get_cmdline_user_args())
 	sun.directional_shadow_max_distance = 120
 	world.add_child(sun)

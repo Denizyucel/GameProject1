@@ -580,6 +580,11 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   (kale taşı 0.75, arduvaz 0.65: editörün paleti açık, tam çekince katedral bembeyaz oluyordu). PlanetMaterials.enabled
   (karşılaştırma için kapatılır). Deneme: tools/planet_ground_test.gd -- <klasör> <zoom> yapilar [renkli] (her yerleşim
   türünden bir görüntü).
+  Işık (soluk sisli sonbahar; kullanıcı istedi, gotik hava): ortam planet/planet_env.tres'te (planet_walk.tscn Ortam ve
+  deneme betiği aynı dosyayı kullanır): gri-bej arka plan, gri-mavi ortam ışığı 0.42 (bulutlu: ışık her yönden), ACES +
+  beyaz 1.2, exponential sis (yoğunluk 0.0013, koyu gri: kamera odağa ~104 m uzakta, eski derinlik sisi 150 m'de başladığı
+  için hiç görünmüyordu; açık renkli ve 0.0028 yoğunlukta sahne sütlü bir tülle kaplanıyordu), doygunluk 0.9, kontrast
+  1.06. Güneş (planet_walk.tscn Gunes) kırık beyaz (0.93, 0.9, 0.84) 0.65; deneme betiğinde de aynı değerler (elle eşit tut).
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
   bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.

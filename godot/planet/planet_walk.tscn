@@ -7,21 +7,7 @@
 [ext_resource type="Script" path="res://planet/planet_decor.gd" id="5_decor"]
 [ext_resource type="Script" path="res://planet/planet_objects.gd" id="6_objects"]
 [ext_resource type="PackedScene" path="res://hud/hud.tscn" id="7_hud"]
-
-[sub_resource type="Environment" id="Environment_day"]
-background_mode = 1
-background_color = Color(0.81, 0.74, 0.63, 1)
-ambient_light_source = 2
-ambient_light_color = Color(1, 0.94, 0.85, 1)
-ambient_light_energy = 0.3
-tonemap_mode = 3
-fog_enabled = true
-fog_light_color = Color(0.78, 0.68, 0.56, 1)
-fog_mode = 1
-fog_depth_begin = 150.0
-fog_depth_end = 700.0
-fog_depth_curve = 1.5
-fog_sky_affect = 0.0
+[ext_resource type="Environment" path="res://planet/planet_env.tres" id="8_env"]
 
 [node name="GezegenYuruyus" type="Node3D"]
 script = ExtResource("1_world")
@@ -40,11 +26,11 @@ script = ExtResource("6_objects")
 [node name="Iskeletler" type="Node3D" parent="."]
 
 [node name="Ortam" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_day")
+environment = ExtResource("8_env")
 
 [node name="Gunes" type="DirectionalLight3D" parent="."]
-light_color = Color(1, 0.9, 0.76, 1)
-light_energy = 0.9
+light_color = Color(0.93, 0.9, 0.84, 1)
+light_energy = 0.65
 shadow_enabled = true
 directional_shadow_max_distance = 120.0
 
