@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://planet/planet_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://planet/planet_decor.gd" id="5_decor"]
 [ext_resource type="Script" path="res://planet/planet_objects.gd" id="6_objects"]
+[ext_resource type="PackedScene" path="res://hud/hud.tscn" id="7_hud"]
 
 [sub_resource type="Environment" id="Environment_day"]
 background_mode = 1
@@ -34,6 +35,8 @@ script = ExtResource("5_decor")
 [node name="Yapilar" type="Node3D" parent="."]
 script = ExtResource("6_objects")
 
+[node name="Dusmanlar" type="Node3D" parent="."]
+
 [node name="Ortam" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_day")
 
@@ -48,3 +51,6 @@ directional_shadow_max_distance = 120.0
 [node name="Kamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("4_camera")
 target = NodePath("../Oyuncu")
+
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("7_hud")]
+player = NodePath("../Oyuncu")

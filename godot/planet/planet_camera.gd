@@ -2,6 +2,7 @@
 # (north, yüzeye teğet) taşır: karakter yürüdükçe bu yön yeni yerin yüzeyine yeniden yatırılır, böylece ekran
 # kendiliğinden dönmez. Kamera = odak + (sağ + yukarı + geri) x OFFSET: üç eksende eşit = düz haritadaki izometrik açı.
 # Tekerlek/pinch yakınlaştırır, Q / E kamerayı karakterin çevresinde 45° döndürür (yumuşak).
+# PlanetCamera.shake(miktar 0..1): darbe sarsıntısı (eski GameCamera.shake ile aynı: birikir, saniyede 2 söner, ekran düzleminde).
 
 class_name PlanetCamera
 extends Camera3D
@@ -15,12 +16,31 @@ const MAX_ZOOM := 3.0
 const ZOOM_STEP := 1.15
 const ZOOM_SMOOTH := 12.0
 const TURN_SMOOTH := 8.0
+const SHAKE_REACH := 1.0 # sarsıntı 1 iken en fazla kayma (m, yakınlık 1'de)
+const SHAKE_FADE := 2.0 # saniyede sönen sarsıntı
+
+static var active: PlanetCamera
 
 var focus := Vector3.ZERO
 var north := Vector3.FORWARD # ekranın "yukarı-sol" köşegenine denk gelen yüzey yönü (teğet)
 var turn := 0.0 # Q / E ile istenen dönüş (radyan), north'a yavaşça aktarılır
 var zoom := 1.0
 var zoom_target := 1.0
+var trauma := 0.0 # şu anki sarsıntı (0..1)
+
+
+static func shake(amount: float) -> void:
+	if active:
+		active.trauma = minf(active.trauma + amount, 1.0)
+
+
+func _enter_tree() -> void:
+	active = self
+
+
+func _exit_tree() -> void:
+	if active == self:
+		active = null
 
 
 func _ready() -> void:
@@ -58,6 +78,7 @@ func _process(delta: float) -> void:
 	if target:
 		focus = focus.lerp(target.global_position, 1.0 - exp(-FOLLOW * delta))
 	zoom = lerpf(zoom, zoom_target, 1.0 - exp(-ZOOM_SMOOTH * delta))
+	trauma = maxf(trauma - SHAKE_FADE * delta, 0.0)
 	var step := turn * (1.0 - exp(-TURN_SMOOTH * delta))
 	turn -= step
 	var up := focus.normalized()
@@ -78,3 +99,6 @@ func update_camera() -> void:
 	global_position = focus + (right + up - north) * OFFSET
 	look_at(focus, up)
 	size = VIEW_HEIGHT / zoom
+	if trauma > 0:
+		var reach := SHAKE_REACH * trauma * trauma / zoom
+		global_position += (global_basis.x * randf_range(-1, 1) + global_basis.y * randf_range(-1, 1)) * reach

@@ -162,7 +162,8 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   açılardaydı, X'in kendi yürüyüşüyle geçişte (0.3 sn karışım) kollar bir an yatay savruluyordu. Şimdi her karede
   (30 fps) kemiğin dünyada dinlenmeden farkı hesaplanıp X'in kemiğine verilir. (Oyuncu da aynı Meshy iskeleti ve
   Mixamo idle kullanıyor; geçişte benzer savrulma görülürse aynı uyarlama RigAnimations'a taşınabilir.)
-- Açılış ara sahnesi: cutscenes/acilis.tscn + acilis.gd; projenin başlangıç sahnesi bu (run/main_scene).
+- Açılış ara sahnesi: cutscenes/acilis.tscn + acilis.gd; eskiden projenin başlangıç sahnesiydi (2026-11-28'den beri
+  başlangıç sahnesi gezegen: planet/planet_walk.tscn; eski oyunu denemek için acilis.tscn ya da main.tscn açıkken F6).
   Gece ortamı (koyu, glow açık), aynı yanik_kutuphane.tscn. Zaman çizelgesi Senaryo (AnimationPlayer)
   "acilis", 30 sn: kamera konumu/boyu (kesmelerde doğrusal geçiş; kübik geçiş sıçramada taşıp boyu
   eksiye düşürüyordu), X konumu/dönüşü, mühürlerin yükselmesi, mühür ışığı, kararma, ve "Call Method" izi:
@@ -428,8 +429,8 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   `node tools/planet/build_planet.mjs [tohum]` (proje kökünden, 0.3 sn) → godot/planet/planet_terrain.bin (başlık + yüz başına
   385 x 385 float32 yükseklik ve uint8 zemin türü). godot/planet/planet.gd (class_name Planet): veriyi okur, küp-küreyi
   6 yüz x 8 x 8 karo (MeshInstance3D) olarak çizer (step 2: her ikinci köşe; kenarlarda 6 m perde), deniz = yarı saydam
-  küre (R - 0.25). planet/planet.tscn: uzay sahnesi (ışık, kamera). Kurulma ~1.2 sn. Ana oyun (main.tscn) henüz eski
-  haritada; gezegen ayrı sahne. Editörde elle yapılan değişiklikler tarayıcıda kalır: kullanılacaksa editörden
+  küre (R - 0.25). planet/planet.tscn: uzay sahnesi (ışık, kamera). Kurulma ~1.2 sn. Gezegen projenin başlangıç sahnesi
+  (run/main_scene = planet/planet_walk.tscn, kullanıcı istedi); dövüş, düşmanlar, görevler ve HUD henüz eski oyunda (main.tscn). Editörde elle yapılan değişiklikler tarayıcıda kalır: kullanılacaksa editörden
   "Gezegeni kaydet" JSON'u alınmalı. Deneme: tools/planet_test.gd (uzaydan 4 açı + karaya yakın görüntü).
   Üretilen dosyalar (planet/*.bin, planet_regions.json, planet/decor/, planet/buildings/; ~66 MB) Git DIŞINDA (godot/.gitignore):
   klonlayınca proje kökünden `node tools/planet/build_planet.mjs && node tools/planet/build_decor.mjs && node
@@ -485,7 +486,8 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   modeller planet/buildings/ ya da doğal olanlar planet/decor/. Engel editörün oyun kipindeki kuralla: taban dikdörtgeni
   + 0.35 m, karakterin 0.5 m yukarısında (PlanetObjects.blocked; odağın 45 m çevresindeki kutular nearby'de); mezarlık
   kapısı ve köprüden geçilir, süs eşyaları (çalı, kaya, sandık...) engel değil. Uzak sürüm (_lo.glb) henüz kullanılmıyor;
-  başkentte bile kare ~16 ms. Doğuş hâlâ rastgele bir çimende (find_spawn), yerleşimden uzak.
+  başkentte bile kare ~16 ms. Doğuş Ashford kasabasının meydanında (planet_world.gd
+  SPAWN_TOWN; merkezi planet_regions.json'dan, çeşme doluysa 30 m içinde boş yer).
   Deneme: tools/planet_settlement_test.gd (başkent, kasaba, köy görüntüleri, kare süresi, yapıya doğru yürüyüş).
   Yol bulma (TAMAM): planet/planet_path.gd (PlanetPath; Godot navmesh +Y varsayar, kürede çalışmaz). Her tıkta
   (player.go_to) karakterin yerine teğet düz ızgara: başlangıç-hedef kutusu + 30 m pay (en çok 180 m), 0.5 m hücre; yerel
@@ -498,6 +500,31 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   yoksa düz yürür. Fare basılı tutulurken yol en sık 0.3 sn'de bir aranır, arada yalnızca son köşe kayar. Arama ~10-18 ms
   (başkentte 45 m). Sıra evlerin arası çoğu yerde 0.7 m'den dar: arkalarına ancak seyrek boşluklardan girilir.
   Deneme: tools/planet_path_test.gd (meydandan bina arkasına, evin içine tık, başkentte süre, gerçek tık).
+  HUD (TAMAM, ilk kısım): planet_walk.tscn'de hud/hud.tscn (player = Oyuncu). PlanetPlayer'a eski oyuncunun can/mana kuralları
+  ve sinyalleri eklendi (health_changed, mana_changed, not_enough_mana, died, respawned; take_damage, heal, spend_mana,
+  raise_max_health/mana; mana 5/sn, can son hasardan 5 sn sonra 1/sn; ölünce durur, 4 sn sonra son place edilen yerde
+  (doğuş) tam canla kalkar; ölüm animasyonu yok). Çalışan: can/mana küreleri, "Öldün", fısıltı, alt yazı, konuşma kutusu,
+  not, görev listesi. Eski oyuna bağlı olanlar planet_world.gd HUD_LATER'da gizli ve durdurulmuş: Beceriler (main.gd'nin
+  ceset/golem durumu), DusmanCani (enemy_under_cursor), Harita (düz navmesh'ten çizilir; küre için yeniden yazılmalı),
+  KameraSecimi (GameCamera; gezegende TPS yok). Rozet (iskelet sayısı) 0 gösterir.
+  Deneme: tools/planet_hud_test.gd (hasar, mana, yetmeme, ölüm ve doğuş).
+  Hareketin ortak kuralları planet/planet_move.gd (PlanetMove, static): tangent, surface_basis (yukarı + bakış → Basis),
+  open_at (deniz / gövde / yapı), step (0.5 m ileri ve adımın vardığı yer boş, dik değil; olmazsa ±35°/±70°), add_effect
+  (+Y'yi yukarı sayan efekti yere göre döndürüp ekler; parçacıklara eklemeden ÖNCE local_coords: efektler _ready'de fırlatıyor,
+  yoksa yerçekimi dünyanın -Y'si olur). Oyuncu ve düşman bunu kullanır. PlanetCamera.shake (GameCamera.shake'in aynısı).
+  Düşmanlar ve dövüş (TAMAM, ilk kısım): planet/planet_enemy.gd (PlanetEnemy) eski enemies/enemy.gd'yi GENİŞLETİR (extends
+  dosya yolu): tarzlar, rakip seçme, kızma, kas gösterisi, pençe, şaşırma, parlama, ölüm aynen; yalnızca hareket küreye
+  uyarlı (direction / facing / goal; navmesh ajanı kullanılmaz, yol bulma yok, PlanetMove.step). Oyuncudan 30 m'den uzaksa
+  (ACTIVE_RANGE) bekler: gövde / yapı engelleri yalnızca oyuncunun çevresinde biliniyor. enemy.gd'de tek değişiklik: kıvılcım
+  spark(from, hasar) fonksiyonuna alındı (PlanetEnemy yere göre döndürür). Sahne planet/planet_enemy.tscn (enemy.tscn'den
+  miras, betik değişik). planet_world.gd: doğuşun çevresinde 5 düşman (ENEMY_RING 26-42 m, Dusmanlar altında; hikâye
+  yerleri gelene kadar geçici), seal_broken → effects/seal_break.tscn (with_soul = soul_rises) + sarsıntı 0.6.
+  PlanetPlayer'a eski oyuncunun kılıcı: Shift + tık yerinde vuruş (attack1-4.fbx, 1.3 kat, darbe anı sağ elin en hızlı anı),
+  düşmana tık kovala (go_to ile yol bulma, 0.3 sn'de bir) + 1.7 m'de ölene kadar vur; 10 hasar, 2.2 m, önde (HIT_ARC);
+  HitStop 0.2, sarsıntı 0.35; enemy_under_cursor (ayaktan yerel yukarıya 2 m çizgi), is_target_valid, attack_target.
+  HUD'da düşman barı (DusmanCani) açıldı. Henüz yok: cesetler ve iskeletler, kemik mızrağı, can iksiri, düşmanlar arası /
+  oyuncuyla itişme (crowd), ölüm animasyonu (oyuncu), düşmanlarda yol bulma.
+  Deneme: tools/planet_combat_test.gd (yerleşim, pençe, gerçek tıkla öldürme ve mühür, Shift + tık).
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
   bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.

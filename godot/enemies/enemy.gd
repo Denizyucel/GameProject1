@@ -174,7 +174,7 @@ func hit(from: Vector3, damage: float) -> bool:
 	health -= damage
 	hit_time = now()
 	last_damage = damage
-	HitSpark.burst(get_parent(), from, global_position, clampf(damage / 12.0, 0.3, 1.0))
+	spark(from, damage)
 	angry_until = now() + ANGER_TIME
 	face_now(from)
 	if health <= 0:
@@ -184,6 +184,11 @@ func hit(from: Vector3, damage: float) -> bool:
 	if attack_time < 0 and damage >= STUN_MIN_DAMAGE:
 		stun_time = STUN_TIME
 	return false
+
+
+## Darbe kıvılcımı (gezegen düşmanı yerel "yukarı"ya göre koymak için bunu değiştirir: planet/planet_enemy.gd)
+func spark(from: Vector3, damage: float) -> void:
+	HitSpark.burst(get_parent(), from, global_position, clampf(damage / 12.0, 0.3, 1.0))
 
 
 func die() -> void:
