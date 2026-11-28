@@ -562,7 +562,10 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   (dokunun büyük lekeleri bulanık haline (mip 4.5) bölünüp silinir: her tekrarda aynı yerdeki leke eğik bakışta baklava
   deseni yapıyordu; kumda 1, taş döşemede 0.3), tekrar kırma (ikinci örnek 0.6 kat boyda + döndürülmüş, dünya gürültüsüyle
   kontrastı koruyarak karışır), macro (geniş lekeli dünya gürültüsü). Dokuluda köşe başına rastgele ton yok (düzgün
-  dokuda köşe ızgarası görünüyordu). Planet.use_textures (Inspector) kapatılınca ya da dokular yoksa eski renkli zemin.
+  dokuda köşe ızgarası görünüyordu). Planet.use_textures (Inspector) kapatılınca ya da dokular yoksa eski renkli zemin. Açılışta Output'a "Gezegen
+  dokuları: zemin AÇIK/KAPALI, yapılar AÇIK/KAPALI" yazar. Biçimler tutmazsa (dokular editör açıkken indirilip Godot'nun
+  varsayılanıyla içe aktarıldıysa) Planet.unify hepsini 1024 RGBA8 + mipmap'e çevirir (uyarı verir); indirme betiği de
+  compress/mode=2 ve mipmap'i olmayan .import dosyalarının üzerine yazar.
   Deneme: tools/planet_ground_test.gd (oyuncusuz; teğet işaretini denetler, Ashford/Ravensgate ve her türden görüntü;
   ek: zoom, renkli, kisa, golgesiz). Bulut kapsayıcısında: Godot 4.7.1 + xvfb-run + lavapipe (VK_ICD_FILENAMES=
   /opt/lavapipe/lvp_icd.json); yazılımla çizildiği için kare süreleri anlamsız (açılış da: yazılım gölgelendirici derlemesi

@@ -98,7 +98,11 @@ for (const [key] of TEXTURES) {
 	const dir = join(out, key);
 	if (!existsSync(dir)) continue;
 	for (const f of readdirSync(dir)) {
-		if (!f.endsWith('.jpg') || existsSync(join(dir, f + '.import'))) continue;
+		if (!f.endsWith('.jpg')) continue;
+		// Godot editör açıkken indirilen dokuyu kendi varsayılanıyla (sıkıştırmasız, mipmap'siz) içe aktarmış olabilir:
+		// bizim ayarımız (compress/mode=2) yoksa üzerine yaz, Godot bir sonraki içe aktarmada düzeltir.
+		const imp = join(dir, f + '.import');
+		if (existsSync(imp) && /compress\/mode=2/.test(readFileSync(imp, 'utf8')) && /mipmaps\/generate=true/.test(readFileSync(imp, 'utf8'))) continue;
 		writeFileSync(join(dir, f + '.import'), [
 			'[remap]', '', 'importer="texture"', 'type="CompressedTexture2D"', '', '[params]', '',
 			'compress/mode=2', 'compress/high_quality=false', `compress/normal_map=${f === 'normal.jpg' ? 2 : 0}`,

@@ -82,6 +82,8 @@ func _ready() -> void:
 	cell_m = PI / 2 * radius / grid
 	ground_material = make_textured_material() if use_textures else null
 	textured = ground_material != null
+	print("Gezegen dokuları: zemin %s, yapılar %s" % ["AÇIK" if textured else "KAPALI (eski renkli zemin)",
+		"AÇIK" if PlanetMaterials.enabled and PlanetMaterials.has_textures() else "KAPALI (editörün dokuları)"])
 	if not textured:
 		# Editörün zemini: köşe rengi + dünya konumuna göre gürültü, kaldırım / taş döşeme deseni, yaprak benekleri
 		ground_material = ShaderMaterial.new()
@@ -276,9 +278,14 @@ func make_textured_material() -> ShaderMaterial:
 	for map in layers:
 		var images: Array[Image] = []
 		images.assign(layers[map])
+		if not same_format(images):
+			# İçe aktarma ayarları farklı (ör. dokular editör açıkken indirilip varsayılan ayarla içe aktarıldı):
+			# hepsini ortak biçime çevir (daha çok bellek). Düzeltmek: indirme betiğini yeniden çalıştır + --import.
+			push_warning("Zemin dokularının biçimi farklı (%s): dönüştürülüyor. Düzeltmek: node tools/textures/download_textures.mjs, sonra godot --headless --path godot --import" % map)
+			images = unify(images)
 		var array := Texture2DArray.new()
 		if array.create_from_images(images) != OK:
-			push_warning("Zemin dokuları aynı boyut/biçimde değil (%s): renkli zemin kullanılıyor" % map)
+			push_warning("Zemin dokuları diziye konamadı (%s): renkli zemin kullanılıyor" % map)
 			return null
 		material.set_shader_parameter(uniforms[map], array)
 	material.set_shader_parameter("scale", PackedFloat32Array(GROUND_SCALE))
@@ -289,6 +296,30 @@ func make_textured_material() -> ShaderMaterial:
 		palette.append(Vector3(c.r, c.g, c.b))
 	material.set_shader_parameter("palette", palette)
 	return material
+
+
+static func same_format(images: Array[Image]) -> bool:
+	for img in images:
+		if img.get_format() != images[0].get_format() or img.get_size() != images[0].get_size() \
+				or img.has_mipmaps() != images[0].has_mipmaps():
+			return false
+	return true
+
+
+## Hepsini 1024 x 1024, RGBA8, mipmap'li yap
+static func unify(images: Array[Image]) -> Array[Image]:
+	var out: Array[Image] = []
+	for source in images:
+		var img := source.duplicate() as Image
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGBA8)
+		if img.get_size() != Vector2i(1024, 1024):
+			img.resize(1024, 1024, Image.INTERPOLATE_BILINEAR)
+		img.generate_mipmaps()
+		out.append(img)
+	return out
 
 
 func vertex_color(f: int, ix: int) -> Color:
