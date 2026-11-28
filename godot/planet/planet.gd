@@ -12,19 +12,20 @@ const TILES := 8 # yüz başına karo (bir kenarda)
 const SKIRT := 6.0 # karo kenarlarından aşağı sarkan perde (m): komşu karo farklı ayrıntıda çizilince arada boşluk görünmesin
 
 # Zemin türleri: editördeki GT dizisiyle aynı sıra ve renkler
+# [kısa ad, ad, renk, döşeme deseni (1 arnavut kaldırımı, 2 taş döşeme), yaprak beneği oranı] (editörün GT tablosu)
 const GROUND := [
-	["g", "Sonbahar çimeni", "#6b6834"],
-	["l", "Yaprak örtüsü", "#8a461c"],
-	["o", "Sonbahar ormanı", "#6e3c18"],
-	["k", "Kara orman", "#3c3125"],
-	["d", "Toprak yol", "#6a4f33"],
-	["c", "Arnavut kaldırımı", "#5c5852"],
-	["f", "Taş döşeme", "#888275"],
-	["m", "Bataklık", "#4a4430"],
-	["h", "Funda bozkırı", "#604756"],
-	["t", "Tarla", "#5c4028"],
-	["s", "Kum ve kıyı", "#a39070"],
-	["r", "Kaya", "#706c66"],
+	["g", "Sonbahar çimeni", "#6b6834", 0, 0.25],
+	["l", "Yaprak örtüsü", "#8a461c", 0, 0.9],
+	["o", "Sonbahar ormanı", "#6e3c18", 0, 0.7],
+	["k", "Kara orman", "#3c3125", 0, 0.35],
+	["d", "Toprak yol", "#6a4f33", 0, 0.0],
+	["c", "Arnavut kaldırımı", "#5c5852", 1, 0.0],
+	["f", "Taş döşeme", "#888275", 2, 0.0],
+	["m", "Bataklık", "#4a4430", 0, 0.15],
+	["h", "Funda bozkırı", "#604756", 0, 0.1],
+	["t", "Tarla", "#5c4028", 0, 0.0],
+	["s", "Kum ve kıyı", "#a39070", 0, 0.0],
+	["r", "Kaya", "#706c66", 0, 0.0],
 ]
 
 ## Karoların ayrıntısı: 1 = her köşe (en ayrıntılı), 2 = bir atlayarak, 4, 8...
@@ -44,7 +45,7 @@ var grid := 384
 var heights: Array[PackedFloat32Array] = [] # yüz başına (G+1)^2 yükseklik (m, deniz seviyesi 0)
 var types: Array[PackedByteArray] = [] # yüz başına zemin türü (GROUND sırası)
 var colors: Array[Color] = []
-var ground_material: StandardMaterial3D
+var ground_material: ShaderMaterial
 var tiles: Array[Dictionary] = [] # {mesh, f, ti, tj, step, center (yön)}
 var lod_left := 0.0
 var lod_queue: Array = [] # [karo, istenen adım]
@@ -64,11 +65,9 @@ func _ready() -> void:
 		return
 	for g in GROUND:
 		colors.append(Color.html(g[2]))
-	ground_material = StandardMaterial3D.new()
-	ground_material.vertex_color_use_as_albedo = true
-	ground_material.vertex_color_is_srgb = true
-	ground_material.roughness = 0.95
-	ground_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Editörün zemini: köşe rengi + dünya konumuna göre gürültü, kaldırım / taş döşeme deseni, yaprak benekleri
+	ground_material = ShaderMaterial.new()
+	ground_material.shader = load("res://planet/planet_ground.gdshader")
 	for f in 6:
 		for tj in TILES:
 			for ti in TILES:
@@ -261,6 +260,7 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 	var positions := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var vcolors := PackedColorArray()
+	var patterns := PackedVector2Array() # x: döşeme deseni, y: yaprak beneği (gölgelendiriciye UV ile gider)
 	var gw := grid + 1
 	for b in w:
 		for a in w:
@@ -270,6 +270,8 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 			var dir := vertex_dir(f, i, j)
 			positions.append(dir * (radius + hf[ix]))
 			vcolors.append(vertex_color(f, ix))
+			var ground: Array = GROUND[types[f][ix]]
+			patterns.append(Vector2(ground[3], ground[4]))
 			normals.append(surface_normal(f, i, j, s, dir))
 	# Godot'da ön yüz saat yönünde dizilen üçgendir; arka yüzde (çift yüzlü malzeme) normal ters çevrilir ve güneş
 	# ışığı gelmez. Küpün bazı yüzlerinde köşe sırası ayna gibi ters: ilk üçgen dışarıdan saat yönünün tersindeyse çevir.
@@ -295,6 +297,7 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 			positions.append(positions[li] - positions[li].normalized() * SKIRT)
 			normals.append(normals[li])
 			vcolors.append(vcolors[li])
+			patterns.append(patterns[li])
 		for q in edge.size() - 1:
 			var s0: int = first + q
 			indices.append_array([edge[q], edge[q + 1], s0, edge[q + 1], s0 + 1, s0])
@@ -303,6 +306,7 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = positions
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = vcolors
+	arrays[Mesh.ARRAY_TEX_UV] = patterns
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

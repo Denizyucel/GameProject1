@@ -421,7 +421,7 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
 - KÜRE GEZEGEN (yeni dünya; kullanıcı seçti: gerçek küre, harita editöre göre yeniden kurulacak): kaynak kullanıcının
   "Neogotik Gezegen" editörü (claude.ai artifact R8DgVTkJEU3h31GE9iVirQ; 1250 m yarıçap, sonbahar renkli Viktorya/neogotik,
   12 zemin türü, kasaba/köy/malikâne/manastır/fener/kulübe/türbe, yollar; tohum 1837). Eski dokular (çimen/toprak
-  disarisi.tres vb.) kalkacak: zemin yalnızca türün rengiyle (vertex color) boyanır.
+  disarisi.tres vb.) kalkacak: zemin türün rengiyle (vertex color) boyanır; üstünde editörün groundMat'ı: planet/planet_ground.gdshader (dünya konumuna göre gürültü, arnavut kaldırımı / taş döşeme derzleri, yapraklı zeminde turuncu benekler; desen ve yaprak oranı planet.gd GROUND'da, köşeye UV ile gider).
   Aşamalar: 1) arazi (TAMAM) 2) küre üstünde yürüme (yerel "yukarı" = konumun yönü; kamera; yol bulma: Godot navmesh
   +Y varsayar, küre için ayrı çözüm gerekir) 3) yapı üreticileri (konak, kilise, katedral, sıra ev, ağaçlar...) 4) yerleşimler
   ve yollar (genSettlements) 5) dövüş/görev/düşmanları yeni haritaya taşıma, Hikaye.md'yi güncelleme, eski bölgeleri kaldırma.
