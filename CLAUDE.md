@@ -442,8 +442,7 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   sisi 150-700 m), Gunes, Oyuncu, Kamera. planet/planet_player.gd (class_name PlanetPlayer; ayrı, sade betik: düz
   dünyadaki player.gd navmesh'e ve y = 0'a çok bağlı): yeri `direction` (merkezden birim yön), konum = yön x (R + zemin);
   "yukarı" = direction, basis (sağ, yukarı, ileri), model +z'ye bakar. Adım yüzeye teğet atılır, küreye yeniden oturtulur.
-  Yol bulma YOK: tıklanana düz yürür; 0.15 m'den alçak (deniz/kıyı) ya da 45°'den dik yere adım atmaz, ±35°/±70°
-  sapmayı dener, olmazsa durur. Sol tık / basılı tutma (0.12 sn'de bir hedef farenin altına), WASD ekrana göre
+  Adımda 0.15 m'den alçak (deniz/kıyı) ya da 45°'den dik yere adım atmaz, ±35°/±70° sapmayı dener, olmazsa durur. Sol tık / basılı tutma (0.12 sn'de bir hedef farenin altına), WASD ekrana göre
   (kameranın sağı/ilerisi yüzeye yatırılır). Animasyon: idle.fbx + modelin Running'i, kılıç sağ elde. Tıklama halkası:
   planet/planet_click_ring.gd (ClickRing'in yüzeye yatırılmışı). planet/planet_camera.gd (PlanetCamera): ortografik
   izometrik, kendi "kuzey"ini (north, teğet) taşır, her karede yeni yüzeye yatırır (ekran kendiliğinden dönmez);
@@ -488,8 +487,19 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   kapısı ve köprüden geçilir, süs eşyaları (çalı, kaya, sandık...) engel değil. Uzak sürüm (_lo.glb) henüz kullanılmıyor;
   başkentte bile kare ~16 ms. Doğuş hâlâ rastgele bir çimende (find_spawn), yerleşimden uzak.
   Deneme: tools/planet_settlement_test.gd (başkent, kasaba, köy görüntüleri, kare süresi, yapıya doğru yürüyüş).
+  Yol bulma (TAMAM): planet/planet_path.gd (PlanetPath; Godot navmesh +Y varsayar, kürede çalışmaz). Her tıkta
+  (player.go_to) karakterin yerine teğet düz ızgara: başlangıç-hedef kutusu + 30 m pay (en çok 180 m), 0.5 m hücre; yerel
+  düzlem ↔ yön dönüşümü editörün stamp'i gibi. Kapalı: yapı kutuları (+0.35 pay +0.3 güvenlik: ızgara hücre ortasına
+  bakar, karakter gerçek kutuya), ağaç gövdeleri (0.55 + 0.3), deniz ve dik yamaç (2 m'de bir yükseklik örneği). Başlangıcın
+  1 m çevresi hep açık (şişirilmiş payın içinde kalınca en yakın açık hücre evlerin arasındaki kapalı bir cep oluyordu).
+  Godot'nun AStarGrid2D'si (köşegen yalnızca engelsizse, kısmi yol açık: hedefe yol yoksa en yakın yere), sonra görüş
+  hattıyla düzleştirme (ileri doğru, görüş kesilene kadar; sondan geriye taramak uzun yolda saniyeler sürüyordu). Hedef
+  kapalıysa (binaya tık) en yakın açık hücre. Karakter player.path köşelerini izler (ara köşede 0.4 m, sonda ARRIVE); yol
+  yoksa düz yürür. Fare basılı tutulurken yol en sık 0.3 sn'de bir aranır, arada yalnızca son köşe kayar. Arama ~10-18 ms
+  (başkentte 45 m). Sıra evlerin arası çoğu yerde 0.7 m'den dar: arkalarına ancak seyrek boşluklardan girilir.
+  Deneme: tools/planet_path_test.gd (meydandan bina arkasına, evin içine tık, başkentte süre, gerçek tık).
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
-  bölgeleri kaldırma), yerleşimlerde yol bulma (sokaklarda duvara takılıyor), ağaç taçlarının saydamlaşması
+  bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.
 
 ## Mimari kurallar

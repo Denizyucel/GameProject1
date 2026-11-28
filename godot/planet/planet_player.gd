@@ -2,8 +2,8 @@
 # Düz dünyadan farkı: "yukarı" her yerde farklı = gezegenin merkezinden karaktere doğru yön (up). Karakterin yeri bu
 # yönle tutulur (direction, birim vektör); dünya konumu = yön x (yarıçap + zemin yüksekliği).
 # Yürürken yön küre üstünde kayar: adım, yüzeye teğet (yere paralel) bir vektör boyunca atılır, sonra yeniden
-# küreye oturtulur. Yol bulma YOK: tıklanan yere düz yürür; denize, çok dik yamaca ya da ağaç gövdesine adım atmaz,
-# yanlara kaymayı dener.
+# küreye oturtulur. Tıklanan yere yol bulunur (PlanetPath: yere yatırılmış ızgarada A*; binalar, gövdeler, deniz, dik
+# yamaç kapalı) ve köşeleri sırayla izlenir. Adım atarken de engele girmez, takılırsa yanlara kaymayı dener.
 # Fare basılı tutulunca farenin peşinden yürür; WASD ekrana göre yürütür.
 
 class_name PlanetPlayer
@@ -16,6 +16,8 @@ const ARRIVE := 0.3 # hedefe bu kadar yaklaşınca durur (m)
 const SEA_LEVEL := 0.15 # zemin bundan alçaksa deniz/kıyı: yürünmez (editörde de nesne konmaz)
 const MAX_SLOPE := 1.0 # adım başına yükselme / yatay mesafe (1 = 45°); daha dik yamaç yürünmez
 const HOLD_REPATH := 0.12 # fare basılıyken hedef bu aralıkla farenin altına taşınır
+const REPLAN := 0.3 # fare basılıyken yol en sık bu aralıkla yeniden aranır (arada yalnızca son köşe kayar)
+const CORNER := 0.4 # yolun ara köşesine bu kadar yaklaşınca sıradakine geçer (m)
 const SWORD_FILE := "res://assets/weapons/sword.glb"
 
 @export_file("*.fbx", "*.glb") var idle_file := "res://assets/character/idle.fbx"
@@ -33,6 +35,9 @@ var objects: PlanetObjects # yerleşimlerin yapıları engel
 var direction := Vector3.UP # gezegenin merkezinden karaktere (birim)
 var facing := Vector3.FORWARD # karakterin baktığı yön (yüzeye teğet, birim)
 var target := Vector3.ZERO # yürünen hedefin yönü; ZERO ise hedef yok
+var path := PackedVector3Array() # hedefe giden yolun kalan köşeleri (son eleman hedef)
+var pather: PlanetPath
+var plan_timer := 0.0 # fare basılı tutulurken yol en sık REPLAN'da bir yeniden aranır
 var walking := false
 var holding := false
 var hold_timer := 0.0
@@ -61,6 +66,7 @@ func place(at_direction: Vector3) -> void:
 	direction = at_direction.normalized()
 	facing = tangent(facing if facing != Vector3.ZERO else Vector3.FORWARD)
 	target = Vector3.ZERO
+	path.clear()
 	apply_transform()
 
 
@@ -97,9 +103,23 @@ func aim_at_mouse(screen_point: Vector2, ring: bool) -> void:
 	var point: Vector3 = hit
 	if holding and not ring and point.distance_to(global_position) < ARRIVE:
 		return
-	target = point.normalized()
+	go_to(point.normalized(), not ring)
 	if ring:
 		PlanetClickRing.spawn(get_parent(), point)
+
+
+## Hedefe yol bul ve yürümeye başla. holding_mouse: fare basılı tutuluyor (yol sık sık aranmasın, arada son köşe kayar)
+func go_to(at: Vector3, holding_mouse := false) -> void:
+	target = at
+	if holding_mouse and plan_timer > 0 and not path.is_empty():
+		path[path.size() - 1] = at
+		return
+	plan_timer = REPLAN
+	if pather == null:
+		pather = PlanetPath.new(planet)
+	path = pather.find(direction, at, objects, decor)
+	if path.is_empty():
+		path = PackedVector3Array([at]) # yol yok (ör. hedef denizde): eskisi gibi düz yürü, engelde durur
 
 
 ## Ekrana göre yön tuşları (fiziksel tuş): ekranın sağı / yukarısı yüzeye yatırılır
@@ -151,8 +171,10 @@ func _physics_process(delta: float) -> void:
 	if planet == null:
 		return
 	var keys := keyboard_direction()
+	plan_timer -= delta
 	if keys != Vector3.ZERO:
 		target = Vector3.ZERO
+		path.clear()
 		holding = false
 	elif holding:
 		hold_timer -= delta
@@ -161,17 +183,21 @@ func _physics_process(delta: float) -> void:
 			aim_at_mouse(get_viewport().get_mouse_position(), false)
 	var heading := keys
 	if heading == Vector3.ZERO and target != Vector3.ZERO:
+		if path.is_empty():
+			path = PackedVector3Array([target])
 		# Kiriş (düz fark) ile: Vector3 tek duyarlıklı, acos(dot) bu yarıçapta 0.4 m'den kısa mesafeyi ölçemez
-		var distance := direction.distance_to(target) * planet.radius
-		if distance < ARRIVE:
+		while not path.is_empty() and direction.distance_to(path[0]) * planet.radius < (ARRIVE if path.size() == 1 else CORNER):
+			path.remove_at(0)
+		if path.is_empty():
 			target = Vector3.ZERO
 		else:
-			heading = tangent(target)
+			heading = tangent(path[0])
 	var moved := Vector3.ZERO
 	if heading != Vector3.ZERO:
 		moved = step(heading, MOVE_SPEED * delta)
 		if moved == Vector3.ZERO and keys == Vector3.ZERO:
 			target = Vector3.ZERO # önü tamamen kapalı: dur
+			path.clear()
 	# Yeni yerde teğet düzlem biraz döndü: bakış yönünü yeniden yatır, sonra gidilen yöne çevir
 	facing = tangent(facing)
 	if moved != Vector3.ZERO:
