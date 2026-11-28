@@ -84,6 +84,7 @@ static func load_mesh(path: String) -> Mesh:
 	var found := root.find_children("*", "MeshInstance3D", true, false)
 	var mesh: Mesh = (found[0] as MeshInstance3D).mesh if not found.is_empty() else null
 	root.free()
+	PlanetMaterials.apply(mesh) # gotik sonbahar dokuları (godot/textures varsa)
 	return mesh
 
 

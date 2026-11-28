@@ -3,8 +3,10 @@
 #    karşılaştırır; uyuşmazsa Planet.TANGENT_SIGN ters çevrilmeli.
 # 2) Oyundaki gibi ortografik izometrik kamerayla (PlanetCamera: 18 m görüş, (sağ + yukarı - kuzey) x 60 m) Ashford'un
 #    meydanından ve her zemin türünün ortasından görüntü alır; açılış süresini ve kare süresini yazar.
-# Çalıştırma:  godot --path godot --resolution 1280x720 -s tools/planet_ground_test.gd -- <klasör> [zoom] [renkli | kisa]
-# (renkli: dokusuz eski zemin, karşılaştırma için; kisa: yalnızca Ashford ve üç tür)
+# 3) "yapilar" ekiyle zemin türleri yerine her yerleşim türünden birinin (başkent, kasaba, köy, malikâne, manastır,
+#    fener, kulübe, türbe) ortasından görüntü alır (yapı dokuları: PlanetMaterials).
+# Çalıştırma:  godot --path godot --resolution 1280x720 -s tools/planet_ground_test.gd -- <klasör> [zoom] [renkli | kisa | yapilar]
+# (renkli: dokusuz eski zemin ve yapılar, karşılaştırma için; kisa: yalnızca Ashford ve üç tür)
 
 extends SceneTree
 
@@ -12,6 +14,7 @@ var out_dir: String
 var zoom := 1.0
 var plain := false
 var short := false
+var buildings := false
 var world: Node3D
 var planet: Planet
 var focus: Node3D
@@ -26,12 +29,23 @@ func _initialize() -> void:
 		zoom = float(args[1])
 	plain = "renkli" in args
 	short = "kisa" in args
+	buildings = "yapilar" in args
+	PlanetMaterials.enabled = not plain
 	check_tangent_sign()
 	var t0 := Time.get_ticks_msec()
 	build_world()
 	await process_frame
 	print("Açılış: %d ms, dokulu: %s" % [Time.get_ticks_msec() - t0, planet.textured])
 	var regions: Array = JSON.parse_string(FileAccess.get_file_as_string("res://planet/planet_regions.json"))
+	if buildings:
+		var seen := {}
+		for region: Dictionary in regions:
+			if not seen.has(region["k"]):
+				seen[region["k"]] = true
+				var d: Array = region["d"]
+				await shot(Vector3(d[0], d[1], d[2]).normalized(), "yapi-%s-%s" % [region["k"], String(region["n"]).to_lower().replace(" ", "_")])
+		quit()
+		return
 	for region: Dictionary in regions:
 		if region["n"] in (["Ashford"] if short else ["Ashford", "Ravensgate"]):
 			var d: Array = region["d"]

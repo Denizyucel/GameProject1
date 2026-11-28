@@ -565,8 +565,18 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   dokuda köşe ızgarası görünüyordu). Planet.use_textures (Inspector) kapatılınca ya da dokular yoksa eski renkli zemin.
   Deneme: tools/planet_ground_test.gd (oyuncusuz; teğet işaretini denetler, Ashford/Ravensgate ve her türden görüntü;
   ek: zoom, renkli, kisa, golgesiz). Bulut kapsayıcısında: Godot 4.7.1 + xvfb-run + lavapipe (VK_ICD_FILENAMES=
-  /opt/lavapipe/lvp_icd.json); yazılımla çizildiği için kare süreleri anlamsız. Sıradaki: yapı malzemeleri (MATS'ın ts
-  metre ölçüsüyle) ve ağaç kabuğu / kaya dekoru. Küp yüz sınırlarında UV atlar (dikiş) — henüz bakılmadı.
+  /opt/lavapipe/lvp_icd.json); yazılımla çizildiği için kare süreleri anlamsız (açılış da: yazılım gölgelendirici derlemesi
+  ~15 sn). Küp yüz sınırlarında UV atlar (dikiş) — henüz bakılmadı.
+  Dokulu yapılar ve dekor (TAMAM): planet/planet_materials.gd (PlanetMaterials, static). PlanetDecor.load_mesh her modeli
+  (planet/buildings, planet/decor) yüklerken apply: malzeme adı (editörün MATS anahtarı, glb'de korunur) MAP'te ise ortak
+  dokulu StandardMaterial3D (önbellek; renk/normal/pürüzlülük/ao, anisotropik). Eşleme: taş duvarlar (stone, stoneD,
+  graveS, vSt0-2/5/6) kale taşı; tuğla (brick*, vSt3-4) isli tuğla; çatılar (slate*, vRf*) arduvaz; pervaz (vTr*) ve heykel
+  yosunlu kumtaşı; trim sıva; trimD/trimG/wood tahta; door kapı; iron demir; bark kabuk; rock/rockS kaya. Cam, ışık, altın,
+  yaprak, sarmaşık (vIvy) değişmez. uv1_scale = ts (editördeki doku boyu; UV = metre / ts) / dokunun gerçek boyu (SIZE,
+  Poly Haven'ın ölçüsü). Renk: ton editörün renginden TINT 0.6; parlaklık dokudan: oranın 0.35 üssü, 0.7-1.4 arası, x GAIN
+  (kale taşı 0.75, arduvaz 0.65: editörün paleti açık, tam çekince katedral bembeyaz oluyordu). PlanetMaterials.enabled
+  (karşılaştırma için kapatılır). Deneme: tools/planet_ground_test.gd -- <klasör> <zoom> yapilar [renkli] (her yerleşim
+  türünden bir görüntü).
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
   bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.
