@@ -4,17 +4,24 @@
 # kamera, X'in yolu ve dönüşleri, ışıklar ve kararma oradaki anahtar karelerle; aşağıdaki fonksiyonlar da
 # oradaki "Call Method" izinden belirli saniyelerde çağrılır. Zamanlamayı editörde, anahtar kareleri
 # sürükleyerek değiştir. Esc ya da tık: sahneyi geç.
+# Kamera film kamerası gibi (perspektif): Kamera'nın yeri, açısı (fov) ve baktığı nokta (KameraHedef) izlerde.
+# Her çekimin son anahtarının geçişi (transition) 0: değer bir sonraki anahtara kadar sabit kalır, sonra
+# atlar; böylece çekimler arasında ara kare olmadan kesme yapılır.
 
 extends Node3D
 
 const MAIN_SCENE := "res://main.tscn"
 const FIRE := preload("res://effects/fire.tscn")
 const SILVER := Color(0.82, 0.86, 0.95)
+const SEAL_METAL := Color(0.6, 0.64, 0.72) # mühürlerin kendi rengi (yakın çekimde SILVER bembeyaz, plastik gibiydi)
 const GOLD := Color("#ffc95a")
 const SEAL_RADIUS := 0.16
 const SEAL_SPREAD := 0.28 # mühürlerin kaidenin ortasına uzaklığı (üçgen dizilim)
 const SPARK_TIME := 0.45 # kıvılcımın X'ten rafa uçuş süresi
 const SPARK_GAP := 0.18 # iki kıvılcım arası
+const SEAL_GLOW := 0.45 # gümüş mühürlerin ışıması (yakın çekimde fazlası mühürleri beyaz topa çeviriyordu)
+const SEAL_GLOW_GOLD := 1.6 # altına dönünce
+const FOCUS_DEPTH := 3.0 # odak: kameranın baktığı noktanın bu kadar gerisinden sonrası bulanıklaşır (alan derinliği)
 # X'in animasyonları: [ad, dosya, dosyadaki ad]
 const X_ANIMATIONS := [
 	["idle", "res://assets/character/idle.fbx", "mixamo_com"],
@@ -29,6 +36,8 @@ const X_ANIMATIONS := [
 @onready var lift: Node3D = $Muhurler/Kaldirma
 @onready var seal_light: OmniLight3D = $Muhurler/MuhurIsigi
 @onready var script_player: AnimationPlayer = $Senaryo
+@onready var camera: Camera3D = $Kamera
+@onready var camera_target: Node3D = $KameraHedef
 
 var x_walk_speed := 0.0 # X'in yürüme animasyonunun ayak hızı (metre / saniye)
 var seal_materials: Array[StandardMaterial3D] = []
@@ -37,6 +46,9 @@ var finished := false
 
 
 func _ready() -> void:
+	# _process, Senaryo kamerayı ve hedefi bu karede yerine koyduktan SONRA çalışsın (yoksa kesmelerde bir kare
+	# kamera yeni yerinde ama eski noktaya bakıyordu)
+	process_priority = 100
 	prepare_x()
 	place_seals()
 	script_player.play("acilis")
@@ -149,12 +161,12 @@ func place_seals() -> void:
 	for i in 3:
 		var angle := i * TAU / 3.0
 		var material := StandardMaterial3D.new()
-		material.albedo_color = SILVER
+		material.albedo_color = SEAL_METAL
 		material.metallic = 1.0
-		material.roughness = 0.25
+		material.roughness = 0.35
 		material.emission_enabled = true
 		material.emission = SILVER
-		material.emission_energy_multiplier = 1.8
+		material.emission_energy_multiplier = SEAL_GLOW
 		seal_materials.append(material)
 		var disc := CylinderMesh.new()
 		disc.top_radius = SEAL_RADIUS
@@ -163,10 +175,19 @@ func place_seals() -> void:
 		disc.material = material
 		var seal := MeshInstance3D.new()
 		seal.mesh = disc
-		# Yuvasında dik duran bir madalyon gibi: yüzü kameraya (izometrik bakışa) dönük
+		# Yuvasında dik duran bir madalyon gibi; her biri ortadan dışarı bakar: hangi açıdan bakılırsa bakılsın
+		# en az biri yandan görünür ve disk olduğu anlaşılır (hepsi kameraya dönükken beyaz top gibiydiler)
 		seal.position = Vector3(sin(angle), 0, cos(angle)) * SEAL_SPREAD + Vector3.UP * SEAL_RADIUS
-		seal.rotation = Vector3(PI / 2, PI / 4, 0)
+		seal.rotation = Vector3(PI / 2, angle + 0.4, 0)
 		lift.add_child(seal)
+		# Kenarında kabarık bir halka: madalyon gibi görünsün (düz disk yakın çekimde boş bir oval gibiydi)
+		var ring := TorusMesh.new()
+		ring.inner_radius = SEAL_RADIUS - 0.025
+		ring.outer_radius = SEAL_RADIUS + 0.012
+		ring.material = material
+		var rim := MeshInstance3D.new()
+		rim.mesh = ring
+		seal.add_child(rim)
 	seal_light.light_color = SILVER
 
 
@@ -177,7 +198,7 @@ func seals_reverse() -> void:
 	for material in seal_materials:
 		tween.tween_property(material, "albedo_color", GOLD, 0.8)
 		tween.tween_property(material, "emission", GOLD, 0.8)
-		tween.tween_property(material, "emission_energy_multiplier", 3.0, 0.8)
+		tween.tween_property(material, "emission_energy_multiplier", SEAL_GLOW_GOLD, 0.8)
 	tween.tween_property(seal_light, "light_color", GOLD, 0.8)
 
 
@@ -231,6 +252,10 @@ func ignite_at(spark: Node3D, at: Vector3) -> void:
 func _process(delta: float) -> void:
 	if spinning:
 		lift.rotate_y(delta * 3.0)
+	camera.look_at(camera_target.global_position)
+	# Kendiliğinden odak: baktığı nokta ve önü net, gerisi yumuşakça bulanık (film kamerası gibi)
+	var focus := camera.global_position.distance_to(camera_target.global_position)
+	(camera.attributes as CameraAttributesPractical).dof_blur_far_distance = focus + FOCUS_DEPTH
 
 
 func _unhandled_input(event: InputEvent) -> void:

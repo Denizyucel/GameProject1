@@ -6,8 +6,9 @@ extends SceneTree
 
 # [zaman çizelgesindeki an (saniye), dosya adı]
 const MOMENTS := [
-	[4.0, "01-muhurler"], [9.0, "02-x-giriyor"], [16.5, "03-bekleyis"], [19.7, "04-altina-donus"],
-	[21.3, "05-emis"], [23.5, "06-yangin"], [27.0, "07-cikis"],
+	[3.0, "01-muhurler"], [7.5, "02-x-kapida"], [12.0, "03-omuz-ustu"], [17.0, "04-yuz"],
+	[18.8, "05-eller-kalkiyor"], [19.9, "06-altina-donus"], [21.3, "07-emis"], [23.5, "08-yangin"],
+	[26.0, "09-cikis"], [28.8, "10-kararma"],
 ]
 
 
@@ -32,12 +33,12 @@ func _initialize() -> void:
 	print("Oyuna geçildi: oyuncu %s, giriyor mu %s, animasyon %s" % [player.global_position, player.entering, player.animation_player.current_animation])
 	await create_timer(1.5).timeout
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out_dir + "/08-giris.png")
+	root.get_texture().get_image().save_png(out_dir + "/11-giris.png")
 	var started := Time.get_ticks_msec()
 	while player.entering:
 		await physics_frame
 	print("Vardı (%.1f sn): oyuncu %s, animasyon %s, meşgul mü %s" % [(Time.get_ticks_msec() - started) / 1000.0, player.global_position, player.animation_player.current_animation, player.is_busy()])
 	await create_timer(0.6).timeout
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out_dir + "/09-ne-oldu.png")
+	root.get_texture().get_image().save_png(out_dir + "/12-ne-oldu.png")
 	quit()

@@ -164,9 +164,20 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   Mixamo idle kullanıyor; geçişte benzer savrulma görülürse aynı uyarlama RigAnimations'a taşınabilir.)
 - Açılış ara sahnesi: cutscenes/acilis.tscn + acilis.gd; eskiden projenin başlangıç sahnesiydi (2026-11-28'den beri
   başlangıç sahnesi gezegen: planet/planet_walk.tscn; eski oyunu denemek için acilis.tscn ya da main.tscn açıkken F6).
-  Gece ortamı (koyu, glow açık), aynı yanik_kutuphane.tscn. Zaman çizelgesi Senaryo (AnimationPlayer)
-  "acilis", 30 sn: kamera konumu/boyu (kesmelerde doğrusal geçiş; kübik geçiş sıçramada taşıp boyu
-  eksiye düşürüyordu), X konumu/dönüşü, mühürlerin yükselmesi, mühür ışığı, kararma, ve "Call Method" izi:
+  Gece ortamı, aynı yanik_kutuphane.tscn. SİNEMATİK (2026-12-01, kullanıcı istedi: TPS, karanlık fantastik):
+  kamera perspektif film kamerası; izler Kamera:position, Kamera:fov ve KameraHedef:position (Marker3D; acilis.gd
+  _process'te camera.look_at; process_priority 100: Senaryo kamerayı koyduktan sonra baksın). Kesme: her çekimin son
+  anahtarı (bir sonrakinden 0.001 sn önce) geçiş (transition) 0 → değer tutulur, sonra atlar; ara kare yok. Yedi
+  çekim: 0-6 kaideye yaklaşma, 6-9.5 alçaktan X kapıda, 9.5-15 omuz üstü TPS takip, 15-19 yüz yakın plan, 19-21.8
+  sağdan alçak açı (mühürler altına döner, emilir), 21.8-24.2 geniş yangın, 24.2-30 X ateşin önünden kameraya
+  yürür (kamera geri çekilir). Görünüm: AgX tonlama, hacimli sis (volumetric fog, ay ışığı ve alevler içinde
+  görünür), SSAO, kendiliğinden odak (Odak: CameraAttributesPractical; uzak bulanıklık = hedef uzaklığı +
+  FOCUS_DEPTH), cutscenes/sinema.gdshader (Perde/Sinema: ekranı okur; soğuk gölge / sıcak ışık renk ayarı, kenar
+  kararması, film greni) ve sinema şeritleri (Perde/UstSerit, AltSerit; ekranın %11'i). X'in çocuğu Hale: soluk
+  altın OmniLight3D (X her çekimde okunsun; altın = X'in gücü). Mühürler kenar halkalı madalyon (SEAL_METAL, ışıma
+  SEAL_GLOW). Video kaydı: `godot --path godot --resolution 1280x720 --write-movie <x.avi> --fixed-fps 30
+  --quit-after 900 res://cutscenes/acilis.tscn` (sonra ffmpeg ile mp4). Zaman çizelgesi Senaryo (AnimationPlayer)
+  "acilis", 30 sn: kamera (yukarıda), X konumu/dönüşü, mühürlerin yükselmesi, mühür ışığı, kararma, ve "Call Method" izi:
   x_play(ad, hız), seals_reverse (gümüş → altın), seals_absorb (X'e uçar), fire_wave (altın kıvılcımlar
   10 rafa yayla uçar, effects/fire.tscn tutuşur: alev + duman parçacıkları + titreyen turuncu ışık),
   finish. Akış: 0-6 kaidede üç dik gümüş mühür, 6-15 X güney kapıdan kaideye yürür, 15-18 kaidenin

@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://assets/x/x.glb" id="3_x"]
 [ext_resource type="PackedScene" path="res://levels/kul_yolu.tscn" id="4_kul_yolu"]
 [ext_resource type="PackedScene" path="res://levels/cevre.tscn" id="5_cevre"]
+[ext_resource type="Shader" path="res://cutscenes/sinema.gdshader" id="6_sinema"]
 
 [sub_resource type="ProceduralSkyMaterial" id="YansimaGogu"]
 sky_top_color = Color(0.18, 0.2, 0.3, 1)
@@ -23,9 +24,34 @@ ambient_light_source = 2
 ambient_light_color = Color(0.3, 0.32, 0.48, 1)
 ambient_light_energy = 0.45
 reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.15
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.5
 glow_enabled = true
-glow_intensity = 0.9
-glow_bloom = 0.08
+glow_intensity = 0.7
+glow_bloom = 0.04
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.012
+volumetric_fog_albedo = Color(0.5, 0.52, 0.6, 1)
+volumetric_fog_anisotropy = 0.45
+volumetric_fog_length = 40.0
+volumetric_fog_temporal_reprojection_amount = 0.7
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 0.85
+
+[sub_resource type="CameraAttributesPractical" id="Odak"]
+dof_blur_far_enabled = true
+dof_blur_far_transition = 8.0
+dof_blur_near_enabled = true
+dof_blur_near_distance = 0.6
+dof_blur_near_transition = 0.5
+dof_blur_amount = 0.06
+
+[sub_resource type="ShaderMaterial" id="SinemaMalzemesi"]
+shader = ExtResource("6_sinema")
 
 [sub_resource type="Animation" id="Acilis"]
 resource_name = "acilis"
@@ -37,22 +63,22 @@ tracks/0/path = NodePath("Kamera:position")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 5.99, 6, 15, 21.5, 24, 30),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 5.999, 6, 9.499, 9.5, 14.999, 15, 18.999, 19, 20.4, 21.799, 21.8, 24.199, 24.2, 30),
+"transitions": PackedFloat32Array(-1.6, 0, 1, 0, 1, 0, -1.6, 0, 1, 1, 0, 1, 0, 1, 1),
 "update": 0,
-"values": [Vector3(20, 20, 8.5), Vector3(20, 20, 8.7), Vector3(20, 20, 21), Vector3(20, 20, 11.5), Vector3(20, 20, 11), Vector3(20, 20, 15), Vector3(20, 20, 17)]
+"values": [Vector3(2.6, 2.3, -7), Vector3(1.4, 2.35, -9.4), Vector3(-1.7, 0.5, -1.2), Vector3(-1.45, 0.55, -1.7), Vector3(0.65, 1.95, 3.4), Vector3(0.65, 1.95, -7.6), Vector3(1.55, 1.5, -11.65), Vector3(1.25, 1.6, -11.35), Vector3(2.2, 0.8, -12.25), Vector3(2.9, 0.9, -11), Vector3(2.7, 1.1, -9.4), Vector3(3.2, 2.2, -3), Vector3(2.8, 2, -2), Vector3(0.35, 1.25, -6.4), Vector3(0.35, 1.4, 4.3)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("Kamera:size")
+tracks/1/path = NodePath("Kamera:fov")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 5.99, 6, 15, 21.5, 24, 30),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 5.999, 6, 9.499, 9.5, 14.999, 15, 18.999, 19, 21.799, 21.8, 24.199, 24.2, 30),
+"transitions": PackedFloat32Array(-1.6, 0, 1, 0, 1, 0, -1.6, 0, 1, 0, 1, 0, 1, 1),
 "update": 0,
-"values": [7.0, 5.5, 12.0, 9.0, 8.0, 15.0, 15.5]
+"values": [42.0, 36.0, 36.0, 50.0, 55.0, 52.0, 34.0, 30.0, 56.0, 52.0, 62.0, 60.0, 40.0, 44.0]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -100,7 +126,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(0, 19.2, 19.5, 21.5, 22.5),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [2.5, 2.5, 9.0, 2.5, 0.0]
+"values": [2.5, 2.5, 6.0, 2.5, 0.0]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -152,6 +178,18 @@ tracks/7/keys = {
 "method": &"finish"
 }]
 }
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("KameraHedef:position")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 5.999, 6, 9.499, 9.5, 14.999, 15, 18.999, 19, 20.4, 21, 21.799, 21.8, 24.199, 24.2, 30),
+"transitions": PackedFloat32Array(-1.6, 0, 1, 0, 1, 0, -1.6, 0, 1, 1, 1, 0, 1, 0, 1, 1),
+"update": 0,
+"values": [Vector3(0, 2.1, -11.75), Vector3(0, 2.15, -11.75), Vector3(0, 1.7, 8), Vector3(0, 1.75, 1), Vector3(0.3, 1.45, -4), Vector3(0.2, 1.6, -12), Vector3(0, 1.75, -10), Vector3(0, 1.78, -10), Vector3(0, 2.15, -11), Vector3(0, 2.45, -10.9), Vector3(0, 2.4, -10.8), Vector3(0, 1.6, -10.1), Vector3(-0.6, 1.4, -9), Vector3(-0.4, 1.3, -9.2), Vector3(0, 1.7, -10), Vector3(0, 1.75, 1.6)]
+}
 
 [sub_resource type="AnimationLibrary" id="SenaryoKutuphanesi"]
 _data = {
@@ -195,12 +233,21 @@ omni_range = 3.5
 [node name="X" parent="." instance=ExtResource("3_x")]
 transform = Transform3D(-1.176, 0, 0, 0, 1.176, 0, 0, 0, -1.176, 0, 0, 8)
 
+[node name="Hale" type="OmniLight3D" parent="X"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.7)
+light_color = Color(1, 0.8, 0.5, 1)
+light_energy = 0.8
+omni_range = 3.0
+
 [node name="Kamera" type="Camera3D" parent="."]
-transform = Transform3D(0.70710677, -0.40824828, 0.57735026, 0, 0.81649655, 0.57735026, -0.70710677, -0.40824828, 0.57735026, 20, 20, 8.5)
-projection = 1
-size = 7.0
-near = 0.1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2.3, -7)
+attributes = SubResource("Odak")
+fov = 42.0
+near = 0.05
 far = 200.0
+
+[node name="KameraHedef" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -11.75)
 
 [node name="Senaryo" type="AnimationPlayer" parent="."]
 libraries = {
@@ -208,6 +255,26 @@ libraries = {
 }
 
 [node name="Perde" type="CanvasLayer" parent="."]
+
+[node name="Sinema" type="ColorRect" parent="Perde"]
+material = SubResource("SinemaMalzemesi")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="UstSerit" type="ColorRect" parent="Perde"]
+anchor_right = 1.0
+anchor_bottom = 0.11
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="AltSerit" type="ColorRect" parent="Perde"]
+anchor_top = 0.89
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
 
 [node name="Karartma" type="ColorRect" parent="Perde"]
 anchors_preset = 15
