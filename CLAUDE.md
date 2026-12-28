@@ -457,6 +457,9 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Finder'dan açılınca geçerli; paketin içindeki programı Terminal'den çalıştırırken elle ver. 3) shader_baker/enabled: ilk yarısı paketlenirken derlenir (MAC UYGULAMASI).
   project.godot low_priority_thread_ratio 0.75: arka plan derlemesi 2 yerine 6 çekirdekle. Kenar yumuşatmayı (project.godot msaa_3d, 2 örnek) oyun sırasında
   değiştirme: önceden derlenenler projenin ayarına göre, farklıysa her şey çizilirken yeniden derlenir (tam ekranda 20 sn donuyordu). Arka planda derleme sürerken Godot kapanamıyor (takılıyor): oyundan çıkış hep PlanetPrepare.quit ile, tree.quit() yazma.
+  Derinlik ön geçişi kapalı (project.godot driver/depth_prepass/enable): açıkken ilk açılışta, hızlı sürümler arka planda derlenirken delikli malzemeler (discard: duvar, yaprak)
+  birkaç saniye kapkara çiziliyordu. Ortam gölgesi (SSAO) gibi efektler ona ihtiyaç duyar: eklenecekse önce bunu düşün. Bu tür hatalar ikinci açılışta görünmez: görüntüyü boş önbellekle de denetle.
+  Paketin günlüğündeki "Not enough bytes for uniform in shader container" zararsız: Godot'nun hacimli sisi paketten okunamayınca kaynağından derleniyor.
   YENİ DÜŞMAN, EFEKT YA DA GÖLGELENDİRİCİ EKLEYİNCE katalogu yenile: `godot/tools/looks.sh <boş klasör>` (~2,5 dk; bölümlerin denemelerini penceresiz oynatır;
   tek deneme de verilebilir: `... "wolf"`, bulduğu kataloga eklenir). Yeni bir bölümün denemesini looks.sh'nin listesine yaz.
   Ölçmek: `godot/tools/cold.sh <klasör> <ad> 320 izle <deneme> [ekleri]` (Godot'nun yeni kimlikli bir kopyasını boş önbellekle açar, hazırlık ekranından sonra denemeyi

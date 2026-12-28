@@ -33,6 +33,7 @@ locale/fallback="tr"
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true
+driver/depth_prepass/enable=false
 anti_aliasing/quality/msaa_3d=1
 
 [threading]

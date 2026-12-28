@@ -9,7 +9,7 @@ class_name PlanetResolution
 extends Node
 
 const MAX_PIXELS := 1440 * 810
-const LIGHT_PIXELS := 1200 * 675 # çok kalabalık anlarda (büyük savaş; lighten)
+const LIGHT_PIXELS := 1120 * 630 # ağır yerlerde (büyük savaş, ormanda TPS; lighten)
 const FILM_PIXELS := 992 * 558 # açılış sahnesi (hacimli sis, odak bulanıklığı): küçük pencerede de; film greni yumuşaklığı örter
 const MIN_SCALE := 0.33 # bundan küçükte görüntü iyice bulanıklaşır
 const SHADOW_SIZE := 2048 # büyük pencerede güneşin gölge dokusu (normalde projenin ayarı, 4096)
