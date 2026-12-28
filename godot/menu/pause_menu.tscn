@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://menu/pause_menu.gd" id="1_script"]
+[ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
+[ext_resource type="FontVariation" path="res://fonts/baslik.tres" id="3_font"]
+[ext_resource type="PackedScene" path="res://menu/controls.tscn" id="4_controls"]
+
+[sub_resource type="LabelSettings" id="Baslik"]
+font = ExtResource("3_font")
+font_size = 46
+font_color = Color(1, 0.86, 0.55, 1)
+
+[sub_resource type="LabelSettings" id="Kayit"]
+font_size = 14
+font_color = Color(0.9, 0.86, 0.78, 0.6)
+
+[node name="Duraklatma" type="CanvasLayer"]
+process_mode = 3
+layer = 30
+visible = false
+script = ExtResource("1_script")
+
+[node name="Ortu" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.015, 0.025, 0.68)
+
+[node name="Menu" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(400, 0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="Duzen" type="VBoxContainer" parent="Menu"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Baslik" type="Label" parent="Menu/Duzen"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Duraklatıldı"
+label_settings = SubResource("Baslik")
+
+[node name="Devam" type="Button" parent="Menu/Duzen"]
+layout_mode = 2
+text = "Oyuna Dön"
+alignment = 0
+
+[node name="Tuslar" type="Button" parent="Menu/Duzen"]
+layout_mode = 2
+text = "Kontroller"
+alignment = 0
+
+[node name="Ekran" type="Button" parent="Menu/Duzen"]
+layout_mode = 2
+text = "Tam ekran: Kapalı"
+alignment = 0
+
+[node name="Dil" type="Button" parent="Menu/Duzen"]
+layout_mode = 2
+text = "Dil / Language: Türkçe"
+alignment = 0
+
+[node name="AnaMenu" type="Button" parent="Menu/Duzen"]
+layout_mode = 2
+text = "Kaydet ve Ana Menüye Dön"
+alignment = 0
+
+[node name="Cik" type="Button" parent="Menu/Duzen"]
+layout_mode = 2
+text = "Kaydet ve Çık"
+alignment = 0
+
+[node name="Kayit" type="Label" parent="Menu/Duzen"]
+layout_mode = 2
+text = "Çıkarsan tam buradan sürer (Act I · Coldharbour)."
+label_settings = SubResource("Kayit")
+autowrap_mode = 2
+
+[node name="Kontroller" parent="." instance=ExtResource("4_controls")]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2

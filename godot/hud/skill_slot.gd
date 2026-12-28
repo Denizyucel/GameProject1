@@ -9,7 +9,7 @@
 
 extends Control
 
-const NUMBER_FONT := preload("res://fonts/AguafinaScript-Regular.ttf") # rozetle aynı yazı tipi
+const NUMBER_FONT := preload("res://fonts/baslik.tres") # başlıkların fontu
 const DIM := Color(0.42, 0.42, 0.46) # kullanılamazken görselin rengi
 const SHADE := Color(0.02, 0.02, 0.04, 0.72) # beklerken iç resmin üstündeki koyu örtü
 const BONE := Color(0.93, 0.9, 0.82)

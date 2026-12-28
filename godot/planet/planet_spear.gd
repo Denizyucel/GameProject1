@@ -10,6 +10,7 @@ extends "res://effects/bone_spear.gd"
 
 const TRAIL_RISE := 0.6 # izin kıvılcımları yavaşça yukarı süzülür (eskiden dünyanın +Y'si; burada yerel yukarı)
 
+var flight_speed := SPEED
 var planet: Planet
 var objects: PlanetObjects
 var decor: PlanetDecor
@@ -41,24 +42,36 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 
-	var step := SPEED * delta
+	var step := flight_speed * delta
 	ground_direction = (ground_direction * planet.radius + direction * step).normalized()
 	direction = PlanetMove.tangent(ground_direction, direction) # yeni yerde yüzeye yeniden yatır
 	travelled += step
 	place()
 
-	for enemy in get_tree().get_nodes_in_group("dusman"):
-		if enemy in already_hit:
+	for victim in targets():
+		if victim in already_hit:
 			continue
-		var to_enemy: Vector3 = enemy.global_position - global_position
-		var flat := to_enemy - ground_direction * to_enemy.dot(ground_direction)
+		var to: Vector3 = victim.global_position - global_position
+		var flat := to - ground_direction * to.dot(ground_direction)
 		if flat.length() <= HIT_RADIUS:
-			already_hit.append(enemy)
-			enemy.hit(global_position - direction, DAMAGE)
-			PlanetCamera.shake(0.3)
+			already_hit.append(victim)
+			pierce(victim)
 
 	if travelled >= RANGE or hit_wall():
 		break_apart()
+
+
+## Kimleri deler (Ayna Tayfı'nın mızrağı oyuncuyu ve iskeletlerini: planet_mirror_spear.gd)
+func targets() -> Array:
+	return get_tree().get_nodes_in_group("dusman")
+
+
+func pierce(victim: Node3D) -> void:
+	PlanetImpact.strike(victim, global_position, direction, 0.3)
+	if victim.has_method("jolt"):
+		victim.jolt(direction, 0.6)
+	victim.hit(global_position - direction, DAMAGE)
+	PlanetCamera.shake(0.3)
 
 
 ## Yapı, gövde ya da deniz; ya da önündeki zemin mızrağın uçtuğu yükseklikten yüksek (tepe)

@@ -63,6 +63,9 @@ const ANIMATIONS := [
 	["olum", "res://assets/animations/creature/mutant-dying.fbx", "mixamo_com", false],
 ]
 
+var run_stride := 3.3 # koşunun adımı bu hıza göre kısaltılır (boy 1 iken, m/sn; RigAnimations.fit_stride). Büyürse adım uzar, seyrekleşir
+var run_lift := 0.85 # koşarken ayağın kalkışı (1 = hazır hareketteki kadar)
+
 # Bütün düşmanların paylaştığı animasyonlar ve ölçümler (ilk düşman hazırlar)
 static var shared_library: AnimationLibrary
 static var clip_speeds := {} # yürüme/koşmanın ayak hızı, boy 1 iken (metre / saniye)
@@ -76,11 +79,12 @@ static var style_bag: Array = []
 @onready var skeleton: Skeleton3D = model.find_child("Skeleton3D")
 
 @export var champion := false
-## Kendine özgü tarz (adı olan düşman; ör. Saklanan Anne görevindeki Nazlı). Boş değilse torbadan tarz çekilmez.
+## Kendine özgü tarz (adı olan düşman; ör. Saklanan Anne görevindeki Lorelai). Boş değilse torbadan tarz çekilmez.
 ## Sahneye eklenmeden önce verilir.
 var custom_style := {}
 ## Mührü kırılınca ruhu görünsün mü (mavi ışık; sıradan düşmanlarda kapalı). main.on_seal_broken bakar.
 var soul_rises := false
+var fit_animations := false # kemikleri Mixamo'dan farklı duran model (Ayna Tayfı): RigAnimations.take fit; _ready'den önce
 var style: Dictionary
 var health := 1.0
 var alive := true
@@ -109,10 +113,10 @@ var current := ""
 func _ready() -> void:
 	add_to_group("dusman")
 	home = global_position
-	if champion:
-		style = CHAMPION_STYLE
-	elif not custom_style.is_empty():
+	if not custom_style.is_empty():
 		style = custom_style
+	elif champion:
+		style = CHAMPION_STYLE
 	else:
 		style = next_style()
 	health = style["health"]
@@ -122,7 +126,7 @@ func _ready() -> void:
 	if shared_library == null:
 		prepare_shared_animations()
 	animation_player.add_animation_library("hareket", shared_library)
-	idle_animation = ["hareket/idle", "hareket/idle2", "hareket/idle3"].pick_random()
+	idle_animation = ["hareket/idle", "hareket/idle2", "hareket/idle3"].filter(animation_player.has_animation).pick_random() # Lorelai'da yalnızca ilki
 	play(idle_animation)
 	animation_player.seek(randf() * animation_player.current_animation_length) # hepsi aynı anda kıpırdamasın
 
@@ -145,19 +149,24 @@ func _ready() -> void:
 
 func prepare_shared_animations() -> void:
 	shared_library = AnimationLibrary.new()
-	for spec in ANIMATIONS:
+	for spec in animation_list():
 		if ResourceLoader.exists(spec[1]):
-			var animation := RigAnimations.take(spec[1], spec[2], animation_player, skeleton, spec[3])
+			var animation := RigAnimations.take(spec[1], spec[2], animation_player, skeleton, spec[3], fit_animations)
 			RigAnimations.remove_root_motion(animation)
 			shared_library.add_animation(spec[0], animation)
 	animation_player.add_animation_library("hareket", shared_library)
 	# Ölçülen hız bu düşmanın boyuna göre; boy 1 iken olacak hıza çevirip sakla
-	for move in ["walk", "run"]:
-		clip_speeds[move] = RigAnimations.stride_speed(animation_player, skeleton, "hareket/" + move) / style["size"]
+	clip_speeds["walk"] = RigAnimations.stride_speed(animation_player, skeleton, "hareket/walk") / style["size"]
+	clip_speeds["run"] = RigAnimations.prepare_run(animation_player, skeleton, "hareket/run", run_stride * style["size"], run_lift) / style["size"]
 	claw_hit_moment = RigAnimations.fastest_hand_moment(animation_player, skeleton, "hareket/pence", 0.45)
 	if shared_library.has_animation("olum"):
 		landing_moment = RigAnimations.landing_moment(animation_player, skeleton, "hareket/olum")
 	animation_player.remove_animation_library("hareket")
+
+
+## Bu türün animasyonları (gezegen düşmanı yürüme ve koşmayı kendi modelinden alır: planet/planet_enemy.gd)
+func animation_list() -> Array:
+	return ANIMATIONS
 
 
 func next_style() -> Dictionary:
@@ -197,11 +206,15 @@ func die() -> void:
 	attack_time = -1.0
 	agent.target_position = global_position
 	remove_from_group("dusman")
-	animation_player.speed_scale = DEATH_SPEED
-	play("hareket/olum")
+	fall_down()
 	if champion and has_node("AltinIsik"):
 		create_tween().tween_property($AltinIsik, "light_energy", 0.0, 0.8) # mührü kırılınca altın ışığı söner
 	seal_broken.emit(self)
+
+
+func fall_down() -> void:
+	animation_player.speed_scale = DEATH_SPEED
+	play("hareket/olum")
 
 
 func _physics_process(delta: float) -> void:
@@ -274,7 +287,7 @@ func _physics_process(delta: float) -> void:
 ## Rakip seç: oyuncu ve ayaktaki iskeletlerden 5 m içindeki en yakını (şu anki rakip 1 m avantajlı).
 ## Kızgınsa (yakın zamanda vurulduysa) 12 m'ye kadar bakar. Kimse yoksa null.
 func pick_foe() -> Node3D:
-	var reach := GIVE_UP_RANGE if now() < angry_until else AGGRO_RANGE
+	var reach := sight()
 	var candidates: Array = get_tree().get_nodes_in_group("iskelet")
 	candidates.append(player)
 	var best: Node3D = null
@@ -292,7 +305,17 @@ func pick_foe() -> Node3D:
 
 
 func is_foe_valid(candidate) -> bool: # tipsiz: silinmiş bir iskelet de gelebilir
-	return is_instance_valid(candidate) and candidate.alive and candidate.global_position.distance_to(global_position) <= GIVE_UP_RANGE + 2.0
+	return is_instance_valid(candidate) and candidate.alive and candidate.global_position.distance_to(global_position) <= loses_at()
+
+
+## Rakibini kaç metreden fark eder (kurt daha uzaktan koku alır: planet/planet_wolf.gd)
+func sight() -> float:
+	return GIVE_UP_RANGE if now() < angry_until else AGGRO_RANGE
+
+
+## Ve kaç metrede izini kaybeder
+func loses_at() -> float:
+	return GIVE_UP_RANGE + 2.0
 
 
 # Bekle, sonra evinin çevresinde rastgele bir yere yürü
@@ -340,10 +363,18 @@ func update_attack(delta: float) -> void:
 	if not attack_has_hit and progress >= claw_hit_moment:
 		attack_has_hit = true
 		if is_foe_valid(foe) and ground_distance(foe.global_position) <= HIT_REACH:
-			foe.take_damage(style["damage"])
+			land_blow(style["damage"])
 	if progress >= 1.0:
 		attack_time = -1.0
 		cooldown = style["cooldown"]
+
+
+## Darbe rakibe değdi. Oyuncu onu karşılayabilir (take_blow kimin vurduğunu ister; planet/planet_player.gd)
+func land_blow(damage: float) -> void:
+	if foe.has_method("take_blow"):
+		foe.take_blow(damage, self)
+	else:
+		foe.take_damage(damage)
 
 
 func update_flash() -> void:
@@ -363,7 +394,7 @@ func update_death(delta: float) -> void:
 	if death_time < 0:
 		return # kayboluyor
 	death_time += delta
-	if death_time >= landing_moment / animation_player.speed_scale:
+	if death_time >= landing_time():
 		death_time = -1.0
 		var hips := skeleton.find_bone(RigAnimations.HIPS_BONE)
 		var at := global_position
@@ -375,6 +406,11 @@ func update_death(delta: float) -> void:
 		for mesh in model.find_children("*", "GeometryInstance3D", true, false):
 			tween.tween_property(mesh, "transparency", 1.0, FADE_OUT)
 		tween.chain().tween_callback(queue_free)
+
+
+## Yıkılan bedenin yere varması kaç saniye sürer
+func landing_time() -> float:
+	return landing_moment / animation_player.speed_scale
 
 
 func play(animation: String) -> void:

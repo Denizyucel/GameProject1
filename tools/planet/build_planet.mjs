@@ -15,12 +15,23 @@
 import {writeFileSync, mkdirSync} from 'node:fs';
 import {R, G, GV, GT, H, Ty, genTerrain, genSettlements, recs, regions, gridPos, vsc} from './planet_core.mjs';
 import {ASSETS, mulberry32} from './planet_assets.mjs';
+import {placeLibrary} from './library.mjs';
+import {placeVault} from './vault.mjs';
+import {placeCitadel, citadelDetails} from './citadel.mjs';
+import {placeForest} from './forest.mjs';
+import {placeRoads} from './roads.mjs';
 
 const seed = Number(process.argv[2] ?? 1837);
 const t0 = Date.now();
 genTerrain(seed);
 const result = genSettlements(seed);
-mkdirSync('godot/planet', {recursive: true});
+placeLibrary(); // editörde yok: St. Aldric'in harabesi yerine Yanık Kütüphane
+placeVault(); // Hafıza Mahzeni'nin zemini
+placeCitadel(); // Ebediyet Kulesi'nin meydanı ve yolu
+placeForest(); // Sisli Orman: Coldharbour ile Sessizlik Manastırı arası
+placeRoads(); // Son Işık Feneri'ne ve Sisli Koy'dan çıkan yol
+mkdirSync('godot/planet/buildings', {recursive: true});
+writeFileSync('godot/planet/buildings/citadel.json', JSON.stringify(citadelDetails(), null, 1)); // yeri yerleşimlere bağlı: burada yazılır
 
 // --- 1) arazi
 const header = Buffer.alloc(20);
@@ -42,7 +53,7 @@ function recMatrix(rec){const a=ASSETS[rec.t];let x=rec._x,z=rec._z,sc=1;
   if(a.nat){const q=mulberry32(rec.s*13+7),e=q()*6.283,c=Math.cos(e),s=Math.sin(e);sc=.8+q()*.42;x=[x[0]*c-z[0]*s,x[1]*c-z[1]*s,x[2]*c-z[2]*s];z=[rec._x[0]*s+z[0]*c,rec._x[1]*s+z[1]*c,rec._x[2]*s+z[2]*c]}
   return [...vsc(x,sc*(rec.sx||1)),...vsc(rec.d,sc),...vsc(z,sc),...rec._p]}
 const DECOR_MODELS = new Set(['oak', 'maple', 'birch', 'bare', 'yew', 'bush', 'rock', 'leaves', 'pumpkin']); // build_decor yazar
-const WALKTHRU = new Set(['gate', 'bridge']); // editörün oyun kipindeki gibi içinden geçilir
+const WALKTHRU = new Set(['gate', 'bridge', 'library']); // içinden geçilir (kütüphanenin duvarları library.json'da)
 const types = [...new Set(recs.map(r => r.t))].sort();
 const head = [Buffer.from('NGO1', 'ascii'), int32(types.length)];
 for (const t of types) {

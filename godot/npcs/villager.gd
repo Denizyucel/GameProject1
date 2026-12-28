@@ -28,7 +28,7 @@ func _ready() -> void:
 	add_to_group("koylu")
 	home_turn = rotation.y
 	var library := AnimationLibrary.new()
-	library.add_animation("idle", RigAnimations.take(idle_file, idle_name, animation_player, skeleton))
+	library.add_animation("idle", RigAnimations.take(idle_file, idle_name, animation_player, skeleton, true, true))
 	animation_player.add_animation_library("koylu", library)
 	animation_player.play("koylu/idle")
 	animation_player.seek(randf() * 2.0) # birden çok köylü aynı anda nefes almasın

@@ -12,6 +12,7 @@ var broken := 0
 func _initialize() -> void:
 	out_dir = OS.get_cmdline_user_args()[0]
 	var scene: Node3D = (load("res://planet/planet_walk.tscn") as PackedScene).instantiate()
+	scene.arena = true
 	root.add_child(scene)
 	await process_frame
 	var player: PlanetPlayer = scene.get_node("Oyuncu")

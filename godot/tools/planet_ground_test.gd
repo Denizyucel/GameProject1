@@ -84,7 +84,7 @@ func build_world() -> void:
 	planet.focus = focus
 	planet.use_textures = not plain
 	world.add_child(planet)
-	for script in ["res://planet/planet_decor.gd", "res://planet/planet_objects.gd"]:
+	for script in ["res://planet/planet_decor.gd", "res://planet/planet_objects.gd", "res://planet/planet_grass.gd"]:
 		var node: Node3D = (load(script) as GDScript).new()
 		node.planet = planet
 		node.focus = focus

@@ -26,3 +26,9 @@ dist-ssr
 # Mixamo modelleri: lisans ham dosyaların dağıtılmasına izin vermiyor, repoya girmesin
 public/models/*
 !public/models/README.md
+
+# Eski haritanın modelleri (godot/assets gibi: lisans)
+eski-harita/assets/
+
+# Dışa aktarılan oyun (godot/export_presets.cfg; bir komutla yeniden üretilir)
+surumler/

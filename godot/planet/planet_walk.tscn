@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://planet/planet_objects.gd" id="6_objects"]
 [ext_resource type="PackedScene" path="res://hud/hud.tscn" id="7_hud"]
 [ext_resource type="Environment" path="res://planet/planet_env.tres" id="8_env"]
+[ext_resource type="Script" path="res://planet/planet_minimap.gd" id="9_minimap"]
+[ext_resource type="Script" path="res://planet/planet_grass.gd" id="10_grass"]
 
 [node name="GezegenYuruyus" type="Node3D"]
 script = ExtResource("1_world")
@@ -20,6 +22,10 @@ script = ExtResource("5_decor")
 
 [node name="Yapilar" type="Node3D" parent="."]
 script = ExtResource("6_objects")
+
+[node name="Otlar" type="Node3D" parent="." node_paths=PackedStringArray("focus")]
+script = ExtResource("10_grass")
+focus = NodePath("../Oyuncu")
 
 [node name="Dusmanlar" type="Node3D" parent="."]
 
@@ -42,3 +48,8 @@ target = NodePath("../Oyuncu")
 
 [node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("7_hud")]
 player = NodePath("../Oyuncu")
+
+[node name="Harita" parent="HUD"]
+script = ExtResource("9_minimap")
+
+[editable path="HUD"]

@@ -35,6 +35,11 @@ const GROUND_TEXTURES := ["g_cimen", "l_yaprak", "o_orman", "k_kara_orman", "d_t
 const GROUND_SCALE := [4.5, 4.5, 4.5, 4.0, 4.0, 3.0, 4.0, 5.0, 4.5, 5.0, 5.0, 7.0]
 # Dokunun kendi büyük lekelerini silme oranı (tekrar baklava gibi görünmesin; taş döşemede taşların farkı kalsın)
 const GROUND_FLATTEN := [0.35, 0.6, 0.6, 0.6, 0.6, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 0.5]
+# Dokunun ortalaması tür rengine ne kadar çekilir (dokulu zeminde)
+const GROUND_TONE := {8: "#554846"} # dokuluda başka renk: fundada editörün moru zemini mor halıya çeviriyordu
+const GROUND_TINT := [0.45, 0.45, 0.45, 0.4, 0.45, 0.45, 0.45, 0.5, 0.75, 0.5, 0.5, 0.45]
+const GROUND_PATCHES := [1.0, 0.0, 0.0, 0.0, 0.35, 0.3, 0.3, 0.5, 0.6, 0.4, 0.0, 0.35] # üstüne düşmüş yaprak / toprak
+const GROUND_MOSS := [0.0, 0.0, 0.0, 0.25, 0.1, 0.8, 0.7, 0.3, 0.0, 0.0, 0.0, 0.5] # aralardaki yosun
 const TEXTURE_DIR := "res://textures/"
 const TANGENT_SIGN := -1.0 # Godot'nun teğet uzayı kuralına göre (tools/planet_ground_test.gd denetler)
 
@@ -60,8 +65,10 @@ var colors: Array[Color] = []
 var ground_material: ShaderMaterial
 var textured := false # zemin dokulu mu (dokular varsa)
 var cell_m := 1.0 # küp yüzünde köşe aralığı (m): UV = köşe sırası x cell_m
+var textures: Array[Texture2DArray] = [] # data_textures
 var tiles: Array[Dictionary] = [] # {mesh, f, ti, tj, step, center (yön)}
 var lod_left := 0.0
+var spiral: PlanetSpiral # kulenin içindeyken merdivenin zemini (planet_climb.gd); yoksa null
 var lod_queue: Array = [] # [karo, istenen adım]
 
 
@@ -167,6 +174,10 @@ func grid_pos(d: Vector3) -> Vector3:
 
 ## Bir yöndeki zemin yüksekliği (m, deniz seviyesi 0); dört köşe arasında ara değer
 func height_at(direction: Vector3) -> float:
+	if spiral:
+		var unit := direction.normalized()
+		if spiral.covers(unit):
+			return spiral.height(unit)
 	var g := grid_pos(direction.normalized())
 	var f := int(g.x)
 	var i := int(g.y)
@@ -177,6 +188,11 @@ func height_at(direction: Vector3) -> float:
 	var gw := grid + 1
 	var o := j * gw + i
 	return lerpf(lerpf(h[o], h[o + 1], u), lerpf(h[o + gw], h[o + gw + 1], u), v)
+
+
+## Merdivende görünen basamak: (basamağın üstü yürünen eğimden ne kadar yukarıda, en çok ne kadar olabilir); başka yerde (0, 0)
+func tread(direction: Vector3) -> Vector2:
+	return spiral.tread(direction) if spiral and spiral.covers(direction) else Vector2.ZERO
 
 
 ## Bir yöndeki zemin türü (GROUND sırası)
@@ -220,6 +236,22 @@ func raycast(origin: Vector3, ray: Vector3) -> Variant:
 		prev = t
 		t += 2.0
 	return null
+
+
+## Arazi verisi ekran kartı için: [zemin türleri, yükseklikler] (yüz başına bir katman). Küçük harita ve otlar okur.
+func data_textures() -> Array[Texture2DArray]:
+	if textures.is_empty():
+		var side := grid + 1
+		var kind_images: Array[Image] = []
+		var height_images: Array[Image] = []
+		for f in 6:
+			kind_images.append(Image.create_from_data(side, side, false, Image.FORMAT_R8, types[f]))
+			height_images.append(Image.create_from_data(side, side, false, Image.FORMAT_RF, heights[f].to_byte_array()))
+		for images: Array[Image] in [kind_images, height_images]:
+			var array := Texture2DArray.new()
+			array.create_from_images(images)
+			textures.append(array)
+	return textures
 
 
 func load_data() -> bool:
@@ -290,9 +322,18 @@ func make_textured_material() -> ShaderMaterial:
 		material.set_shader_parameter(uniforms[map], array)
 	material.set_shader_parameter("scale", PackedFloat32Array(GROUND_SCALE))
 	material.set_shader_parameter("flatten", PackedFloat32Array(GROUND_FLATTEN))
+	var averages := PackedVector3Array()
+	for key in GROUND_TEXTURES:
+		var a := PlanetMaterials.average(key, load(TEXTURE_DIR + key + "/color.jpg"))
+		averages.append(Vector3(a.r, a.g, a.b))
+	material.set_shader_parameter("average", averages)
+	material.set_shader_parameter("noise_cube", PlanetMaterials.noise_cube())
+	material.set_shader_parameter("tint", PackedFloat32Array(GROUND_TINT))
+	material.set_shader_parameter("patches", PackedFloat32Array(GROUND_PATCHES))
+	material.set_shader_parameter("moss", PackedFloat32Array(GROUND_MOSS))
 	var palette := PackedVector3Array()
-	for g in GROUND:
-		var c := Color.html(g[2]).srgb_to_linear()
+	for i in GROUND.size():
+		var c := Color.html(GROUND_TONE.get(i, GROUND[i][2])).srgb_to_linear()
 		palette.append(Vector3(c.r, c.g, c.b))
 	material.set_shader_parameter("palette", palette)
 	return material
@@ -461,11 +502,14 @@ func make_sea() -> MeshInstance3D:
 	sphere.height = 2 * (radius - 0.25)
 	sphere.radial_segments = 256
 	sphere.rings = 128
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#22363a", 0.86)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.roughness = 0.08
-	material.metallic = 0.35
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://planet/planet_sea.gdshader")
+	material.set_shader_parameter("heights", data_textures()[1])
+	material.set_shader_parameter("grid", float(grid))
+	material.set_shader_parameter("cell", cell_m)
+	for map: Array in [["waves", "res://textures/su/dalga.png"], ["foam_net", "res://textures/su/kopuk.png"]]: # yoksa düz su
+		if ResourceLoader.exists(map[1]):
+			material.set_shader_parameter(map[0], load(map[1]))
 	var sea := MeshInstance3D.new()
 	sea.name = "Deniz"
 	sea.mesh = sphere

@@ -9,6 +9,9 @@
 // gürültüsüne göre karışır (göz dokunun düzenli tekrarını yakalamasın). Düzleştirme (flatten): dokunun içindeki büyük
 // lekeler (her tekrarda aynı yerde: eğik bakışta baklava deseni) dokunun bulanık haline (mipmap 4.5, ~1/20 tekrar) bölünerek
 // silinir, ince ayrıntı kalır; büyük ölçekli değişkenliği tekrar etmeyen dünya gürültüsü verir.
+// Geçişler: iki tür bulanıkça karışmaz; dokunun açık yerleri (yaprak, taş, ot) "yüksek" sayılır ve üstte kalır (height blend).
+// Sınır ayrıca dünya gürültüsüyle girintili çıkıntılı olur. Çimen ve kaldırımda öbek öbek düşmüş yaprak ve çıplak toprak
+// (patches), taşların arasında yosun (moss) var; çukurlar koyulaşır (cavity).
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -16,30 +19,30 @@ uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap_anisot
 uniform sampler2DArray normal_layers : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray rough_layers : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float scale[12]; // tür başına dokunun bir tekrarının boyu (m)
-uniform float normal_strength = 1.0;
-uniform float sharpness = 2.0; // >1: türler arası geçiş daha dar (ağırlıklar bu üsle keskinleşir)
+uniform float normal_strength = 1.3;
 uniform vec3 palette[12]; // tür renkleri (doğrusal; planet.gd GROUND)
-uniform float tint = 0.5; // 0: dokunun kendi rengi, 1: ortalaması tam tür rengi
+uniform float tint[12]; // tür başına: 0: dokunun kendi rengi, 1: ortalaması tam tür rengi
+uniform vec3 average[12]; // dokuların ortalama rengi (doğrusal)
 uniform float flatten[12]; // tür başına düzleştirme (0: dokunun lekeleri kalır, 1: tamamen silinir)
-uniform float macro = 0.35; // geniş lekelerin gücü (renk %(1 - macro/2) - %(1 + macro/2))
+uniform float patches[12]; // tür başına, üstüne düşmüş yaprak / toprak öbeklerinin gücü
+uniform float moss[12]; // tür başına, aralardaki yosun
+uniform float blend_depth = 0.22; // küçükse türler arasındaki sınır keskinleşir
+uniform float cavity = 0.45; // çukurların koyulaşması
+uniform float macro = 0.45; // geniş lekelerin gücü (renk %(1 - macro/2) - %(1 + macro/2))
 
 varying vec4 w0;
 varying vec4 w1;
 varying vec4 w2;
 varying vec3 world_pos;
 
-float h3(vec3 p) {
-	p = fract(p * 0.3183099 + 0.1);
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
+uniform sampler3D noise_cube : filter_linear, repeat_enable; // 32 x 32 x 32 rastgele sayı (PlanetMaterials.noise_cube)
 
+// Yumuşak gürültü (0..1): 8 komşuyu elle karıştırmak yerine ekran kartının doğrusal okuması (tek okuma)
 float vn(vec3 x) {
 	vec3 i = floor(x);
 	vec3 f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+	return textureLod(noise_cube, (i + f + 0.5) / 32.0, 0.0).r;
 }
 
 void vertex() {
@@ -55,36 +58,80 @@ void fragment() {
 	vec2 dx = dFdx(UV);
 	vec2 dy = dFdy(UV);
 	const mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
-	float mix2 = smoothstep(0.3, 0.7, vn(world_pos * 0.11));
+	float n_big = vn(world_pos * 0.06);
+	float n_mid = vn(world_pos * 0.23 + 7.0);
+	float n_small = vn(world_pos * 0.9 + 3.0);
+	float n_fine = vn(world_pos * 3.1);
+	float mix2 = smoothstep(0.4, 0.6, vn(world_pos * 0.11));
+
+	// Öbekler: düşmüş yaprak (tür 1) ve çıplak toprak (tür 3), altındaki türün ağırlığından
+	float open_ground = 0.0;
+	for (int i = 0; i < 12; i++) {
+		open_ground += w[i] * patches[i];
+	}
+	if (open_ground > 0.02) {
+		float drift = smoothstep(0.5, 0.75, n_mid * 0.55 + n_small * 0.3 + n_fine * 0.15);
+		float bare = smoothstep(0.52, 0.76, vn(world_pos * 0.17 + 31.0) * 0.6 + vn(world_pos * 0.7 + 11.0) * 0.4);
+		w[1] += open_ground * drift * 1.15;
+		w[3] += open_ground * bare;
+	}
+
+	// Her türün "yüksekliği" = ağırlığı + dokunun o noktadaki parlaklığı (+ sınırı bozan gürültü). Payı yükseklikle üstel
+	// büyür: en yüksek olan öne çıkar, ona yakın olanlar (blend_depth) karışır. Tek geçiş: ara sonuç saklanmaz (hızlı).
 	vec3 albedo = vec3(0.0);
 	vec3 nrm = vec3(0.0);
 	float rough = 0.0;
 	float total = 0.0;
+	float steep = 3.0 / blend_depth;
 	for (int i = 0; i < 12; i++) {
-		if (w[i] > 0.004) {
-			float k = pow(w[i], sharpness);
+		if (w[i] > 0.05) {
 			float s = 1.0 / scale[i];
+			vec3 avg = average[i];
 			vec3 uvw = vec3(UV * s, float(i));
-			vec3 avg = textureLod(albedo_layers, vec3(0.5, 0.5, float(i)), 20.0).rgb;
-			vec3 toward = palette[i] / max(avg, vec3(0.005));
-			vec3 a1 = textureGrad(albedo_layers, uvw, dx * s, dy * s).rgb;
-			a1 *= mix(vec3(1.0), avg / max(textureLod(albedo_layers, uvw, 4.5).rgb, vec3(0.005)), flatten[i]);
 			float s2 = s * 0.6;
 			vec3 uvw2 = vec3(turn * UV * s2 + 0.37, float(i));
-			vec3 a2 = textureGrad(albedo_layers, uvw2, turn * dx * s2, turn * dy * s2).rgb;
-			a2 *= mix(vec3(1.0), avg / max(textureLod(albedo_layers, uvw2, 4.5).rgb, vec3(0.005)), flatten[i]);
+			vec3 a1 = avg;
+			vec3 a2 = avg;
+			vec3 n1 = vec3(0.0, 0.0, 1.0);
+			vec3 n2 = n1;
+			// Çoğu yerde iki örnekten yalnızca biri görünür: ötekini hiç okuma
+			if (mix2 < 0.99) {
+				a1 = textureGrad(albedo_layers, uvw, dx * s, dy * s).rgb;
+				a1 *= mix(vec3(1.0), avg / max(textureLod(albedo_layers, uvw, 4.5).rgb, vec3(0.005)), flatten[i]);
+				n1 = textureGrad(normal_layers, uvw, dx * s, dy * s).rgb * 2.0 - 1.0;
+			}
+			if (mix2 > 0.01) {
+				vec2 dx2 = turn * dx * s2;
+				vec2 dy2 = turn * dy * s2;
+				a2 = textureGrad(albedo_layers, uvw2, dx2, dy2).rgb;
+				a2 *= mix(vec3(1.0), avg / max(textureLod(albedo_layers, uvw2, 4.5).rgb, vec3(0.005)), flatten[i]);
+				n2 = textureGrad(normal_layers, uvw2, dx2, dy2).rgb * 2.0 - 1.0;
+				n2.xy = n2.xy * turn; // doku gibi geri döndür
+			}
 			// Kontrastı koruyan karışım: iki örneğin ortalaması solgunlaşır, ortalama renk etrafında yeniden açılır
-			vec3 blended = avg + (mix(a1, a2, mix2) - avg) * inversesqrt((1.0 - mix2) * (1.0 - mix2) + mix2 * mix2);
-			albedo += max(blended, vec3(0.0)) * mix(vec3(1.0), toward, tint) * k;
-			nrm += textureGrad(normal_layers, uvw, dx * s, dy * s).rgb * k;
+			vec3 blended = max(avg + (mix(a1, a2, mix2) - avg) * inversesqrt((1.0 - mix2) * (1.0 - mix2) + mix2 * mix2), vec3(0.0));
+			float lum = dot(blended, vec3(0.3, 0.6, 0.1)) / max(dot(avg, vec3(0.3, 0.6, 0.1)), 0.004);
+			float high = clamp(lum * 0.5, 0.0, 1.0); // 0.5 = ortalama
+			if (i == 11) { // kaya: bembeyaz likenler kar gibi duruyordu
+				blended /= 1.0 + max(lum - 1.4, 0.0) * 0.8;
+			}
+			vec3 col = blended * mix(vec3(1.0), palette[i] / max(avg, vec3(0.005)), tint[i]);
+			col *= mix(1.0, smoothstep(0.0, 0.42, high), cavity);
+			float green = moss[i] * smoothstep(0.52, 0.2, high - (n_mid - 0.5) * 0.7 - (n_small - 0.5) * 0.35);
+			col = mix(col, vec3(0.045, 0.058, 0.018) * (0.7 + 0.8 * n_fine), green);
+			float edge = 4.0 * w[i] * max(1.0 - w[i], 0.0); // yalnızca geçişte
+			float h = w[i] + (high - 0.5) * 0.55 * min(edge + 0.15, 1.0) + (fract(float(i) * 0.618) - 0.5) * (n_small + n_fine - 1.0) * edge;
+			float k = exp(h * steep);
+			albedo += col * k;
+			nrm += mix(n1, n2, mix2) * k;
 			rough += textureGrad(rough_layers, uvw, dx * s, dy * s).r * k;
 			total += k;
 		}
 	}
 	total = max(total, 1e-4);
-	float nz = vn(world_pos * 0.06) * 0.6 + vn(world_pos * 0.23) * 0.4;
-	ALBEDO = albedo / total * COLOR.rgb * (1.0 + macro * (nz - 0.5));
-	NORMAL_MAP = nrm / total;
+	float shade = n_big * 0.5 + n_mid * 0.3 + n_small * 0.2;
+	ALBEDO = albedo / total * COLOR.rgb * (1.0 + macro * (shade - 0.5) * 2.0);
+	NORMAL_MAP = normalize(nrm / total) * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = normal_strength;
 	ROUGHNESS = rough / total;
 }

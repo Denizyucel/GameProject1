@@ -17,6 +17,7 @@ var objects: PlanetObjects
 func _initialize() -> void:
 	out_dir = OS.get_cmdline_user_args()[0]
 	scene = (load("res://planet/planet_walk.tscn") as PackedScene).instantiate()
+	scene.arena = true
 	root.add_child(scene)
 	await process_frame
 	player = scene.get_node("Oyuncu")

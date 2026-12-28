@@ -66,6 +66,21 @@ func is_done(id: String) -> bool:
 	return quests.has(id) and quests[id]["done"]
 
 
+## Kayıttan: görevi saklandığı haliyle koy (completed sinyali göndermez)
+func put(id: String, title: String, progress: int, goal: int, done: bool) -> void:
+	if not quests.has(id):
+		order.append(id)
+	quests[id] = {"title": title, "progress": progress, "goal": goal, "done": done}
+	changed.emit()
+
+
+## Görevi listeden sil (bitmiş saymadan)
+func drop(id: String) -> void:
+	quests.erase(id)
+	order.erase(id)
+	changed.emit()
+
+
 ## HUD için satırlar: [metin, bitti mi]
 func lines() -> Array:
 	var result := []

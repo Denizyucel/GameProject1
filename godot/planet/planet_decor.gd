@@ -4,6 +4,10 @@
 # parçalara bölünmüş; odağa (oyuncu) BUILD_RANGE'den yakın parçalar kurulur, REMOVE_RANGE'den uzaklaşanlar silinir.
 # Her parçada aynı modelin bütün kopyaları tek MultiMeshInstance3D ile çizilir (MultiMesh: bir mesh'i tek çizim
 # çağrısında birçok yere koyar; yüzlerce ağaç için yüzlerce düğüm gerekmez).
+# Ağaçların, kayaların ve çalıların iki hali var (tools/planet/trees.mjs, rocks.mjs, bushes.mjs): parçalar sade halini (<ad>_lo.glb, ~350 üçgen) çizer; odağa FULL_RANGE'den yakın
+# her ağacın yerine tam ayrıntılısı (~3 bin üçgen) tek düğüm olarak konur, sadesi o sırada sıfıra küçültülür (update_detail). Yakındaki
+# ağacın gölgesini de sade hali düşürür (yalnızca gölge çizen ikinci bir düğüm): sık ormanda 1.5 ms.
+# En yakın köşesi HORIZON_RANGE'den uzak parçalarda ağaçların ufuk hali (<ad>_uz.glb, ~110 üçgen).
 
 class_name PlanetDecor
 extends Node3D
@@ -13,11 +17,16 @@ const MODEL_DIR := "res://planet/decor/"
 const BUILD_RANGE := 190.0 # m; parçanın merkezi odağa bundan yakınsa kurulur (parça ~80 m)
 const REMOVE_RANGE := 240.0 # bundan uzaklaşan parça silinir (arada pay: sınırda gidip gelmesin)
 const CHECK_EVERY := 0.3 # saniye
-const NO_SHADOW := ["leaves", "rock"] # yere yatık, gölgesi görünmez: çizim yükü olmasın
-# Ağaç gövdeleri yürümeyi engeller (editördeki gibi: gövdenin merkezine 0.55 m'den fazla yaklaşılmaz). Çalı, kaya,
-# yaprak yığını engel değil.
+const NO_SHADOW := ["leaves", "rock", "egrelti"] # gölgesi görünmez, çizim yükü olmasın (kayanın gölgesini yakındaki ayrıntılı hali düşürür)
+# Ağaç gövdeleri yürümeyi engeller (editördeki gibi: gövdenin merkezine 0.55 m'den fazla yaklaşılmaz); devrik gövde, kütük ve kayalar da
+# (LOGS). Çalı ve yaprak yığını engel değil.
 const TREE_KINDS := ["oak", "maple", "birch", "bare", "yew"]
 const TRUNK_REACH := 0.55 # m
+const FULL_RANGE := 34.0 # m
+const HORIZON_RANGE := 60.0 # m
+const FULL_KEEP := 4.0 # sınırda gidip gelmesin
+const CHUNK_REACH := 62.0 # parçanın ortasından köşesine (m)
+const LOGS := {"devrik": [-1.9, -0.95, 0.0, 0.95, 1.9], "kutuk": [0.0], "rock": [-0.45, 0.45]} # devrik gövde, kütük, kaya: x ekseninde gövde sayılan yerler (m)
 const NEAR_TRUNKS := 12.0 # odağın bu kadar çevresindeki gövdeler hızlı bakılsın diye ayrı listede
 
 @export var planet: Planet
@@ -31,6 +40,11 @@ var chunks_per_side := 24
 var offsets := PackedInt32Array() # parçanın verideki başlangıcı (nesne sayısının yeri)
 var centers := PackedVector3Array() # parça merkezinin yönü
 var built := {} # parça no -> Node3D
+var far_meshes: Array = [] # far_meshes[tür][çeşit]: ağaçların sade hali ya da null
+var horizon_meshes := {} # sade mesh -> ufuktaki hali
+var at_horizon := {} # parça no -> ağaçları şu an ufuk halinde mi
+var trees := {} # parça no -> Array ([sade kopyaların MultiMesh'i, sırası, yeri, tür, çeşit, yakın düğümü ya da null])
+var full_range := FULL_RANGE # deneme betiği değiştirir
 var trunks := {} # parça no -> PackedVector3Array (kurulu parçalardaki ağaçların yönü)
 var nearby := PackedVector3Array() # odağın yakınındaki gövdeler (check'te yenilenir)
 var check_left := 0.0
@@ -59,9 +73,16 @@ func load_data() -> bool:
 		at += 2 + length
 		kinds.append(kind)
 		var list := []
+		var far_list := []
 		for v in variants:
-			list.append(load_mesh(MODEL_DIR + "%s_%d.glb" % [kind, v]))
+			var path := MODEL_DIR + "%s_%d" % [kind, v]
+			list.append(load_mesh(path + ".glb"))
+			var far: Mesh = load_mesh(path + "_lo.glb") if ResourceLoader.exists(path + "_lo.glb") else null
+			far_list.append(far)
+			if far and ResourceLoader.exists(path + "_uz.glb"):
+				horizon_meshes[far] = load_mesh(path + "_uz.glb")
 		meshes.append(list)
+		far_meshes.append(far_list)
 	chunk_size = data.decode_s32(at)
 	at += 4
 	chunks_per_side = planet.grid / chunk_size
@@ -84,7 +105,7 @@ static func load_mesh(path: String) -> Mesh:
 	var found := root.find_children("*", "MeshInstance3D", true, false)
 	var mesh: Mesh = (found[0] as MeshInstance3D).mesh if not found.is_empty() else null
 	root.free()
-	PlanetMaterials.apply(mesh) # gotik sonbahar dokuları (godot/textures varsa)
+	PlanetMaterials.apply(mesh, path.begins_with(MODEL_DIR) and not path.trim_suffix(".glb").right(1).is_valid_int()) # gotik sonbahar dokuları (godot/textures varsa)
 	return mesh
 
 
@@ -112,9 +133,46 @@ func check() -> void:
 			(built[n] as Node3D).queue_free()
 			built.erase(n)
 			trunks.erase(n)
+			trees.erase(n)
+			at_horizon.erase(n)
 	wanted.assign(distances.keys())
 	wanted.sort_custom(func(a: int, b: int) -> bool: return distances[a] < distances[b])
 	update_nearby()
+	update_detail()
+
+
+## Yakındaki ağaçlar tam ayrıntılı, uzaktakiler sade
+func update_detail() -> void:
+	var here := focus.global_position
+	for n: int in trees:
+		var closest := (centers[n] * here.length()).distance_to(here) - CHUNK_REACH
+		var away := closest > full_range + FULL_KEEP
+		var horizon := closest > HORIZON_RANGE - (FULL_KEEP if at_horizon.get(n, false) else 0.0)
+		if horizon != at_horizon.get(n, false):
+			at_horizon[n] = horizon
+			for child in (built[n] as Node3D).get_children():
+				if child.has_meta("far"):
+					var far: Mesh = child.get_meta("far")
+					(child as MultiMeshInstance3D).multimesh.mesh = horizon_meshes.get(far, far) if horizon else far
+		for tree: Array in trees[n]:
+			var near: bool = not away and (tree[2] as Transform3D).origin.distance_to(here) < full_range + (FULL_KEEP if tree[5] else 0.0)
+			if near == (tree[5] != null):
+				continue
+			if near:
+				var full := MeshInstance3D.new()
+				full.mesh = meshes[tree[3]][tree[4]]
+				full.transform = tree[2]
+				full.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var shadow := MeshInstance3D.new()
+				shadow.mesh = far_meshes[tree[3]][tree[4]]
+				shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				full.add_child(shadow)
+				(built[n] as Node3D).add_child(full)
+				tree[5] = full
+			else:
+				(tree[5] as Node).queue_free()
+				tree[5] = null
+			(tree[0] as MultiMesh).set_instance_transform(tree[1], Transform3D(Basis.from_scale(Vector3.ZERO), tree[2].origin) if near else tree[2])
 
 
 func update_nearby() -> void:
@@ -133,6 +191,16 @@ func blocked(direction: Vector3) -> bool:
 	for trunk in nearby:
 		if trunk.distance_squared_to(direction) < reach * reach:
 			return true
+	return false
+
+
+## Aynısı, kurulu bütün parçalarda (uzağa düşman koyarken)
+func blocked_far(direction: Vector3) -> bool:
+	var reach := TRUNK_REACH / planet.radius
+	for list: PackedVector3Array in trunks.values():
+		for trunk in list:
+			if trunk.distance_squared_to(direction) < reach * reach:
+				return true
 	return false
 
 
@@ -155,11 +223,15 @@ func build_chunk(n: int) -> void:
 		groups[key].append(xform)
 		if kinds[data[o]] in TREE_KINDS:
 			chunk_trunks.append(xform.origin.normalized())
+		for x: float in LOGS.get(kinds[data[o]], []):
+			chunk_trunks.append((xform * Vector3(x, 0, 0)).normalized())
+	var chunk_trees := []
 	var holder := Node3D.new()
 	holder.name = "Parca_%d" % n
 	for key in groups:
 		var kind: int = key / 256
-		var mesh: Mesh = meshes[kind][key % 256]
+		var far: Mesh = far_meshes[kind][key % 256]
+		var mesh: Mesh = far if far else meshes[kind][key % 256]
 		if mesh == null:
 			continue
 		var list: Array = groups[key]
@@ -169,14 +241,19 @@ func build_chunk(n: int) -> void:
 		multimesh.instance_count = list.size()
 		for i in list.size():
 			multimesh.set_instance_transform(i, list[i])
+			if far:
+				chunk_trees.append([multimesh, i, list[i], kind, key % 256, null])
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = multimesh
+		if far:
+			instance.set_meta("far", far)
 		if kinds[kind] in NO_SHADOW:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(instance)
 	add_child(holder)
 	built[n] = holder
 	trunks[n] = chunk_trunks
+	trees[n] = chunk_trees
 	if focus:
 		update_nearby()
 
@@ -186,3 +263,4 @@ func build_now() -> void:
 	check()
 	while not wanted.is_empty():
 		build_chunk(wanted.pop_front())
+	update_detail()

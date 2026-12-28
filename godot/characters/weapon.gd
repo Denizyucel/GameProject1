@@ -65,6 +65,11 @@ static func prepare_sword(model: Node3D, length: float, grip: float) -> Node3D:
 	return sword
 
 
+## Eldeki kılıcın (attach_to_hand'den sonra) namlusunun yönü, el kemiğinin uzayında
+static func blade_way(sword: Node3D) -> Vector3:
+	return ((sword.get_parent() as Node3D).basis * -sword.basis.y).normalized()
+
+
 ## Kalkan modelini sol el pivotuna uygun hale getir: ön kola kayışla bağlı gibi. Boyu ön kol boyunca
 ## (pivot z: bilekten dirseğe), yüzü elin sırtına dik (pivot x) dışarı bakar. Meshy kalkanında yüz +z'de.
 ## facing: yüzün pivot x'in hangi yönüne baktığı (1 ya da -1); toward_elbow: dirseğe doğru kayma (metre).

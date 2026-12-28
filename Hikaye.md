@@ -1,4 +1,4 @@
-# Necro — Hikaye ve Kampanya
+# Ruh Kıran — Hikaye ve Kampanya
 
 Oyunun kanonu bu dosyadır. Harita, karakter ve mekanik kararları buraya göre verilir.
 
@@ -8,18 +8,21 @@ kırarak ruhları özgürleştirir; özgürleşen ruhların geride bıraktığı
 onun yanında savaşır.
 
 ## Karakterler
-- **Ruh Kıran (oyuncu, büyük kardeş):** Eskiden ruhlara öteye geçişte rehberlik eden muhafız/şifacı.
+- **Ruh Kıran (oyuncu, büyük kardeş):** Adı Beth; bu adı yalnızca X kullanır. Eskiden ruhlara öteye geçişte rehberlik eden muhafız/şifacı.
   Derisine ve kılıcına unutulanların isimlerini kazıdı. Kılıcı kırmızı köz gibi ışır. Koyu pelerinli.
   Merhametli ama herkesçe canavar sanılır; yalnızdır, halka asla zarar vermez.
 - **X (küçük ikiz kardeş, son boss):** Şefkatli ama kibirli hayalperest. Acıya ve ölüme katlanamaz.
-  Gümüş mühürleri çalıp tersine çevirdi. Altın parıltılı pelerin. Kötü değil; acıyı kabul edemeyecek
-  kadar zayıf. Adı henüz konmadı.
+  Gümüş mühürleri çalıp tersine çevirdi. Dalgalı, sarı-kumral saçlı, altın parıltılı pelerinli. Kötü değil; acıyı kabul edemeyecek
+  kadar zayıf. Zırhı koyu çelik, pelerini koyu yeşil-maviydi; mühürleri içine çektiği gece ikisi de altına döndü, başının arkasında
+  güneş halesi açıldı. Yüzü ve saçı hep aynı: kendini yaldızlayan bir insan. Gerçek adı Michael: oyunda yalnızca bir kez, finalde, Ruh Kıran söyler.
 - **Altın Ölümsüzler (ana düşman):** Altın zırhlı, gözleri altın ışıklı, yarasız, yaşlanmayan canlılar.
   Hafızaları ve duyguları silinmiş, X'in zihnine bağlı. Öldürülmezler, mühürleri kırılır.
 - **Özgür iskeletler (minionlar):** Köle değil; kurtarılan ruhun şükran yeminiyle kalkan gönüllüler.
 - **Dönüştürülmüş Yüzbaşı (Act I bossu):** Ruh Kıran'ın çocukluk arkadaşı, X'in ilk deneklerinden.
 - **Altın Engizisyoncu (Act II bossu):** X'in inancını zorla yayan baş rahip, tiran.
 - **Ayna Tayfı (Act III bossu):** Ruh Kıran'ın "Ben de mi canavarım?" şüphesi.
+- **İkizlerin annesi:** İkisi daha çocukken, acılar içinde öldü. Ruh Kıran son gecesinde "vakti geldi" dedi, X
+  "henüz değil". Her şey burada başladı. Mezarı çocukluk evlerinin (Sis Kulübesi) arkasında; X cenazeye gelmedi.
 - **Halk:** Dönüştürülmemiş insanlar. Çoğu X'in kutsamasını ister, Ruh Kıran'dan nefret eder.
 
 ## Çekirdek döngü (hikayenin mekaniği)
@@ -40,7 +43,7 @@ Bu an oyunun ana tatmin noktasıdır; ses ve görsel geri bildirim buna hizmet e
 |---|---|---|---|---|
 | Act I: Kül ve Mühür | Karanlık harabeler, sisli ormanlar | Kül Vadisi, harabe köyler: ihanetin keşfi, ilk Altın Ölümsüz devriyeleri | Mühür kırma, ruh salma ve ilk iskelet öğretilir | Dönüştürülmüş Yüzbaşı |
 | Act II: Altın Prangalar | Güneşin batmadığı, kusursuz ama ürpertici altın şehirler | Güneş Krallığı: "sahte cennet"in yayılımını durdurma | Sınır kasabası: kurtarılan halk taşlar, lanet okur | Altın Engizisyoncu |
-| Act III: Unutulan Anılar | Zamanın durduğu sisli ruhlar kütüphanesi | Hafıza Mahzeni: X'in geçmişi | X bir yakınının acılı ölümünü görüp saplantıya düşmüş; amaç onu yok etmek değil uyandırmak | Ayna Tayfı |
+| Act III: Unutulan Anılar | Zamanın durduğu sisli ruhlar kütüphanesi | Hafıza Mahzeni: X'in geçmişi | X annelerinin acılı ölümünü görüp saplantıya düşmüş; ilk altın mührü onun için yapmış ama bir gün geç kalmış; amaç onu yok etmek değil uyandırmak | Ayna Tayfı |
 | Act IV: Altın Kule | Gökyüzünü delen, baskıcı kule | Ebediyet Kulesi: kuşatma | Kemik ordusu ile canlı tutsak ordusunun büyük savaşı | X (2 evre) |
 | Epilog: Yıldızlı Gece | Şafakta sessizleşen dünya | Yıkıntılar | Prangalar kırılır, insanlık uyanır, sessiz veda | — |
 
@@ -58,10 +61,22 @@ Her bölge ayrı, küçük bir sahnedir (yaklaşık 40 x 40 m); sonundaki geçit
 Mevcut taş avlu + gotik yapı (envoirement.glb) 1. ve 2. bölgenin birleşimi olarak kullanılır.
 
 ### Ayrıntılar
-- **Açılış:** X gece mühürleri çalar, kütüphaneyi yakar. Ruh Kıran küller arasında uyanır.
+- **Açılış (ara sahne):** Gece, X St. Aldric Manastırı'nın kütüphanesine girer: "Artık kimse gitmek zorunda kalmayacak." Kaidedeki üç
+  gümüş mührü (dışı sarmal gümüş, içi köz kırmızısı elmas) tersine çevirir, taşları altına döner. Üçü sırayla göğsüne girer; sonuncusunda
+  altın bir dalga mumları söndürür, rafları savurur. X yere kapanır, altın bedenini sararken doğrulur. Kütüphaneyi yakar, kaideye Beth'e bir mektup bırakır, yanan
+  kapıdan çıkar: "Bir gün beni anlayacaksın, Beth." Sonra gündüz: Ruh Kıran yıkıntının önünde, "Buraya ne oldu böyle?"
+- **Yüzbaşı'nın atı (Act I, yan görev):** Coldharbour'dan çıkan orman yolunda, dörtnala koşarken altına dönmüş bir at durur. Ruh Kıran onu tanır ve
+  mührünü kırar; at yarım kalan koşusunu bitirip göğe yükselir. Geride kararmış bedeni kalır. Az sonra çatlaklarında köz yanar, kimse çağırmadan
+  doğrulup Ruh Kıran'ın yanına gelir (köz atı): bundan sonra onu taşır.
+  Sahibi yolun sonunda, Son Işık Feneri'nde bekler. At, uyuyan şehre, mahzene ve kuleye girmez.
 - **Act I bossu:** Yüzbaşı'nın mührü kırılınca oyuncu ilk trajik özgürleştirmeyi yaşar.
 - **Sınır kasabası (Act II):** Büyük savaştan sonra ödül beklenirken halk taşlar: "Bizi hastalıklara
   geri mahkûm ettin!" Ruh Kıran başı eğik yürür, karşılık vermez. Oyunun ikonik sahnesi.
+- **Hafıza Mahzeni (Act III):** Yol, ikizlerin çocukluk evinden (Sis Kulübesi, Ravensgate'in yanı) iner. Üç donmuş anı:
+  çocuk ikizler, annenin son gecesi, X'in ilk altın mührü (bir gün geç). Anıya dokununca zaman yeniden akar, donmuş gölgeler
+  uyanır. Sonunda Ruh Kıran'ın aynadaki hali (Ayna Tayfı) onun kendi büyüleriyle savaşır.
+  Tayfın son sözü: "Canavarlar bu soruyu hiç sormaz." Mahzenden çıkınca sis çekilir, Ravensgate'in ardında Ebediyet Kulesi
+  yerden yükselir: X, Beth'i bekliyor.
 - **X dövüşü:** Evre 1 Işık Tiranı (altın ışık, kalkanlar, dünyayı kurtardığını haykırır; oyuncu
   "acaba ben mi kötüyüm?" diye düşünmeli). Evre 2 Kırılan Mühür: gücünü yitirir, vicdan azabıyla
   ağlayan bir insana döner.
