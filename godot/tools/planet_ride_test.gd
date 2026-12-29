@@ -160,6 +160,7 @@ func rules() -> void:
 	player.place(scene.free_spot(road(0.12)))
 	await frames(10)
 	var enemy: PlanetEnemy = scene.add_enemy(road(0.2))
+	enemy.wait_time = INF # dolaşmasın: uzağa yürümüşse at görüşünün (5 m) dışından geçiyor, deneme arada bir tutmuyordu
 	await press(KEY_X)
 	check(await until(func() -> bool: return player.ride.riding(), 600) >= 0, "yeniden bindi")
 	var health := player.health
