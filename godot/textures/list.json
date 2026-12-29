@@ -1,0 +1,134 @@
+[
+	{
+		"key": "g_cimen",
+		"source": "ph:grass_ground",
+		"what": "Sonbahar çimeni (solmuş, kuru)",
+		"res": "1k"
+	},
+	{
+		"key": "l_yaprak",
+		"source": "ph:leaves_forest_ground",
+		"what": "Yaprak örtüsü",
+		"res": "1k"
+	},
+	{
+		"key": "o_orman",
+		"source": "ph:forest_leaves_02",
+		"what": "Sonbahar ormanı",
+		"res": "1k"
+	},
+	{
+		"key": "k_kara_orman",
+		"source": "ph:mud_forest",
+		"what": "Kara orman",
+		"res": "1k"
+	},
+	{
+		"key": "d_toprak_yol",
+		"source": "ph:stony_dirt_path",
+		"what": "Toprak yol",
+		"res": "1k"
+	},
+	{
+		"key": "c_kaldirim",
+		"source": "ph:cobblestone_floor_001",
+		"what": "Arnavut kaldırımı (çamurlu, ortaçağ)",
+		"res": "1k"
+	},
+	{
+		"key": "f_tas_doseme",
+		"source": "ph:monastery_stone_floor",
+		"what": "Taş döşeme (manastır)",
+		"res": "1k"
+	},
+	{
+		"key": "m_bataklik",
+		"source": "ph:brown_mud_02",
+		"what": "Bataklık",
+		"res": "1k"
+	},
+	{
+		"key": "h_funda",
+		"source": "ph:dry_decay_leaves",
+		"what": "Funda bozkırı (kuru, çürüyen yaprak)",
+		"res": "1k"
+	},
+	{
+		"key": "t_tarla",
+		"source": "ph:dry_mud_field_001",
+		"what": "Tarla",
+		"res": "1k"
+	},
+	{
+		"key": "s_kum",
+		"source": "ph:coast_sand_03",
+		"what": "Kum ve kıyı (gri, çakıllı)",
+		"res": "1k"
+	},
+	{
+		"key": "r_kaya",
+		"source": "ph:lichen_rock",
+		"what": "Kaya (zemin, likenli)",
+		"res": "1k"
+	},
+	{
+		"key": "tugla",
+		"source": "ph:dark_brick_wall",
+		"what": "Tuğla, isli koyu (brick, brickY, brickD)",
+		"res": "1k"
+	},
+	{
+		"key": "tas_duvar",
+		"source": "ph:castle_wall_slates",
+		"what": "Taş duvar, kale (stone, stoneD, graveS)",
+		"res": "1k"
+	},
+	{
+		"key": "arduvaz",
+		"source": "ph:grey_roof_tiles_02",
+		"what": "Arduvaz çatı, yosunlu (slate, slateD)",
+		"res": "1k"
+	},
+	{
+		"key": "siva",
+		"source": "ph:worn_mossy_plasterwall",
+		"what": "Sıva, yosunlu eski (trim)",
+		"res": "1k"
+	},
+	{
+		"key": "tahta",
+		"source": "ph:weathered_brown_planks",
+		"what": "Tahta, yıpranmış (wood)",
+		"res": "1k"
+	},
+	{
+		"key": "kapi",
+		"source": "ph:wooden_gate",
+		"what": "Kapı, çivili (door, doorG)",
+		"res": "1k"
+	},
+	{
+		"key": "demir",
+		"source": "acg:Metal063",
+		"what": "Demir, eskimiş (iron)",
+		"res": "1k"
+	},
+	{
+		"key": "heykel",
+		"source": "ph:mossy_sandstone",
+		"what": "Heykel / anıt, yosunlu (statue)",
+		"res": "1k"
+	},
+	{
+		"key": "kabuk",
+		"source": "ph:jolcham_oak_bark_01",
+		"what": "Ağaç kabuğu, yosunlu meşe (bark)",
+		"res": "1k"
+	},
+	{
+		"key": "kaya",
+		"source": "ph:mossy_rock",
+		"what": "Kaya, yosunlu (rock)",
+		"res": "1k"
+	}
+]
