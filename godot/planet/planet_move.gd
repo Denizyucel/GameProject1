@@ -57,3 +57,37 @@ static func add_effect(parent: Node, effect: Node3D, at: Vector3, up: Vector3, f
 	parent.add_child(effect)
 	effect.global_basis = surface_basis(up, forward if forward != Vector3.ZERO else Vector3.FORWARD)
 	effect.global_position = at
+
+
+## Yatan bir bedeni zeminin eğimine yatıran dönüş (karakterin kendi uzayında); duvar / uçurum kenarında dönmez
+static func lie(planet: Planet, at: Vector3, facing: Vector3, reach := 0.6) -> Quaternion:
+	var side := at.cross(facing).normalized()
+	var ground := func(offset: Vector3) -> float: return maxf(planet.height_at((at * planet.radius + offset * reach).normalized()), 0.0)
+	var ahead: float = ground.call(facing) - ground.call(-facing)
+	var beside: float = ground.call(side) - ground.call(-side)
+	var normal := Vector3(-beside, 2.0 * reach, -ahead).normalized()
+	return Quaternion(Vector3.UP, normal) if normal.y >= 0.7 else Quaternion.IDENTITY
+
+
+## Teğet bir yönde sapmadan kay (atılma, itilme): önü kapalıysa olduğu yerde kalır
+static func slide(planet: Planet, objects: PlanetObjects, decor: PlanetDecor, from: Vector3, by: Vector3) -> Vector3:
+	if by.length() < 1e-5:
+		return from
+	var next := (from * planet.radius + by).normalized()
+	var probe := (from * planet.radius + by.normalized() * PROBE).normalized()
+	if (planet.height_at(probe) - planet.height_at(from)) / PROBE > MAX_SLOPE or not open_at(planet, objects, decor, next):
+		return from
+	return next
+
+
+## İki yer arasında dümdüz gidilebilir mi (sıçrama, atılma)
+static func clear_way(planet: Planet, objects: PlanetObjects, decor: PlanetDecor, from: Vector3, to: Vector3) -> bool:
+	var steps := maxi(int(from.distance_to(to) * planet.radius / PROBE), 1)
+	var before := planet.height_at(from)
+	for i in range(1, steps + 1):
+		var at := from.slerp(to, float(i) / steps)
+		var high := planet.height_at(at)
+		if absf(high - before) / PROBE > MAX_SLOPE or not open_at(planet, objects, decor, at):
+			return false
+		before = high
+	return true

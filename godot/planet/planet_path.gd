@@ -15,6 +15,8 @@ const PAD := 30.0 # başlangıç / hedef kutusunun çevresine eklenen pay (dolan
 # ancak aradaki seyrek boşluklardan girilir)
 const MAX_SIZE := 180.0 # ızgara kenarı en çok (m): çok uzağa tıklanınca ızgara bununla sınırlı
 const HEIGHT_STEP := 2.0 # zemin yüksekliği bu aralıkla örneklenir (arazi verisi zaten ~5 m'lik karelerde)
+const SPIRAL_PAD := 4.0 # kulenin içindeki merdivende: dar ve kıvrık, küçük ızgara sık örnek
+const SPIRAL_STEP := 0.5
 const SEA_LEVEL := 0.15
 const MAX_SLOPE := 1.0
 const MARGIN := 0.35 # yapı kutusunun çevresine (PlanetObjects.MARGIN ile aynı)
@@ -76,8 +78,14 @@ func find(from: Vector3, to: Vector3, objects: PlanetObjects, decor: PlanetDecor
 	east = east.normalized()
 	north = up.cross(east)
 	var goal := local(to)
-	var low := Vector2(minf(0, goal.x), minf(0, goal.y)) - Vector2(PAD, PAD)
-	var high := Vector2(maxf(0, goal.x), maxf(0, goal.y)) + Vector2(PAD, PAD)
+	var pad := PAD if planet.spiral == null else SPIRAL_PAD
+	var low := Vector2(minf(0, goal.x), minf(0, goal.y)) - Vector2(pad, pad)
+	var high := Vector2(maxf(0, goal.x), maxf(0, goal.y)) + Vector2(pad, pad)
+	if planet.spiral: # yol ortadaki boşluğun çevresinden dolanır: halkanın tamamı ızgarada olsun
+		var middle := local(planet.spiral.at)
+		var reach := Vector2.ONE * (planet.spiral.walk.y + 1.0)
+		low = middle - reach
+		high = middle + reach
 	# Çok uzak hedef: ızgarayı başlangıç çevresinde sınırla, hedef ızgaranın kenarına çekilir
 	var limit := MAX_SIZE / 2.0
 	low = low.clamp(Vector2(-limit, -limit), Vector2(limit, limit))
@@ -95,7 +103,9 @@ func find(from: Vector3, to: Vector3, objects: PlanetObjects, decor: PlanetDecor
 	var s0 := cell_of(Vector2.ZERO)
 	for j in range(maxi(s0.y - near, 0), mini(s0.y + near + 1, size.y)):
 		for i in range(maxi(s0.x - near, 0), mini(s0.x + near + 1, size.x)):
-			if center_of(Vector2i(i, j)).length() < START_CLEAR:
+			var c := center_of(Vector2i(i, j))
+			# Yalnızca şişirilmiş pay açılır; dibindeki gerçek engel (ör. mezar taşı) kapalı kalır, yoksa yol içinden geçiyordu
+			if c.length() < START_CLEAR and PlanetMove.open_at(planet, objects, decor, dir_at(c.x, c.y)):
 				solid[j * size.x + i] = 0
 
 	grid.region = Rect2i(Vector2i.ZERO, size)
@@ -104,6 +114,7 @@ func find(from: Vector3, to: Vector3, objects: PlanetObjects, decor: PlanetDecor
 	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.update()
+	grid.fill_solid_region(grid.region, false) # boyu aynı kalınca önceki aramanın engelleri duruyordu
 	for j in size.y:
 		for i in size.x:
 			if solid[j * size.x + i]:
@@ -175,21 +186,22 @@ func nearest_open(c: Vector2i) -> Vector2i:
 
 ## Deniz ve dik yamaç: yükseklik HEIGHT_STEP aralıkla örneklenir, hücreler bu örneklerin karesine göre işaretlenir
 func mark_terrain() -> void:
-	var per := int(HEIGHT_STEP / CELL) # bir örnek karesinde kaç hücre
+	var gap := HEIGHT_STEP if planet.spiral == null else SPIRAL_STEP
+	var per := int(gap / CELL) # bir örnek karesinde kaç hücre
 	var nx := size.x / per + 2
 	var nz := size.y / per + 2
 	var heights := PackedFloat32Array()
 	heights.resize(nx * nz)
 	for b in nz:
 		for a in nx:
-			heights[b * nx + a] = planet.height_at(dir_at(origin.x + a * HEIGHT_STEP, origin.y + b * HEIGHT_STEP))
+			heights[b * nx + a] = planet.height_at(dir_at(origin.x + a * gap, origin.y + b * gap))
 	for b in nz - 1:
 		for a in nx - 1:
 			var h00 := heights[b * nx + a]
 			var h10 := heights[b * nx + a + 1]
 			var h01 := heights[(b + 1) * nx + a]
 			var h11 := heights[(b + 1) * nx + a + 1]
-			var steep := maxf(maxf(absf(h10 - h00), absf(h01 - h00)), maxf(absf(h11 - h10), absf(h11 - h01))) / HEIGHT_STEP > MAX_SLOPE
+			var steep := maxf(maxf(absf(h10 - h00), absf(h01 - h00)), maxf(absf(h11 - h10), absf(h11 - h01))) / gap > MAX_SLOPE
 			var wet := minf(minf(h00, h10), minf(h01, h11)) < SEA_LEVEL
 			if steep or wet:
 				fill(a * per, b * per, per, per)

@@ -1,0 +1,338 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://menu/main_menu.gd" id="1_script"]
+[ext_resource type="Theme" path="res://menu/menu_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://menu/arka-plan.jpg" id="3_picture"]
+[ext_resource type="FontVariation" path="res://fonts/baslik.tres" id="4_font"]
+[ext_resource type="PackedScene" path="res://menu/controls.tscn" id="5_controls"]
+
+[sub_resource type="Gradient" id="SolKaranlik"]
+offsets = PackedFloat32Array(0, 0.3, 0.62, 1)
+colors = PackedColorArray(0.02, 0.015, 0.025, 0.94, 0.02, 0.015, 0.025, 0.74, 0.02, 0.015, 0.025, 0.05, 0.02, 0.015, 0.025, 0)
+
+[sub_resource type="GradientTexture2D" id="SolKaranlikDoku"]
+gradient = SubResource("SolKaranlik")
+width = 256
+height = 4
+
+[sub_resource type="Gradient" id="AltKaranlik"]
+colors = PackedColorArray(0.02, 0.015, 0.025, 0, 0.02, 0.015, 0.025, 0.85)
+
+[sub_resource type="GradientTexture2D" id="AltKaranlikDoku"]
+gradient = SubResource("AltKaranlik")
+width = 4
+height = 128
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="KozYuvarlak"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="KozDoku"]
+gradient = SubResource("KozYuvarlak")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="KozRenk"]
+offsets = PackedFloat32Array(0, 0.12, 0.7, 1)
+colors = PackedColorArray(1, 0.62, 0.25, 0, 1, 0.55, 0.2, 0.9, 1, 0.25, 0.1, 0.55, 0.6, 0.1, 0.05, 0)
+
+[sub_resource type="GradientTexture1D" id="KozRenkDoku"]
+gradient = SubResource("KozRenk")
+
+[sub_resource type="ParticleProcessMaterial" id="KozHareket"]
+emission_shape = 3
+emission_box_extents = Vector3(520, 20, 1)
+direction = Vector3(-0.25, -1, 0)
+spread = 22.0
+initial_velocity_min = 60.0
+initial_velocity_max = 150.0
+gravity = Vector3(0, -8, 0)
+scale_min = 0.2
+scale_max = 0.6
+color_ramp = SubResource("KozRenkDoku")
+turbulence_enabled = true
+turbulence_noise_strength = 1.6
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.09
+
+[sub_resource type="CanvasItemMaterial" id="KozParlak"]
+blend_mode = 1
+
+[sub_resource type="LabelSettings" id="Ad"]
+font = ExtResource("4_font")
+font_size = 120
+font_color = Color(0.93, 0.89, 0.82, 1)
+shadow_size = 10
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_offset = Vector2(0, 0)
+
+[sub_resource type="LabelSettings" id="KayitYeri"]
+font_size = 16
+font_color = Color(1, 0.86, 0.55, 1)
+
+[sub_resource type="LabelSettings" id="KayitGorevi"]
+font_size = 15
+font_color = Color(0.9, 0.86, 0.78, 0.85)
+
+[sub_resource type="LabelSettings" id="KayitZamani"]
+font_size = 13
+font_color = Color(0.9, 0.86, 0.78, 0.5)
+
+[sub_resource type="LabelSettings" id="SoruBasligi"]
+font = ExtResource("4_font")
+font_size = 38
+font_color = Color(1, 0.86, 0.55, 1)
+
+[sub_resource type="LabelSettings" id="YukleniyorYazisi"]
+font_size = 18
+font_color = Color(0.9, 0.86, 0.78, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="CubukBos"]
+bg_color = Color(0.9, 0.86, 0.78, 0.12)
+
+[sub_resource type="StyleBoxFlat" id="CubukDolu"]
+bg_color = Color(1, 0.46, 0.22, 1)
+
+[node name="AnaMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Resim" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_picture")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SolKaranlik" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("SolKaranlikDoku")
+expand_mode = 1
+
+[node name="AltKaranlik" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 0.72
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("AltKaranlikDoku")
+expand_mode = 1
+
+[node name="Kozler" type="GPUParticles2D" parent="."]
+material = SubResource("KozParlak")
+position = Vector2(860, 740)
+amount = 90
+texture = SubResource("KozDoku")
+lifetime = 7.0
+preprocess = 7.0
+visibility_rect = Rect2(-700, -800, 1400, 900)
+process_material = SubResource("KozHareket")
+
+[node name="Sutun" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 92.0
+offset_top = -270.0
+offset_right = 440.0
+offset_bottom = 270.0
+grow_vertical = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Ad" type="Label" parent="Sutun"]
+custom_minimum_size = Vector2(0, 196)
+layout_mode = 2
+text = "Ruh Kıran"
+label_settings = SubResource("Ad")
+vertical_alignment = 1
+
+[node name="Devam" type="Button" parent="Sutun"]
+layout_mode = 2
+text = "Devam Et"
+alignment = 0
+
+[node name="Kayit" type="MarginContainer" parent="Sutun"]
+layout_mode = 2
+theme_override_constants/margin_left = 21
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_bottom = 12
+
+[node name="Satirlar" type="VBoxContainer" parent="Sutun/Kayit"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Yer" type="Label" parent="Sutun/Kayit/Satirlar"]
+layout_mode = 2
+text = "Act I · Coldharbour"
+label_settings = SubResource("KayitYeri")
+
+[node name="Gorev" type="Label" parent="Sutun/Kayit/Satirlar"]
+layout_mode = 2
+text = "Sisli Orman'daki Sessizlik Manastırı'nı bul"
+label_settings = SubResource("KayitGorevi")
+autowrap_mode = 2
+
+[node name="Zaman" type="Label" parent="Sutun/Kayit/Satirlar"]
+layout_mode = 2
+text = "24 Aralık 21.40  ·  12 dk oynandı"
+label_settings = SubResource("KayitZamani")
+
+[node name="Yeni" type="Button" parent="Sutun"]
+layout_mode = 2
+text = "Yeni Oyun"
+alignment = 0
+
+[node name="Tuslar" type="Button" parent="Sutun"]
+layout_mode = 2
+text = "Kontroller"
+alignment = 0
+
+[node name="Ekran" type="Button" parent="Sutun"]
+layout_mode = 2
+text = "Tam ekran: Kapalı"
+alignment = 0
+
+[node name="Dil" type="Button" parent="Sutun"]
+layout_mode = 2
+text = "Dil / Language: Türkçe"
+alignment = 0
+
+[node name="Cik" type="Button" parent="Sutun"]
+layout_mode = 2
+text = "Çık"
+alignment = 0
+
+[node name="Ortu" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.62)
+
+[node name="Kontroller" parent="." instance=ExtResource("5_controls")]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Soru" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Duzen" type="VBoxContainer" parent="Soru"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Baslik" type="Label" parent="Soru/Duzen"]
+layout_mode = 2
+text = "Yeni oyun"
+label_settings = SubResource("SoruBasligi")
+
+[node name="Metin" type="Label" parent="Soru/Duzen"]
+layout_mode = 2
+text = "Kayıtlı oyunun silinir ve hikâye en baştan başlar."
+autowrap_mode = 2
+
+[node name="Vazgec" type="Button" parent="Soru/Duzen"]
+layout_mode = 2
+text = "Vazgeç"
+alignment = 0
+
+[node name="Basla" type="Button" parent="Soru/Duzen"]
+layout_mode = 2
+text = "Sil ve baştan başla"
+alignment = 0
+
+[node name="Yukleniyor" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Duzen" type="VBoxContainer" parent="Yukleniyor"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -13.0
+offset_right = 210.0
+offset_bottom = 13.0
+grow_horizontal = 2
+theme_override_constants/separation = 18
+
+[node name="Yazi" type="Label" parent="Yukleniyor/Duzen"]
+layout_mode = 2
+text = "Yükleniyor…"
+label_settings = SubResource("YukleniyorYazisi")
+horizontal_alignment = 1
+
+[node name="IlkAcilis" type="VBoxContainer" parent="Yukleniyor/Duzen"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Cubuk" type="ProgressBar" parent="Yukleniyor/Duzen/IlkAcilis"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+theme_override_styles/background = SubResource("CubukBos")
+theme_override_styles/fill = SubResource("CubukDolu")
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="Not" type="Label" parent="Yukleniyor/Duzen/IlkAcilis"]
+layout_mode = 2
+text = "Dünya ilk kez hazırlanıyor. Sonraki açılışlar kısa sürer."
+label_settings = SubResource("KayitGorevi")
+horizontal_alignment = 1

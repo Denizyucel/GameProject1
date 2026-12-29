@@ -10,6 +10,7 @@ var out_dir: String
 func _initialize() -> void:
 	out_dir = OS.get_cmdline_user_args()[0]
 	var scene: Node3D = (load("res://planet/planet_walk.tscn") as PackedScene).instantiate()
+	scene.arena = true
 	root.add_child(scene)
 	await process_frame
 	var player: PlanetPlayer = scene.get_node("Oyuncu")
@@ -17,10 +18,10 @@ func _initialize() -> void:
 	for i in 20:
 		await process_frame
 	await shot("1-acilis")
-	var hidden := []
+	var shown := []
 	for part in ["Beceriler", "DusmanCani", "Harita", "KameraSecimi"]:
-		hidden.append("%s %s" % [part, "gizli" if not (hud.get_node(part) as CanvasItem).visible else "GÖRÜNÜYOR"])
-	print("1. Açılış: can %.0f / %.0f, mana %.0f / %.0f; %s" % [player.health, player.max_health, player.mana, player.max_mana, ", ".join(hidden)])
+		shown.append("%s %s" % [part, "gizli" if not (hud.get_node(part) as CanvasItem).visible else "GÖRÜNÜYOR"])
+	print("1. Açılış: can %.0f / %.0f, mana %.0f / %.0f; %s" % [player.health, player.max_health, player.mana, player.max_mana, ", ".join(shown)])
 
 	player.take_damage(30)
 	var spent := player.spend_mana(40)

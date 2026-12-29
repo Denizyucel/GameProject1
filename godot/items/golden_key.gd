@@ -1,6 +1,7 @@
 # Altın anahtar: Altın Şampiyon'un mührü kırılınca düşer (main.gd). Model dosyası yok, kodla kurulur (halka, sap,
 # iki diş; parlak altın). İksir gibi yanına sıçrar, yerde dönüp süzülür, altın ışığı vardır. Oyuncu yanına gelince
 # kendiliğinden alınır; main.gd picked sinyalini dinler (görev ilerler).
+# Yukarısı kendi +Y'si: gezegende yere göre döndürülür (planet_champion.gd), düz haritada dünyanın yukarısı.
 
 class_name GoldenKey
 extends Node3D
@@ -16,6 +17,7 @@ const GOLD := Color(1.0, 0.78, 0.3)
 
 var body := Node3D.new()
 var light := OmniLight3D.new()
+var up := Vector3.UP # drop'ta alınır
 var pop_from := Vector3.ZERO
 var pop_to := Vector3.ZERO
 var pop_time := -1.0
@@ -65,6 +67,7 @@ func _ready() -> void:
 
 ## Şampiyonun düştüğü yerden yanındaki bir noktaya sıçra
 func drop(from: Vector3, to: Vector3) -> void:
+	up = global_basis.y.normalized()
 	pop_from = from
 	pop_to = to
 	pop_time = 0.0
@@ -77,7 +80,7 @@ func _process(delta: float) -> void:
 	if pop_time >= 0:
 		pop_time += delta
 		var t := minf(pop_time / POP_TIME, 1.0)
-		global_position = pop_from.lerp(pop_to, t) + Vector3.UP * (4.0 * t * (1.0 - t) * POP_HEIGHT)
+		global_position = pop_from.lerp(pop_to, t) + up * (4.0 * t * (1.0 - t) * POP_HEIGHT)
 		if t >= 1.0:
 			pop_time = -1.0
 		return
@@ -88,11 +91,11 @@ func _process(delta: float) -> void:
 	if player == null or not player.alive:
 		return
 	var to_player := player.global_position - global_position
-	if Vector2(to_player.x, to_player.z).length() <= PICKUP_RADIUS:
+	if (to_player - up * to_player.dot(up)).length() <= PICKUP_RADIUS:
 		taken = true
 		picked.emit()
 		var tween := create_tween().set_parallel()
 		tween.tween_property(body, "scale", Vector3.ONE * 0.01, 0.3).set_ease(Tween.EASE_IN)
-		tween.tween_property(self, "global_position", Terrain.on_ground(player.global_position) + Vector3.UP * 1.2, 0.3)
+		tween.tween_property(self, "global_position", player.model.global_position + up * 1.2, 0.3)
 		tween.tween_property(light, "light_energy", 0.0, 0.3)
 		tween.chain().tween_callback(queue_free)

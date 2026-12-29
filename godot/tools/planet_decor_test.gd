@@ -11,6 +11,7 @@ func _initialize() -> void:
 	out_dir = OS.get_cmdline_user_args()[0]
 	var t0 := Time.get_ticks_msec()
 	var scene: Node3D = (load("res://planet/planet_walk.tscn") as PackedScene).instantiate()
+	scene.arena = true
 	root.add_child(scene)
 	await process_frame
 	print("Açılış: %d ms" % (Time.get_ticks_msec() - t0))
@@ -76,10 +77,19 @@ func settle(decor: PlanetDecor) -> void:
 
 func report(title: String, decor: PlanetDecor) -> void:
 	var count := 0
+	var full := 0 # yakındaki, tam ayrıntılı ağaçlar (tek tek düğüm)
+	var wrong := 0 # sınırın yanlış yanında kalan
 	for holder in decor.built.values():
 		for child in (holder as Node).get_children():
-			count += (child as MultiMeshInstance3D).multimesh.instance_count
-	print("%s: %d parça kurulu, %d nesne" % [title, decor.built.size(), count])
+			if child is MultiMeshInstance3D:
+				count += (child as MultiMeshInstance3D).multimesh.instance_count
+	for list: Array in decor.trees.values():
+		for tree: Array in list:
+			var away: float = (tree[2] as Transform3D).origin.distance_to(decor.focus.global_position)
+			full += 1 if tree[5] else 0
+			if (tree[5] and away > PlanetDecor.FULL_RANGE + PlanetDecor.FULL_KEEP + 2.0) or (not tree[5] and away < PlanetDecor.FULL_RANGE - 2.0):
+				wrong += 1
+	print("%s: %d parça kurulu, %d nesne; ayrıntılı ağaç %d, hali yanlış %d (0 olmalı)" % [title, decor.built.size(), count, full, wrong])
 
 
 ## near'a en yakın, verilen türde ve düz (yükseklik 3-30 m) köşe

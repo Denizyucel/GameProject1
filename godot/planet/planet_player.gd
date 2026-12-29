@@ -3,10 +3,13 @@
 # yönle tutulur (direction, birim vektör); dünya konumu = yön x (yarıçap + zemin yüksekliği).
 # Yürürken yön küre üstünde kayar: adım, yüzeye teğet (yere paralel) bir vektör boyunca atılır, sonra yeniden
 # küreye oturtulur (PlanetMove). Tıklanan yere yol bulunur (PlanetPath: yere yatırılmış ızgarada A*; binalar, gövdeler,
-# deniz, dik yamaç kapalı) ve köşeleri sırayla izlenir. Fare basılı tutulunca farenin peşinden yürür; WASD ekrana göre.
-# Dövüş (eski oyuncunun, characters/player.gd, kurallarıyla): Shift + tık olduğu yerde o yöne kılıç sallar; düşmana tık
-# onu kovalar, yetişince ölene kadar vurur. Darbe anı (sağ elin en hızlı anı) önündeki 2.2 m içindeki düşmana 10 hasar.
+# deniz, dik yamaç kapalı) ve köşeleri sırayla izlenir. Fare yerinde basılı tutulunca (HOLD_START) farenin peşinden yürür;
+# basıp sürüklemek yürütmez, kamerayı döndürür (planet_camera.gd): bu yüzden zemine tık, tuş bırakılınca yürütür. WASD ekrana göre.
+# Dövüş: Shift + tık olduğu yerde o yöne kılıç sallar; düşmana tık onu kovalar, yetişince ölene kadar vurur. Vuruşların kendisi (zincir, sıçrama,
+# bitirici, F ile karşılama) planet_combat.gd'de; burada yalnızca girdi, kovalama ve sıra var.
 # Sağ tık (Mac'te Ctrl + tık da): kemik mızrağı (planet/planet_spear.gd), düşmanın üstüne tıklandıysa ona; 12 mana, 0.8 sn bekleme.
+# X: atı çağır / gönder, bekleyen ata tık: bin (planet_ride.gd). At üstündeyken yürüme girdileri atı sürer; saldırı ve büyü tuşları indirir.
+# Boşluk: takla (WASD basılıysa o yöne, değilse fareye doğru); ilk yarısında hasar almaz, vuruşu ve büyüyü yarıda keser.
 
 class_name PlanetPlayer
 extends Node3D
@@ -19,11 +22,17 @@ signal died
 signal respawned
 
 const MOVE_SPEED := 3.0 # m / sn
+# Koşu: modelin "Running"i 5,8 m/sn'ye göre yapılmış, karakter 3 ile gidiyor. Adımı bu hıza kısaltılır (RigAnimations.fit_stride),
+# sonra 3 / RUN_CLIP_SPEED hızında oynar. RUN_CLIP_SPEED büyürse adımlar uzar ve seyrekleşir (3,6: saniyede 2,6 adım)
+const RUN_CLIP_SPEED := 3.6
+const RUN_LIFT := 0.85 # ayağın havada kalkışı (1 = asıl koşudaki kadar)
+const BOWED_SPEED := 1.6 # başı eğik yürürken (taşlanma sahnesi)
 const TURN_SPEED := 12.0
 const ANIMATION_BLEND := 0.2
 const ARRIVE := 0.3 # hedefe bu kadar yaklaşınca durur (m)
 const SEA_LEVEL := PlanetMove.SEA_LEVEL
 const HOLD_REPATH := 0.12 # fare basılıyken hedef bu aralıkla farenin altına taşınır
+const HOLD_START := 0.25 # sol tuş yerinde bu kadar basılı kalınca (sn) farenin peşinden yürüme başlar
 const REPLAN := 0.3 # fare basılıyken yol en sık bu aralıkla yeniden aranır (arada yalnızca son köşe kayar)
 const CORNER := 0.4 # yolun ara köşesine bu kadar yaklaşınca sıradakine geçer (m)
 const SWORD_FILE := "res://assets/weapons/sword.glb"
@@ -32,20 +41,23 @@ const MANA_REGEN := 5.0 # saniyede dolan mana
 const HEALTH_REGEN := 1.0 # saniyede dolan can
 const HEALTH_REGEN_DELAY := 5.0 # son hasardan bu kadar sonra can dolmaya başlar
 const RESPAWN_TIME := 4.0 # ölünce bu kadar sonra doğuş noktasında tam canla kalkar
-# Kılıç (eski oyuncuyla aynı)
+# Ölüm ve vurulma (Meshy hareketleri; tools/strip_motion.gd ile hazırlandı). Dosya yoksa eskisi gibi durur.
+const MOTIONS_FILE := "res://assets/animations/necromancer/hareketler.scn"
+const DEATH_SPEED := 1.35 # 3,5 sn'lik hareket ~2,6 sn'de biter, kalkana kadar yerde yatar
+# Takla (kaçınma)
+const ROLL_KEY := KEY_SPACE
+const ROLL_SPEED := 1.35 # 1,3 sn'lik hareket ~0,95 sn sürer
+const ROLL_DISTANCE := 4.8 # m; boss'ların 3 m'lik dairesinden çıkmaya yeter
+const ROLL_SAFE := 0.55 # baştan bu kadar saniye hasar almaz
+const ROLL_COOLDOWN := 1.6 # bir takla başladıktan bu kadar sonra yenisi başlayabilir
+# Eski kılıç vuruşları: yansıma iskeletleri kullanır (planet_mirror_minion.gd); oyuncununkiler ve Ayna Tayfı'nınkiler planet_combat.gd'de
 const ATTACK_FILES := [
 	"res://assets/animations/sword/attack.fbx",
 	"res://assets/animations/sword/attack2.fbx",
 	"res://assets/animations/sword/attack3.fbx",
 	"res://assets/animations/sword/attack4.fbx",
 ]
-const ATTACK_TIME_SCALE := 1.3
 const ATTACK_BLEND := 0.1
-const ATTACK_DAMAGE := 10.0
-const HIT_REACH := 2.2 # darbe anında düşman en fazla bu kadar uzakta (m)
-const HIT_ARC := 0.3 # düşman ne kadar önde olmalı (kosinüs: 1 tam önde, 0 yanda)
-const HIT_STOP := 0.2 # isabette oyun bu sürede yavaştan normal hıza döner (effects/hit_stop.gd)
-const ENGAGE_RANGE := 1.7 # kovalanan düşmana bu kadar yaklaşınca vurur
 const CHASE_REPATH := 0.3 # kovalarken yol bu aralıkla yenilenir
 const PICK_HEIGHT := 2.0 # düşmana tıklama: ayağından bu kadar yukarısına uzanan çizgi
 const PICK_RADIUS := 0.6 # o çizgiye ekranda bu kadar metre yakın tık düşmanı seçer
@@ -87,17 +99,26 @@ var plan_timer := 0.0 # fare basılı tutulurken yol en sık REPLAN'da bir yenid
 var walking := false
 var holding := false
 var hold_timer := 0.0
+var pressed_ground := false # zemine basıldı; tık mı, basılı tutma mı, kamera sürüklemesi mi henüz belli değil
+var press_at := Vector2.ZERO
+var press_time := 0.0
 var walk_clip_speed := 0.0
+var move_speed := MOVE_SPEED
+var bowed := false # taşlanma sahnesi (planet_stoning.gd): kılıcı yok, başı eğik ve yavaş yürür, dövüşmez
+var bowed_clip_speed := 0.0
+var bow := PlanetBow.new()
+var feet: PlanetFeet
+var ride: PlanetRide # at (X tuşu)
+var flinch: PlanetFlinch # vurulunca sarsılma; hareket dosyası yoksa null
 var health := max_health
 var mana := max_mana
 var alive := true
 var last_hurt_at := -100.0
 var dead_time := 0.0
+var model_turn := Quaternion.IDENTITY # modelin sahnedeki kendi dönüşü
 var spawn_direction := Vector3.ZERO # ölünce burada kalkar (son place: doğuş ya da ışınlanma)
-var attack_moves: Array[Dictionary] = [] # her vuruş: {name, hit_moment}
+var combat: PlanetCombat # kılıç vuruşları
 var attack: Dictionary = {} # süren vuruş; boşsa vurmuyor
-var attack_time := 0.0
-var attack_has_hit := false
 var attack_target: Node3D # tıklanıp kovalanan düşman; null ise kimseyi kovalamıyor
 var chase_timer := 0.0
 var spell_names: Array[String] = []
@@ -108,55 +129,108 @@ var spear: Dictionary = {} # süren mızrak büyüsü; boşsa yok
 var spear_time := 0.0
 var spear_released := false
 var spear_direction := Vector3.FORWARD # fırlatma yönü (teğet)
+var roll_time := -1.0 # takla başladıysa kaç saniyedir sürdüğü; -1 ise atmıyor
+var roll_travel := PackedFloat32Array() # taklanın hangi anında yolun ne kadarı gidildi (0..1); boşsa takla yok
+var roll_ready := 0.0 # yeni takla için kalan süre
+var sword: Node3D
 var spear_ready_at := 0.0 # bir sonraki mızrağın atılabileceği an (saniye)
 
 
 func _ready() -> void:
 	add_to_group("oyuncu")
+	ride = PlanetRide.new(self)
+	add_child(ride)
+	model_turn = model.quaternion
 	var library := AnimationLibrary.new()
-	library.add_animation("idle", RigAnimations.take(idle_file, idle_name, animation_player, skeleton))
+	library.add_animation("idle", RigAnimations.take(idle_file, idle_name, animation_player, skeleton, true, true))
 	var walk := RigAnimations.take(walk_file, walk_name, animation_player, skeleton)
 	RigAnimations.remove_root_motion(walk)
 	library.add_animation("walk", walk)
-	for i in ATTACK_FILES.size():
-		if not ResourceLoader.exists(ATTACK_FILES[i]):
-			continue
-		var move := RigAnimations.take(ATTACK_FILES[i], "mixamo_com", animation_player, skeleton, false)
-		RigAnimations.remove_root_motion(move) # vururken öne kaymasın
-		library.add_animation("vurus%d" % (i + 1), move)
+	var slow := RigAnimations.take(walk_file, "Walking", animation_player, skeleton)
+	RigAnimations.remove_root_motion(slow)
+	library.add_animation("egik", slow)
 	for i in range(1, SPELL_COUNT + 1):
 		var spell_file := SPELL_FILE % i
 		if ResourceLoader.exists(spell_file):
-			var spell := RigAnimations.take(spell_file, "mixamo_com", animation_player, skeleton, false)
+			var spell := RigAnimations.take(spell_file, "mixamo_com", animation_player, skeleton, false, true)
 			RigAnimations.remove_root_motion(spell)
 			library.add_animation("buyu%d" % i, spell)
 			spell_names.append("hareket/buyu%d" % i)
+	var hurt: Animation
+	if ResourceLoader.exists(MOTIONS_FILE):
+		library.add_animation("olum", RigAnimations.take(MOTIONS_FILE, "olum", animation_player, skeleton, false, true))
+		hurt = RigAnimations.take(MOTIONS_FILE, "vurulma", animation_player, skeleton, false, true)
+		var roll := RigAnimations.take(MOTIONS_FILE, "takla", animation_player, skeleton, false, true)
+		if roll:
+			roll_travel = RigAnimations.take_travel(roll, skeleton)
+			library.add_animation("takla", roll)
+	if ResourceLoader.exists(PlanetRide.MOTION):
+		for way: String in ["sol", "sag"]:
+			library.add_animation("binis_" + way, RigAnimations.take(PlanetRide.MOTION, way, animation_player, skeleton, false, true))
 	animation_player.add_animation_library("hareket", library)
-	walk_clip_speed = RigAnimations.stride_speed(animation_player, skeleton, "hareket/walk")
-	for i in ATTACK_FILES.size():
-		var animation_name := "hareket/vurus%d" % (i + 1)
-		if animation_player.has_animation(animation_name):
-			attack_moves.append({"name": animation_name, "hit_moment": RigAnimations.fastest_hand_moment(animation_player, skeleton, animation_name)})
+	if not roll_travel.is_empty():
+		RigAnimations.keep_grounded(library.get_animation("takla"), animation_player, skeleton, "hareket/takla", true)
+	if hurt:
+		RigAnimations.keep_grounded(library.get_animation("olum"), animation_player, skeleton, "hareket/olum")
+	if RigAnimations.fit_stride(walk, animation_player, skeleton, "hareket/walk", RUN_CLIP_SPEED, RUN_LIFT) > 0.0:
+		walk_clip_speed = RUN_CLIP_SPEED
+	else: # basış bulunamadı (başka bir hareket seçildi): eskisi gibi ölç
+		walk_clip_speed = RigAnimations.stride_speed(animation_player, skeleton, "hareket/walk")
+	bowed_clip_speed = RigAnimations.stride_speed(animation_player, skeleton, "hareket/egik")
+	feet = PlanetFeet.new(self)
+	skeleton.add_child(feet)
+	skeleton.add_child(bow)
+	if hurt:
+		flinch = PlanetFlinch.new(hurt, skeleton)
+		skeleton.add_child(flinch)
+	skeleton.add_child(ride.rider) # en son: eyerdeki duruş ötekilerin üstüne biner
 	for index in SPEAR_SPELLS:
 		var spell_name := "hareket/buyu%d" % index
 		if animation_player.has_animation(spell_name):
 			spear_moves.append({"name": spell_name, "release": RigAnimations.fastest_hand_moment(animation_player, skeleton, spell_name, 0.4)})
-	animation_player.play("hareket/idle")
 	var sword_scene := load(SWORD_FILE) as PackedScene
 	if sword_scene:
-		var sword := Weapon.prepare_sword(sword_scene.instantiate(), 1.1, 0.89)
+		sword = Weapon.prepare_sword(sword_scene.instantiate(), 1.1, 0.89)
 		if not Weapon.attach_to_hand(skeleton, "Right", sword):
 			sword.free()
+	combat = PlanetCombat.new(self)
+	combat.prepare(library)
+	animation_player.play("hareket/idle")
+
+
+## Başı eğik kip: kılıç gizlenir, yavaş yürür; tık yalnızca yürütür
+func set_bowed(on: bool) -> void:
+	ride.leave_now()
+	bowed = on
+	bow.amount = 1.0 if on else 0.0
+	move_speed = BOWED_SPEED if on else MOVE_SPEED
+	attack_target = null
+	if is_instance_valid(sword):
+		sword.visible = not on
+	if walking: # yürüyüş animasyonu değişsin
+		walking = false
+		set_walking(true)
+
+
+## Epilog: kılıcı elinde ama dövüşmez; ağır ağır yürür, başı hafifçe eğik
+func set_calm(speed: float) -> void:
+	set_bowed(true)
+	bow.amount = 0.35
+	move_speed = speed
+	if is_instance_valid(sword):
+		sword.visible = true
 
 
 ## Karakteri gezegenin bir yönüne koy (doğuş, ışınlanma)
 func place(at_direction: Vector3) -> void:
+	ride.leave_now()
 	direction = at_direction.normalized()
 	spawn_direction = direction
 	facing = tangent(facing if facing != Vector3.ZERO else Vector3.FORWARD)
 	target = Vector3.ZERO
 	path.clear()
 	attack_target = null
+	end_roll()
 	apply_transform()
 
 
@@ -191,15 +265,28 @@ func heal(amount: float) -> void:
 
 ## Canı azalt (eksi değer artırır). Can biterse ölür.
 func take_damage(amount: float) -> void:
-	if not alive:
-		return
+	if not alive or (amount > 0 and ((roll_time >= 0 and roll_time < ROLL_SAFE) or combat.safe())):
+		return # takla atarken, sıçrarken ve bitirici vuruşta darbe boşa gider
 	health = clampf(health - amount, 0.0, max_health)
 	if amount > 0:
 		last_hurt_at = Time.get_ticks_msec() / 1000.0
+		if ride.riding():
+			ride.leaving = true
+			ride.hurry = true
+			ride.get_off()
 		PlanetCamera.shake(0.5)
+		if flinch and health > 0 and not bowed: # başı eğikken (taşlanma) kendi irkilmesi var
+			flinch.start(amount, is_busy())
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		die()
+
+
+## Düşmanın pençesi ya da kılıcı değdi (enemies/enemy.gd land_blow): F ile karşılandıysa hasar yok
+func take_blow(amount: float, attacker: Node3D) -> void:
+	if alive and combat.parries(attacker):
+		return
+	take_damage(amount)
 
 
 ## Büyünün bedelini öde; yetmiyorsa harcamaz, not_enough_mana gönderir, false döner
@@ -221,26 +308,49 @@ func regenerate(delta: float) -> void:
 		health_changed.emit(health, max_health)
 
 
-## Ölüm: durur (ölüm animasyonu henüz yok), RESPAWN_TIME sonra doğuş noktasında kalkar
+## Ölüm: karnını tutup dizlerinin üstüne çöker, yere yığılır; RESPAWN_TIME sonra doğuş noktasında kalkar
 func die() -> void:
 	alive = false
+	ride.leave_now()
 	target = Vector3.ZERO
 	path.clear()
 	holding = false
+	pressed_ground = false
 	attack = {}
 	attack_target = null
 	cast_time = -1.0
 	spear = {}
+	end_roll()
 	dead_time = 0.0
 	walking = true # set_walking beklemeye döndürsün
 	set_walking(false)
+	if animation_player.has_animation("hareket/olum"):
+		animation_player.play("hareket/olum", ANIMATION_BLEND)
+		animation_player.seek(0.0, true)
+		animation_player.speed_scale = DEATH_SPEED
+		feet.active = false # yatarken ayak yere basmaz
 	died.emit()
+
+
+## Yere yığılırken bedeni zeminin eğimine yatır (yokuşta yarısı toprağa girmesin)
+func lie_down() -> void:
+	if animation_player.has_animation("hareket/olum"):
+		tilt_body(smoothstep(0.2, 0.55, animation_player.current_animation_position / animation_player.current_animation_length))
+
+
+## Modeli zeminin eğimine yatır (0: dik, 1: bütünüyle eğimde)
+func tilt_body(how_far: float) -> void:
+	model.quaternion = model_turn.slerp(PlanetMove.lie(planet, direction, facing) * model_turn, how_far)
 
 
 func respawn() -> void:
 	alive = true
 	health = max_health
 	mana = max_mana
+	model.quaternion = model_turn
+	feet.active = true
+	animation_player.play("hareket/idle", 0.0)
+	animation_player.speed_scale = 1.0
 	place(spawn_direction)
 	health_changed.emit(health, max_health)
 	mana_changed.emit(mana, max_mana)
@@ -249,7 +359,64 @@ func respawn() -> void:
 
 ## Ölüyken, vururken ya da büyü yaparken yeni bir şey başlamaz
 func is_busy() -> bool:
-	return not alive or not attack.is_empty() or cast_time >= 0 or not spear.is_empty()
+	return not alive or not attack.is_empty() or cast_time >= 0 or not spear.is_empty() or roll_time >= 0 or (ride.mounted() and not ride.riding())
+
+
+## Takla: basılı yön tuşlarına, yoksa fareye doğru yuvarlan. Süren vuruşu ya da büyüyü yarıda keser (kaçmak için beklenmez).
+## toward: yön elle verilir (denemeler)
+func start_roll(toward := Vector3.ZERO) -> bool:
+	if not alive or bowed or roll_time >= 0 or roll_ready > 0 or roll_travel.is_empty():
+		return false
+	var heading := toward if toward != Vector3.ZERO else keyboard_direction()
+	if heading == Vector3.ZERO:
+		var point: Variant = ground_under(get_viewport().get_mouse_position())
+		heading = tangent(point - global_position) if point != null and (point as Vector3).distance_to(global_position) > ARRIVE else facing
+	target = Vector3.ZERO
+	path.clear()
+	attack_target = null # yoksa taklanın sonunda düşmana geri koşardı
+	attack = {}
+	spear = {}
+	cast_time = -1.0
+	walking = false
+	facing = heading
+	apply_transform()
+	roll_time = 0.0
+	roll_ready = ROLL_COOLDOWN
+	feet.active = false # ayaklar havada
+	animation_player.play("hareket/takla", ATTACK_BLEND)
+	animation_player.seek(0.0, true)
+	animation_player.speed_scale = ROLL_SPEED
+	return true
+
+
+func update_roll(delta: float) -> void:
+	var duration := animation_player.get_animation("hareket/takla").length / ROLL_SPEED
+	var before := roll_way(roll_time / duration)
+	roll_time += delta
+	var progress := minf(roll_time / duration, 1.0)
+	step(facing, (roll_way(progress) - before) * ROLL_DISTANCE)
+	facing = tangent(facing)
+	apply_transform()
+	tilt_body(smoothstep(0.1, 0.35, progress) * (1.0 - smoothstep(0.65, 0.95, progress)))
+	if progress >= 1.0:
+		end_roll()
+
+
+## Hareketin bu anında (0..1) yolun ne kadarı gidildi
+func roll_way(progress: float) -> float:
+	var at := clampf(progress, 0.0, 1.0) * (roll_travel.size() - 1)
+	var before := int(at)
+	return lerpf(roll_travel[before], roll_travel[mini(before + 1, roll_travel.size() - 1)], at - before)
+
+
+func end_roll() -> void:
+	if roll_time < 0:
+		return
+	roll_time = -1.0
+	model.quaternion = model_turn
+	feet.active = true
+	animation_player.play("hareket/idle", ANIMATION_BLEND)
+	animation_player.speed_scale = 1.0
 
 
 ## Kemik mızrağı büyüsünü başlat: hedefe dön, el hareketi oynar, fırlatma anında mızrak çıkar (update_spear)
@@ -335,15 +502,46 @@ func ground_distance(point: Vector3) -> float:
 func _unhandled_input(event: InputEvent) -> void:
 	if not alive:
 		return
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.physical_keycode == ROLL_KEY:
+		if not ride.get_off(): # at üstünde: iner
+			start_roll()
+		return
+	if key and key.pressed and not key.echo and key.physical_keycode == PlanetCombat.PARRY_KEY:
+		combat.start_parry()
+		return
 	var button := event as InputEventMouseButton
 	if button == null or (button.button_index != MOUSE_BUTTON_LEFT and button.button_index != MOUSE_BUTTON_RIGHT):
 		return
 	var spear_click := button.button_index == MOUSE_BUTTON_RIGHT or button.ctrl_pressed
 	if button.button_index == MOUSE_BUTTON_LEFT:
-		holding = button.pressed and not button.shift_pressed and not spear_click
+		holding = false
+		if not button.pressed:
+			if pressed_ground and not camera_dragged():
+				if not is_busy():
+					walk_to_click()
+				elif combat.active() and alive:
+					combat.walk_after()
+			pressed_ground = false
+			return
+		pressed_ground = not button.shift_pressed and not spear_click
+		press_at = button.position
+		press_time = 0.0
+	if button.pressed and combat.active() and not spear_click: # vuruş sürüyor: tık zinciri sürdürür
+		var next := enemy_under_cursor(button.position)
+		if next or button.shift_pressed:
+			pressed_ground = false
+		combat.click(next, button.shift_pressed, ground_under(button.position) if button.shift_pressed else null)
+		return
 	if not button.pressed or is_busy():
-		return # vururken ya da büyü yaparken yeni bir şey başlamaz
-	var enemy := enemy_under_cursor(button.position)
+		return # büyü yaparken yeni bir şey başlamaz
+	if bowed and (spear_click or button.shift_pressed):
+		return
+	var enemy := enemy_under_cursor(button.position) if not bowed else null
+	if ride.riding() and (spear_click or button.shift_pressed):
+		ride.hurry = true
+		ride.get_off() # at üstünde dövüşmez
+		return
 	if spear_click:
 		# Sağ tık (Mac'te Ctrl + tık da): kemik mızrağı, düşmanın üstüne tıklandıysa ona
 		var aim: Variant = enemy.global_position if enemy else ground_under(button.position)
@@ -353,18 +551,51 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button.shift_pressed:
 		var point: Variant = ground_under(button.position)
 		if enemy:
-			start_attack(enemy.global_position)
+			start_attack(enemy.global_position, enemy)
 		elif point != null:
 			start_attack(point)
 		return
 	if enemy:
 		attack_target = enemy # kovala, yetişince vur, ölene kadar vurmaya devam et
 		chase_timer = 0.0
-		holding = false
+		pressed_ground = false
+		follow_with_camera()
+	elif not bowed and ride.click(button.position):
+		pressed_ground = false
+		follow_with_camera()
+
+
+## Zemine tık: saldırıyı bırak, basılan yere yürü
+func walk_to_click() -> void:
+	attack_target = null
+	follow_with_camera()
+	aim_at_mouse(press_at, true)
+
+
+## Zemine basılı: yeterince uzun ve yerinde kaldıysa farenin peşinden yürümeye başla
+func update_press(delta: float) -> void:
+	if not pressed_ground:
 		return
-	attack_target = null # zemine tıklamak saldırıyı bırakır
+	if camera_dragged() or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		pressed_ground = false # kamera döndürülüyor ya da bırakıldığını göremedik (duraklama)
+		return
+	press_time += delta
+	if press_time < HOLD_START or is_busy() or keyboard_direction() != Vector3.ZERO:
+		return
+	pressed_ground = false
+	walk_to_click()
+	holding = true
 	hold_timer = HOLD_REPATH
-	aim_at_mouse(button.position, true)
+
+
+func camera_dragged() -> bool:
+	return PlanetCamera.active != null and PlanetCamera.active.dragged
+
+
+## Yeni bir hedef seçildi: TPS kamerası yine karakterin arkasına dönebilir
+func follow_with_camera() -> void:
+	if PlanetCamera.active:
+		PlanetCamera.active.turned_by_hand = false
 
 
 ## Ekrandaki noktanın altındaki zemin (dünya konumu) ya da null
@@ -410,7 +641,7 @@ func enemy_under_cursor(screen_point: Vector2) -> Node3D:
 		var feet: Vector3 = enemy.global_position
 		if camera.is_position_behind(feet):
 			continue
-		var head := feet + feet.normalized() * PICK_HEIGHT
+		var head: Vector3 = feet + feet.normalized() * (enemy.pick_height if "pick_height" in enemy else PICK_HEIGHT)
 		var feet_on_screen := camera.unproject_position(feet)
 		var head_on_screen := camera.unproject_position(head)
 		var radius := (camera.unproject_position(feet + camera.global_basis.x * PICK_RADIUS) - feet_on_screen).length()
@@ -421,61 +652,9 @@ func enemy_under_cursor(screen_point: Vector2) -> Node3D:
 	return best
 
 
-## Yürümeyi bırak, hedefe dön ve rastgele bir kılıç vuruşu başlat
-func start_attack(toward: Vector3) -> void:
-	if attack_moves.is_empty():
-		return
-	target = Vector3.ZERO
-	path.clear()
-	walking = false
-	var to_target := tangent(toward - global_position)
-	if (toward - global_position).length() > 0.05:
-		facing = to_target # vuruşta beklemeden hedefe dön
-		apply_transform()
-	attack = attack_moves.pick_random()
-	attack_time = 0.0
-	attack_has_hit = false
-	animation_player.play(attack["name"], ATTACK_BLEND)
-	animation_player.seek(0.0, true)
-	animation_player.speed_scale = ATTACK_TIME_SCALE
-
-
-## Vuruşu ilerlet: darbe anında kovalanana (erişimdeyse) ya da önündeki en yakın düşmana vur
-func update_attack(delta: float) -> void:
-	attack_time += delta
-	var duration: float = animation_player.get_animation(attack["name"]).length / ATTACK_TIME_SCALE
-	var progress := attack_time / duration
-	if not attack_has_hit and progress >= attack["hit_moment"]:
-		attack_has_hit = true
-		var victim := enemy_in_front()
-		if is_target_valid() and ground_distance(attack_target.global_position) <= HIT_REACH:
-			victim = attack_target
-		if victim:
-			victim.hit(global_position, ATTACK_DAMAGE)
-			PlanetCamera.shake(0.35)
-			HitStop.freeze(HIT_STOP)
-	if progress >= 1.0:
-		attack = {}
-		animation_player.play("hareket/idle", ANIMATION_BLEND)
-		animation_player.speed_scale = 1.0
-
-
-## Kılıcın erişebileceği, önündeki en yakın canlı düşman (yoksa null)
-func enemy_in_front() -> Node3D:
-	var best: Node3D = null
-	var best_distance := HIT_REACH
-	for enemy in get_tree().get_nodes_in_group("dusman"):
-		if not enemy.alive:
-			continue
-		var to_enemy: Vector3 = enemy.global_position - global_position
-		var distance := to_enemy.length()
-		if distance > best_distance:
-			continue
-		if distance > 0.3 and facing.dot(tangent(to_enemy)) < HIT_ARC:
-			continue # arkada ya da çok yanda
-		best = enemy
-		best_distance = distance
-	return best
+## Yürümeyi bırak, hedefe dön ve sıradaki kılıç vuruşunu başlat (planet_combat.gd strike)
+func start_attack(toward: Vector3, enemy: Node3D = null) -> void:
+	combat.strike(toward, enemy)
 
 
 ## Ekrana göre yön tuşları (fiziksel tuş): ekranın sağı / yukarısı yüzeye yatırılır
@@ -499,6 +678,29 @@ func keyboard_direction() -> Vector3:
 	return (right * input.x - up * input.y).normalized()
 
 
+## Fare basılı: hedefi arada bir farenin altına taşı
+func follow_mouse(delta: float) -> void:
+	hold_timer -= delta
+	if hold_timer <= 0:
+		hold_timer = HOLD_REPATH
+		aim_at_mouse(get_viewport().get_mouse_position(), false)
+
+
+## Yolun sıradaki köşesine giden yön; hedefe vardıysa ya da hedef yoksa ZERO. Köşeye corner, sona arrive metre kala varmış sayılır
+func along_path(corner: float, arrive: float) -> Vector3:
+	if target == Vector3.ZERO:
+		return Vector3.ZERO
+	if path.is_empty():
+		path = PackedVector3Array([target])
+	# Kiriş (düz fark) ile: Vector3 tek duyarlıklı, acos(dot) bu yarıçapta 0.4 m'den kısa mesafeyi ölçemez
+	while not path.is_empty() and direction.distance_to(path[0]) * planet.radius < (arrive if path.size() == 1 else corner):
+		path.remove_at(0)
+	if path.is_empty():
+		target = Vector3.ZERO
+		return Vector3.ZERO
+	return tangent(path[0])
+
+
 ## Teğet bir yönde length metre ilerle (PlanetMove.step). Atılan adımın yönünü döndürür (ZERO: kaldı)
 func step(heading: Vector3, length: float) -> Vector3:
 	var result := PlanetMove.step(planet, objects, decor, direction, heading, length)
@@ -511,12 +713,21 @@ func _physics_process(delta: float) -> void:
 		return
 	if not alive:
 		dead_time += delta
+		lie_down()
 		if dead_time >= RESPAWN_TIME:
 			respawn()
 		return
 	regenerate(delta)
+	update_press(delta)
+	roll_ready -= delta
+	combat.tick(delta)
+	if ride.update(delta):
+		return # ata biniyor, sürüyor ya da iniyor
+	if roll_time >= 0:
+		update_roll(delta)
+		return
 	if not attack.is_empty():
-		update_attack(delta)
+		combat.update(delta)
 		return # vururken yürümez
 	if not spear.is_empty():
 		update_spear(delta)
@@ -536,8 +747,8 @@ func _physics_process(delta: float) -> void:
 		holding = false
 		attack_target = null
 	elif is_target_valid():
-		if ground_distance(attack_target.global_position) <= ENGAGE_RANGE:
-			start_attack(attack_target.global_position) # yetişti: vur (bitince hâlâ yaşıyorsa yine buraya gelir)
+		if combat.in_range(attack_target):
+			start_attack(attack_target.global_position, attack_target) # yetişti: vur (bitince hâlâ yaşıyorsa yine buraya gelir)
 			return
 		chase_timer -= delta
 		if chase_timer <= 0:
@@ -546,24 +757,11 @@ func _physics_process(delta: float) -> void:
 	elif attack_target != null:
 		attack_target = null # öldü: kovalamayı bırak
 	elif holding:
-		hold_timer -= delta
-		if hold_timer <= 0:
-			hold_timer = HOLD_REPATH
-			aim_at_mouse(get_viewport().get_mouse_position(), false)
-	var heading := keys
-	if heading == Vector3.ZERO and target != Vector3.ZERO:
-		if path.is_empty():
-			path = PackedVector3Array([target])
-		# Kiriş (düz fark) ile: Vector3 tek duyarlıklı, acos(dot) bu yarıçapta 0.4 m'den kısa mesafeyi ölçemez
-		while not path.is_empty() and direction.distance_to(path[0]) * planet.radius < (ARRIVE if path.size() == 1 else CORNER):
-			path.remove_at(0)
-		if path.is_empty():
-			target = Vector3.ZERO
-		else:
-			heading = tangent(path[0])
+		follow_mouse(delta)
+	var heading := keys if keys != Vector3.ZERO else along_path(CORNER, ARRIVE)
 	var moved := Vector3.ZERO
 	if heading != Vector3.ZERO:
-		moved = step(heading, MOVE_SPEED * delta)
+		moved = step(heading, move_speed * delta)
 		if moved == Vector3.ZERO and keys == Vector3.ZERO and not is_target_valid():
 			target = Vector3.ZERO # önü tamamen kapalı: dur
 			path.clear()
@@ -582,8 +780,9 @@ func set_walking(on: bool) -> void:
 		return
 	walking = on
 	if on:
-		animation_player.play("hareket/walk", ANIMATION_BLEND)
-		animation_player.speed_scale = MOVE_SPEED / walk_clip_speed if walk_clip_speed > 0 else 1.0
+		var clip_speed := bowed_clip_speed if bowed else walk_clip_speed
+		animation_player.play("hareket/egik" if bowed else "hareket/walk", ANIMATION_BLEND)
+		animation_player.speed_scale = move_speed / clip_speed if clip_speed > 0 else 1.0
 	else:
 		animation_player.play("hareket/idle", ANIMATION_BLEND)
 		animation_player.speed_scale = 1.0

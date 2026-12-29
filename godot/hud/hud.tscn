@@ -8,7 +8,7 @@
 [ext_resource type="Shader" path="res://hud/globe_fill.gdshader" id="6_fill"]
 [ext_resource type="Texture2D" path="res://assets/hud/mana-liquid.png" id="7_mana_liquid"]
 [ext_resource type="Texture2D" path="res://assets/hud/mana-frame.png" id="8_mana_frame"]
-[ext_resource type="FontFile" path="res://fonts/AguafinaScript-Regular.ttf" id="9_rozet_font"]
+[ext_resource type="FontVariation" path="res://fonts/baslik.tres" id="9_rozet_font"]
 [ext_resource type="Script" path="res://hud/enemy_bar.gd" id="10_enemy_bar"]
 [ext_resource type="Script" path="res://hud/minimap.gd" id="11_minimap"]
 [ext_resource type="Script" path="res://hud/skill_bar.gd" id="12_skill_bar"]
@@ -80,7 +80,7 @@ outline_color = Color(0, 0, 0, 0.85)
 
 [sub_resource type="LabelSettings" id="DusmanAdiAyari"]
 font = ExtResource("9_rozet_font")
-font_size = 32
+font_size = 28
 font_color = Color(1, 0.86, 0.55, 1)
 outline_size = 6
 outline_color = Color(0, 0, 0, 0.85)
@@ -296,8 +296,8 @@ anchor_left = 0.789
 anchor_top = 0.523
 anchor_right = 0.933
 anchor_bottom = 0.667
-offset_top = 3.5
-offset_bottom = 3.5
+offset_top = 2.0
+offset_bottom = 2.0
 mouse_filter = 2
 text = "0"
 label_settings = SubResource("RozetAyari")
@@ -370,12 +370,16 @@ anchors_preset = 12
 anchor_top = 0.71
 anchor_right = 1.0
 anchor_bottom = 0.71
+offset_left = 262.0
+offset_right = -262.0
 offset_bottom = 36.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 label_settings = SubResource("KonusmaAyari")
 horizontal_alignment = 1
-vertical_alignment = 1
+vertical_alignment = 2
+autowrap_mode = 2
 
 [node name="DusmanCani" type="Control" parent="."]
 anchors_preset = 5
@@ -391,8 +395,9 @@ script = ExtResource("10_enemy_bar")
 
 [node name="Ad" type="Label" parent="DusmanCani"]
 layout_mode = 0
+offset_top = -2.0
 offset_right = 340.0
-offset_bottom = 38.0
+offset_bottom = 36.0
 mouse_filter = 2
 text = "Vahşi"
 label_settings = SubResource("DusmanAdiAyari")

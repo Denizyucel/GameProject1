@@ -18,6 +18,7 @@ func _initialize() -> void:
 	out_dir = OS.get_cmdline_user_args()[0]
 	var t0 := Time.get_ticks_msec()
 	scene = (load("res://planet/planet_walk.tscn") as PackedScene).instantiate()
+	scene.arena = true
 	root.add_child(scene)
 	await process_frame
 	print("Açılış: %d ms" % (Time.get_ticks_msec() - t0))
@@ -53,7 +54,7 @@ func visit(region: Dictionary) -> void:
 	var count := 0
 	for holder in objects.built.values():
 		for child in (holder as Node).get_children():
-			count += (child as MultiMeshInstance3D).multimesh.instance_count
+			count += (child as MultiMeshInstance3D).multimesh.instance_count if child is MultiMeshInstance3D else 1
 	print("%s (%s): %d yapı parçası, %d nesne, yakın engel %d, ortalama kare %.1f ms" % [
 		region["n"], name, objects.built.size(), count, objects.nearby.size(), (Time.get_ticks_usec() - start) / 60000.0])
 

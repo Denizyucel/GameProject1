@@ -5,21 +5,36 @@ extends Node3D
 
 const FLESH_FILE := "res://assets/minion/flesh.glb"
 const SIZE := 1.1 # yerde kapladığı en uzun kenar (metre)
+const BRIGHTNESS := 2.8 # dokusu çok koyu ve tamamen metal: yakından kapkara bir leke gibi duruyordu
+const METALLIC := 0.25
 const GLOW := Color(0.49, 0.77, 1.0)
 const MAX_GLOW := 0.5
 const SINK_TIME := 1.2
 const SINK_DEPTH := 0.45
 const FADE_IN := 0.7 # düşmanın bedeni kaybolurken ceset bu sürede belirir
 
+static var kept: Array[Resource] = [] # model ve hafif hali: bellekte kalsın (yoksa her cesette diskten yeniden okunuyor, oyun 50 ms duruyordu)
+
 var glow_material := StandardMaterial3D.new()
 var sink_time := -1.0 # gömülmeye başladıysa kaç saniyedir; -1 ise yerinde duruyor
 var model: Node3D
 
 
+## Açılışta oku: ilk düşman yıkılırken takılmasın (planet/planet_world.gd)
+static func keep() -> void:
+	if kept.is_empty():
+		kept.append(load(FLESH_FILE))
+		if ResourceLoader.exists(LightMesh.DIR + "ceset.res"):
+			kept.append(load(LightMesh.DIR + "ceset.res"))
+
+
 func _ready() -> void:
+	keep()
 	add_to_group("ceset")
 	rotation.y = randf() * TAU
 	model = (load(FLESH_FILE) as PackedScene).instantiate()
+	LightMesh.swap(model, "ceset.res", false)
+	Weapon.brighten(model, BRIGHTNESS, METALLIC)
 	var box := Weapon.scene_aabb(model, Transform3D.IDENTITY)
 	var scale_factor := SIZE / maxf(box.size.x, box.size.z)
 	model.scale = Vector3.ONE * scale_factor
