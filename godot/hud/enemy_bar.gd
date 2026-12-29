@@ -10,6 +10,8 @@ const RECENT_HIT := 3.0 # vurulan düşman bu kadar saniye gösterilir
 const LOST_DELAY := 0.4 # kayıp kısmın açık renkte bekleme süresi
 const LOST_SPEED := 0.8 # kayıp kısmın inme hızı (bar / saniye)
 const FADE_SPEED := 4.0 # görünme / sönme hızı (saniyede)
+const THUMP := 0.045 # vurulunca bar bu kadar büyüyüp yerine oturur (oran)
+const THUMP_FADE := 11.0
 const DEAD_LINGER := 0.8 # ölen düşmanın boş barı bu kadar saniye kalır
 
 @onready var name_label: Label = $Ad
@@ -23,6 +25,7 @@ var lost := 1.0
 var lost_wait := 0.0
 var dead_left := 0.0
 var full_width := 0.0
+var thump := 0.0 # son darbenin vuruşu (0..1), gerçek saatle söner
 
 
 func _ready() -> void:
@@ -54,6 +57,7 @@ func _process(delta: float) -> void:
 		if now_fill < fill - 0.001:
 			lost = maxf(lost, fill)
 			lost_wait = LOST_DELAY
+			thump = 1.0
 		fill = now_fill
 		if not shown.alive:
 			dead_left -= delta
@@ -62,6 +66,9 @@ func _process(delta: float) -> void:
 	else:
 		lost = move_toward(lost, fill, LOST_SPEED * delta)
 	lost = maxf(lost, fill)
+	thump *= exp(-THUMP_FADE * minf(delta / maxf(Engine.time_scale, 0.01), 0.05))
+	pivot_offset = size / 2.0
+	scale = Vector2.ONE * (1.0 + THUMP * thump)
 	fill_rect.size.x = full_width * fill
 	lost_rect.size.x = full_width * lost
 	var visible_target := 1.0 if shown and (shown.alive or dead_left > 0) else 0.0

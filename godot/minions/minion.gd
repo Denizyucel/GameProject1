@@ -42,9 +42,12 @@ const SHIELD_TOWARD_ELBOW := 0.12
 const GEAR_BRIGHTNESS := 1.8
 const GEAR_METALLIC := 0.5
 
+const MOTIONS := "res://assets/animations/sword/kosu.scn"
 const ANIMATIONS := [
 	["idle", "res://assets/character/idle.fbx", "mixamo_com", true],
-	["run", "res://assets/character/necromancer-kadin.glb", "Running", true],
+	# Kılıç ve kalkanla koşu, yanında yavaş giderken yürüyüş (tools/strip_motion.gd ile: "sword and shield run.fbx" ve walk.fbx)
+	["run", MOTIONS, "sword and shield run", true],
+	["walk", MOTIONS, "walk", true],
 	["vurus1", "res://assets/animations/sword/attack.fbx", "mixamo_com", false],
 	["vurus2", "res://assets/animations/sword/attack2.fbx", "mixamo_com", false],
 	["vurus3", "res://assets/animations/sword/attack3.fbx", "mixamo_com", false],
@@ -52,12 +55,13 @@ const ANIMATIONS := [
 ]
 
 # Bir türün (iskelet, golem) hepsinin paylaştığı animasyonlar ve ölçümler; türün ilk örneği hazırlar.
-# tür → {"library": AnimationLibrary, "run_speed": koşu animasyonunun hızı, "moves": vuruşlar}
+# tür → {"library": AnimationLibrary, "run_speed" ve "walk_speed": koşu ve yürüyüş animasyonunun hızı (yoksa 0), "moves": vuruşlar}
 static var shared := {}
 
 # Türe göre değişen ayarlar: iskeletin değerleri yukarıdaki sabitler; golem.gd _init'te kendi değerlerini yazar
 var kind := "iskelet"
 var animations: Array = ANIMATIONS
+var fit_animations := false # kemikleri Mixamo'dan farklı duran model (golem): RigAnimations.take fit
 var move_speed := MOVE_SPEED
 var slot_distance := SLOT_DISTANCE
 var attack_range := ATTACK_RANGE
@@ -70,7 +74,10 @@ var rise_duration := RISE_TIME
 var rise_depth := RISE_DEPTH
 var body_radius := 0.35 # hareketli çarpışmadaki dairesi ve ağırlığı (characters/crowd.gd)
 var body_weight := 1.0
+var run_stride := 4.3 # koşunun adımı bu hıza göre kısaltılır (m/sn; RigAnimations.fit_stride). Büyürse adım uzar, seyrekleşir
+var run_lift := 0.9 # koşarken ayağın kalkışı (1 = hazır hareketteki kadar)
 var run_clip_speed := 0.0
+var walk_clip_speed := 0.0
 var attack_moves: Array[Dictionary] = []
 
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
@@ -104,6 +111,7 @@ func _ready() -> void:
 	var mine: Dictionary = shared[kind]
 	animation_player.add_animation_library("hareket", mine["library"])
 	run_clip_speed = mine["run_speed"]
+	walk_clip_speed = mine["walk_speed"]
 	attack_moves = mine["moves"]
 	play("hareket/idle")
 	attach_gear()
@@ -122,11 +130,12 @@ func prepare_shared_animations() -> void:
 	var library := AnimationLibrary.new()
 	for spec in animations:
 		if ResourceLoader.exists(spec[1]):
-			var animation := RigAnimations.take(spec[1], spec[2], animation_player, skeleton, spec[3])
+			var animation := RigAnimations.take(spec[1], spec[2], animation_player, skeleton, spec[3], fit_animations)
 			RigAnimations.remove_root_motion(animation)
 			library.add_animation(spec[0], animation)
 	animation_player.add_animation_library("hareket", library)
-	var run_speed := RigAnimations.stride_speed(animation_player, skeleton, "hareket/run")
+	var run_speed := RigAnimations.prepare_run(animation_player, skeleton, "hareket/run", run_stride, run_lift)
+	var walk_speed := RigAnimations.stride_speed(animation_player, skeleton, "hareket/walk") if library.has_animation("walk") else 0.0
 	var moves: Array[Dictionary] = []
 	for i in 4:
 		var animation_name := "hareket/vurus%d" % (i + 1)
@@ -134,7 +143,7 @@ func prepare_shared_animations() -> void:
 			var moment := RigAnimations.fastest_hand_moment(animation_player, skeleton, animation_name)
 			moves.append({"name": animation_name, "hit_moment": moment})
 	animation_player.remove_animation_library("hareket")
-	shared[kind] = {"library": library, "run_speed": run_speed, "moves": moves}
+	shared[kind] = {"library": library, "run_speed": run_speed, "walk_speed": walk_speed, "moves": moves}
 
 
 func attach_gear() -> void:
@@ -246,6 +255,8 @@ func find_target() -> Node3D:
 	var best: Node3D = null
 	var best_distance := SIGHT_RANGE
 	for enemy in get_tree().get_nodes_in_group("dusman"):
+		if enemy.get("bystander"): # dövüşmeyen (planet_gilt_horse.gd): ona yalnızca oyuncu vurur
+			continue
 		if ground_distance(leader.global_position, enemy.global_position) > LEASH_RANGE:
 			continue
 		var distance := ground_distance(global_position, enemy.global_position)

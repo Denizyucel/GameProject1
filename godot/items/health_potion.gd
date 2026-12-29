@@ -1,6 +1,7 @@
 # Can iksiri: ölen düşmandan ara sıra düşer (main.gd, POTION_CHANCE). Düştüğü yerden küçük bir yayla
 # yanına sıçrar, yerde yavaşça dönüp süzülür. Oyuncu yanına gelince (PICKUP_RADIUS) kendiliğinden alınır
 # ve HEAL kadar can verir; oyuncunun canı tamsa alınmaz, yerde bekler.
+# Yukarısı kendi +Y'si (global_basis.y): gezegende yere göre döndürülür, düz haritada dünyanın yukarısı.
 
 extends Node3D
 
@@ -15,6 +16,7 @@ const TAKE_TIME := 0.25 # alınınca küçülüp kaybolma süresi
 
 @onready var body: Node3D = $Govde
 
+var up := Vector3.UP # drop'ta alınır
 var pop_from := Vector3.ZERO
 var pop_to := Vector3.ZERO
 var pop_time := -1.0 # sıçrıyorsa kaç saniyedir; -1 ise yerde
@@ -24,6 +26,7 @@ var taken := false
 
 ## Düşmanın öldüğü yerden (from) yanındaki bir noktaya (to) sıçrayarak düş
 func drop(from: Vector3, to: Vector3) -> void:
+	up = global_basis.y.normalized()
 	pop_from = from
 	pop_to = to
 	pop_time = 0.0
@@ -36,7 +39,7 @@ func _process(delta: float) -> void:
 	if pop_time >= 0:
 		pop_time += delta
 		var t := minf(pop_time / POP_TIME, 1.0)
-		global_position = pop_from.lerp(pop_to, t) + Vector3.UP * (4.0 * t * (1.0 - t) * POP_HEIGHT) # yay
+		global_position = pop_from.lerp(pop_to, t) + up * (4.0 * t * (1.0 - t) * POP_HEIGHT) # yay
 		if t >= 1.0:
 			pop_time = -1.0
 		return
@@ -47,11 +50,11 @@ func _process(delta: float) -> void:
 	if player == null or not player.alive or player.health >= player.max_health:
 		return
 	var to_player := player.global_position - global_position
-	if Vector2(to_player.x, to_player.z).length() <= PICKUP_RADIUS: # yatay uzaklık (iksir zeminin yüksekliğinde durur)
+	if (to_player - up * to_player.dot(up)).length() <= PICKUP_RADIUS: # yatay uzaklık (iksir zeminin yüksekliğinde durur)
 		taken = true
 		player.heal(HEAL)
 		# Alındı: oyuncuya doğru yükselip küçülerek kaybol
 		var tween := create_tween().set_parallel()
 		tween.tween_property(self, "scale", Vector3.ONE * 0.01, TAKE_TIME).set_ease(Tween.EASE_IN)
-		tween.tween_property(self, "global_position", Terrain.on_ground(player.global_position) + Vector3.UP * 1.2, TAKE_TIME)
+		tween.tween_property(self, "global_position", player.model.global_position + up * 1.2, TAKE_TIME)
 		tween.chain().tween_callback(queue_free)

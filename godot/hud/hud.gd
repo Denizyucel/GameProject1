@@ -4,6 +4,7 @@
 
 extends CanvasLayer
 
+const DONE_SHOWN := 2 # görev listesinde görünen biten görev sayısı
 const WHISPER_TIME := 3.0 # fısıltının ekranda kalma süresi (saniye)
 const WHISPER_RISE := 18.0 # kaybolurken ne kadar yukarı süzüldüğü (piksel)
 const SAY_TIME := 3.5 # Ruh Kıran'ın sözünün ekranda kalma süresi (saniye)
@@ -11,6 +12,7 @@ const NO_MANA_LINE := "Manam yetmiyor."
 const NO_MANA_GAP := 2.0 # bu sözü en sık bu kadar saniyede bir söyler (tık tık denerken tekrarlamasın)
 const TALK_SPEED := 55.0 # konuşma kutusunda sözün yazılma hızı (harf / saniye)
 const HERO_NAME := "Ruh Kıran"
+const HERO_CONTEXT := "kahraman" # oyunun adı da "Ruh Kıran": çeviri tablosunda ikisi bununla ayrılır (?context sütunu)
 const HERO_COLOR := Color(1.0, 0.52, 0.36) # Ruh Kıran'ın adı köz kırmızısı
 const OTHER_COLOR := Color(0.78, 0.88, 1.0) # karşısındakinin adı soluk mavi (dönüştürülmemiş, özgür)
 
@@ -56,6 +58,12 @@ func _ready() -> void:
 	player.respawned.connect(func(): death_label.visible = false)
 
 
+## Oyun sürerken dil değişti: görev listesi parçalardan kurulduğu için yeniden yazılır (öteki yazıları Godot kendisi çevirir)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and QuestLog.active:
+		show_quests(QuestLog.active.lines())
+
+
 ## Ekranın üst ortasında kısa süre belirip yukarı süzülerek kaybolan yazı (kurtarılan ruhun sesi).
 ## time: ekranda kalma süresi (uzun sözlerde okunabilsin diye artırılır)
 func whisper(text: String, time := WHISPER_TIME) -> void:
@@ -98,9 +106,14 @@ func on_not_enough_mana() -> void:
 
 ## Görev listesi (sağ üst): açık görevler başlık ve sayacıyla; biten görev üstü çizili gibi soluk görünür
 func show_quests(lines: Array) -> void:
+	# Bitenlerden yalnızca son DONE_SHOWN tanesi: liste uzayıp ekranı kaplıyordu
+	var done := lines.filter(func(line: Array) -> bool: return line[1])
+	var hidden := done.slice(0, maxi(done.size() - DONE_SHOWN, 0))
 	var text := ""
 	for line in lines:
-		text += ("✓ " if line[1] else "• ") + line[0] + "\n"
+		if line in hidden:
+			continue
+		text += ("✓ " if line[1] else "• ") + Language.quest(line[0]) + "\n"
 	quest_label.text = text.strip_edges()
 	$Gorevler.visible = not lines.is_empty()
 
@@ -145,6 +158,7 @@ func talk(lines: Array) -> Signal:
 
 func show_talk_line() -> void:
 	var line: Array = talk_lines[talk_index]
+	talk_name.translation_context = HERO_CONTEXT if line[0] == HERO_NAME else ""
 	talk_name.text = line[0]
 	talk_name.label_settings.font_color = HERO_COLOR if line[0] == HERO_NAME else OTHER_COLOR
 	talk_text.text = line[1]
@@ -152,7 +166,7 @@ func show_talk_line() -> void:
 	if talk_tween:
 		talk_tween.kill()
 	talk_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	talk_tween.tween_property(talk_text, "visible_ratio", 1.0, String(line[1]).length() / TALK_SPEED)
+	talk_tween.tween_property(talk_text, "visible_ratio", 1.0, tr(line[1]).length() / TALK_SPEED)
 
 
 ## Konuşmada ilerle: söz yazılıyorsa tamamla, tamamsa sıradaki söz; sonuncudan sonra (ya da skip ile) kutu kapanır

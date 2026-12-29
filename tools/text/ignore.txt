@@ -1,0 +1,219 @@
+#7cc4ff
+#bdb2a0
+#bfb099
+#c2ae8c
+#cbbd9f
+#cdb58c
+#cfccc2
+#dccfb8
+#ffc95a
+#ffffff
+*.fbx
+*.glb
+//MODE
+24 Aralık 21.40  ·  12 dk oynandı
+Act I
+Act I · 
+Act I · Coldharbour
+Act II
+Act II · 
+Act II · Ravensgate
+Act III
+Act IV
+AnimationPlayer
+Arazi
+Arm
+Arnavut kaldırımı
+Asa
+Ashford
+Ayaklar
+AÇIK
+AÇIK (eksik: %s)
+BLEND
+Bataklık
+Beceriler
+Beth,
+Beth…
+CARVED
+CanKuresi
+Coldharbour
+Dekor
+DusmanCani
+Esc
+Foot
+ForeArm
+Funda bozkırı
+GPUParticles3D
+GRAIN
+GeometryInstance3D
+Gorevler
+HOLY
+Hand
+HandIndex1
+HandMiddle1
+HandPinky1
+Harita
+Head
+KAPALI (dokular yok: godot/textures)
+KAPALI (kapatıldı)
+KameraSecimi
+Kara orman
+Kaya
+Kum ve kıyı
+LIT
+LIT HOLY
+Left
+LeftArm
+LeftForeArm
+LeftHand
+LeftLeg
+LeftShoulder
+LeftUpLeg
+Leg
+Lorelai
+ManaKuresi
+MeshInstance3D
+Michael
+NGD1
+NGO1
+NGP1
+Neck
+Nettlecombe
+Otlar
+PLAIN
+ROCK
+ROWS
+Ravensgate
+Right
+RightArm
+RightForeArm
+RightHand
+RightShoulder
+Running
+Sarsilma
+Sayfalar
+Sis Kulübesi
+Sisli Koy Feneri
+Skeleton3D
+Sonbahar ormanı
+Sonbahar çimeni
+Spine
+Spine1
+Spine2
+St. Aldric Manastırı
+Tarla
+Taş döşeme
+Toe
+ToeBase
+Toprak yol
+Toz
+UpLeg
+Walking
+Yapilar
+Yaprak örtüsü
+_TR
+beechCore
+brickD
+brickY
+bushCore
+cesmeAkar
+cesmeSu
+cevizK
+dlBare
+dlBeech
+dlBirch
+dlBush
+dlFern
+dlMaple
+dlOak
+dlOak2
+dlYew
+doorG
+doorW
+fenerDuvar
+glassDark
+glassLit
+graveS
+husKabuk.png
+kuleAltin
+kuleIsik
+kuleTas
+lfBeech
+lfBirch
+lfBush
+lfDead
+lfMaple
+lfOak
+lfOak2
+lfYew
+lhRed
+lvYew2
+render_mode cull_back;
+render_mode cull_disabled;
+rockS
+slateD
+stainDark
+stoneD
+tasCesme
+tasMelek
+tasOluk
+tirBasamak
+tirTas
+trimD
+trimG
+vAs0
+vAs1
+vAs2
+vAs3
+vAs4
+vAs5
+vAs6
+vPl0
+vPl1
+vPl2
+vPl3
+vPl4
+vPl5
+vPl6
+vRf0
+vRf1
+vRf2
+vSt0
+vSt1
+vSt2
+vSt3
+vSt4
+vSt5
+vSt6
+vTr0
+vTr1
+vTr2
+vTr3
+vTr4
+vTr5
+vTr6
+yewCore
+Çıkarsan tam buradan sürer (Act I · Coldharbour).
+Binis
+Binici
+Hips
+Darbeler
+frontToe.L
+frontToe.R
+rearToe.L
+rearToe.R
+Kivilcimlar
+KilicIzi
+*Leg
+*Foot
+LeftToeBase
+RightToeBase
+sword and shield run
+RightUpLeg
+RightLeg
+LeftFoot
+RightFoot
+*UpLeg
+Light3D
+macOS
+sleep 3; kill -9 %d 2>/dev/null

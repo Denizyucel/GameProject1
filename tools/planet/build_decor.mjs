@@ -13,12 +13,25 @@ import {writeFileSync, mkdirSync} from 'node:fs';
 import {R, G, GV, GI, DIR, Ty, genTerrain, genSettlements, sampleH, sampleT, PAVED, frameEZ, vnorm, vadd, vsc, blockedNear} from './planet_core.mjs';
 import {THREE, MATS, ASSETS, tpl, mulberry32, hash2} from './planet_assets.mjs';
 import {toGLB} from './glb_writer.mjs';
+import {placeLibrary} from './library.mjs';
+import {placeVault} from './vault.mjs';
+import {placeCitadel} from './citadel.mjs';
+import {tree, FOREST_KINDS} from './trees.mjs';
+import {rock} from './rocks.mjs';
+import {bush} from './bushes.mjs';
+import {placeForest, keepOpen, forestFloor} from './forest.mjs';
+import {placeRoads, onRoad} from './roads.mjs';
 
 const seed = Number(process.argv[2] ?? 1837);
 const PL = {seed};
 const t0 = Date.now();
 genTerrain(seed);
 genSettlements(seed); // editördeki gibi: yerleşimler araziyi değiştirir, yapıların dibine dekor konmaz
+placeLibrary();
+placeVault();
+placeCitadel();
+placeForest(); // Sisli Orman'ın zemini ve patikası
+placeRoads();
 
 // --- editörden (DECOR, decorMatrix, buildDecor) kelimesi kelimesine; sahneye koymak yerine listeye yazar, karo boyu (TC) parametre
 const DECOR=[];
@@ -40,16 +53,18 @@ function tileDecor(f,ti,tj,TC){const D=DIR[f],Tf=Ty[f],out=[];
   return out}
 
 // --- yerleşim
-const KINDS = ['oak', 'maple', 'birch', 'bare', 'yew', 'bush', 'rock', 'leaves', 'pumpkin'];
+const OWN_TREES = ['oak', 'maple', 'birch', 'bare', 'yew']; // modelleri trees.mjs'den
+const MODELS = {rock, bush, ...Object.fromEntries(OWN_TREES.map(k => [k, (v, far) => tree(k, v, far)]))}; // tür → (çeşit, uzaklık): yakın, uzak ("_lo"), ufuk ("_uz") halleri
+const KINDS = ['oak', 'maple', 'birch', 'bare', 'yew', 'bush', 'rock', 'leaves', 'pumpkin', ...Object.keys(FOREST_KINDS)];
 const head = [Buffer.from('NGD1', 'ascii'), int32(KINDS.length)];
-for (const k of KINDS) head.push(Buffer.from([Buffer.byteLength(k)]), Buffer.from(k), Buffer.from([ASSETS[k].v]));
+for (const k of KINDS) head.push(Buffer.from([Buffer.byteLength(k)]), Buffer.from(k), Buffer.from([ASSETS[k]?.v ?? FOREST_KINDS[k]]));
 const CH = 16, CN = G / CH;
 head.push(int32(CH));
 const body = [];
 const count = Object.fromEntries(KINDS.map(k => [k, 0]));
 let total = 0;
 for (let f = 0; f < 6; f++) for (let cj = 0; cj < CN; cj++) for (let ci = 0; ci < CN; ci++) {
-	const list = tileDecor(f, ci, cj, CH);
+	const list = tileDecor(f, ci, cj, CH).filter(e => !(OWN_TREES.includes(e.t) && keepOpen(vnorm(e.m.slice(9)))) && !(e.t !== 'leaves' && onRoad(vnorm(e.m.slice(9))))).concat(forestFloor(f, ci, cj, CH, seed));
 	body.push(int32(list.length));
 	const buf = Buffer.alloc(list.length * 50);
 	list.forEach((e, n) => {
@@ -65,14 +80,20 @@ mkdirSync('godot/planet/decor', {recursive: true});
 writeFileSync('godot/planet/planet_decor.bin', Buffer.concat([...head, ...body]));
 console.log(`tohum ${seed}: ${total} nesne (${KINDS.map(k => `${k} ${count[k]}`).join(', ')}), ${Date.now() - t0} ms`);
 
-// --- modeller
-let files = 0, tris = 0;
-for (const k of KINDS) for (let v = 0; v < ASSETS[k].v; v++) {
-	const grp = tpl(k, v, true).grp;
-	writeFileSync(`godot/planet/decor/${k}_${v}.glb`, toGLB(grp, `${k}_${v}`));
+// --- modeller: ağaçlar trees.mjs'den, kayalar rocks.mjs'den, çalılar bushes.mjs'den (yakın, uzak "_lo" ve ufuk "_uz" halleri); yaprak yığını ve balkabağı editörün üreticisinden
+let files = 0;
+const tris = {};
+const write = (name, grp) => {
+	writeFileSync(`godot/planet/decor/${name}.glb`, toGLB(grp, name));
 	files++;
-	grp.children.forEach(c => tris += c.geometry.attributes.position.count / 3);
+	const n = grp.children.reduce((sum, c) => sum + c.geometry.attributes.position.count / 3, 0), key = name.replace(/_\d+/, '');
+	(tris[key] ??= []).push(n);
+};
+for (const k of KINDS) for (let v = 0; v < (ASSETS[k]?.v ?? FOREST_KINDS[k]); v++) {
+	write(`${k}_${v}`, MODELS[k] ? MODELS[k](v, 0) : k in FOREST_KINDS ? tree(k, v) : tpl(k, v, true).grp);
+	if (MODELS[k]) { write(`${k}_${v}_lo`, MODELS[k](v, 1)); write(`${k}_${v}_uz`, MODELS[k](v, 2)); }
 }
-console.log(`${files} model yazıldı (ortalama ${Math.round(tris / files)} üçgen), toplam ${Date.now() - t0} ms`);
+console.log(Object.entries(tris).map(([k, list]) => `${k} ${Math.round(list.reduce((a, b) => a + b) / list.length)}`).join(', ') + ' üçgen (ortalama)');
+console.log(`${files} model yazıldı, toplam ${Date.now() - t0} ms`);
 
 function int32(n) { const b = Buffer.alloc(4); b.writeInt32LE(n); return b; }

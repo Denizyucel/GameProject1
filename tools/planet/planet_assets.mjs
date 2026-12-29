@@ -3,10 +3,12 @@
 // 0, 2, 3, 4, 4b ve 4c bölümleri; 4c: Viktorya yapı üreticisi VIC, konak / sıra ev / kır evi / kilise / şapel). Değiştirme: Godot'daki nesneler editördekilerle aynı çıksın.
 // Node'da çalışsın diye yalnızca başa eklenenler var: THREE ve mergeGeometries içe aktarımı, <canvas> yerine
 // mini_canvas.mjs (document.createElement taklidi). Tarayıcıya özgü $ / toast satırları alınmadı.
+// Bir de kancalar (HOOKS): boşken hiçbir şeyi değiştirmez; facades.mjs doldurunca pencere, kapı, köşe taşı gibi ayrıntılar oradan çizilir.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {MiniCanvas} from './mini_canvas.mjs';
 const document = {createElement: () => new MiniCanvas()};
+const HOOKS = {};
 
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash2(i,j,k=0){let h=(Math.imul(i|0,374761393)+Math.imul(j|0,668265263)+Math.imul(k|0,2246822519))|0;h=Math.imul(h^(h>>>13),1274126177);return (h^(h>>>16))>>>0}
@@ -87,7 +89,7 @@ function blob(k,m,x,y,z,r,sy=1,det=1,seed=0){const g=new THREE.IcosahedronGeomet
   g.computeVertexNormals();k.add(g,m,M(x,y,z))}
 // sivri (lanset) kemer çizimi
 function arch(p,w,h,yo=0,xo=0){const sh=Math.max(0,h-.866*w);p.moveTo(xo-w/2,yo);p.lineTo(xo+w/2,yo);p.lineTo(xo+w/2,yo+sh);p.absarc(xo-w/2,yo+sh,w,0,Math.PI/3,false);p.absarc(xo+w/2,yo+sh,w,2*Math.PI/3,Math.PI,false);p.lineTo(xo-w/2,yo);return p}
-function win(k,x,y,z,ry,w,h,o={}){const f=o.f??.09,fr=o.frame||'stone';
+function win(k,x,y,z,ry,w,h,o={}){if(HOOKS.win)return HOOKS.win(k,x,y,z,ry,w,h,o);const f=o.f??.09,fr=o.frame||'stone';
   k.with(M(x,y,z,ry),()=>{const outer=arch(new THREE.Shape(),w+2*f,h+1.6*f,-f);outer.holes.push(arch(new THREE.Path(),w,h,0));
     k.add(new THREE.ExtrudeGeometry(outer,{depth:.12,bevelEnabled:false,curveSegments:5}),fr);
     if(!o.open)k.add(new THREE.ShapeGeometry(arch(new THREE.Shape(),w,h,0),5),o.glass||'glassDark',M(0,0,.03));
@@ -96,7 +98,7 @@ function win(k,x,y,z,ry,w,h,o={}){const f=o.f??.09,fr=o.frame||'stone';
       if(h>1.3)k.add(BX(w,.05,.05),fr,M(0,sh*.55,.05));k.add(BX(w+.32,.08,.22),fr,M(0,-f-.04,.09))}
     else{k.add(BX(w*.75,.05,.03),'iron',M(0,h*.25,.05));k.add(BX(w*.75,.05,.03),'iron',M(0,h*.62,.05))}})}
 function door(k,x,y,z,ry,w,h,m='door'){win(k,x,y,z,ry,w,h,{glass:m,door:true,f:.15})}
-function rose(k,x,y,z,ry,R){k.with(M(x,y,z,ry),()=>{const s=new THREE.Shape();s.absarc(0,0,R+.16,0,Math.PI*2,false);const hp=new THREE.Path();hp.absarc(0,0,R,0,Math.PI*2,true);s.holes.push(hp);
+function rose(k,x,y,z,ry,R){if(HOOKS.rose)return HOOKS.rose(k,x,y,z,ry,R);k.with(M(x,y,z,ry),()=>{const s=new THREE.Shape();s.absarc(0,0,R+.16,0,Math.PI*2,false);const hp=new THREE.Path();hp.absarc(0,0,R,0,Math.PI*2,true);s.holes.push(hp);
   k.add(new THREE.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false,curveSegments:24}),'stone');k.add(new THREE.CircleGeometry(R,24),'stain',M(0,0,.03));
   for(let a=0;a<8;a++)k.add(BX(.06,R*2,.05),'stone',M(0,0,.07,0,0,a*Math.PI/8));k.add(new THREE.CylinderGeometry(R*.22,R*.22,.1,12),'stone',M(0,0,.08,0,Math.PI/2))})}
 function roofGeo(w,d,rise,ov){const hw=w/2+ov,dr=ov*rise/(w/2),hd=d/2,P=[];const q=(a,b,c,e)=>P.push(...a,...b,...c,...a,...c,...e);
@@ -550,6 +552,7 @@ function archShape(w,h,k,yOff=0,n=6){const a=w/2,r=Math.max(a*k,a+1e-3),rise=Mat
 function win(F,w,h,o={}){
  const k=o.k??P.arch,b=.15,g=archShape(w,h,k),lit=o.lit??chance(P.lit);
  WINS.push({F:F.clone(),w,h:g.s+g.rise*.6,lit:!o.louver&&lit});
+ if(HOOKS.vwin)return HOOKS.vwin({add,F,w,h,k,g,lit,o,P});
  add(o.louver?'glassDark':lit?'glassLit':'glassDark',new THREE.ShapeGeometry(g.shape),F,T(0,0,.04));
  const fr=archShape(w+2*b,h+2*b,k,-b);fr.shape.holes.push(new THREE.Path(g.pts));
  add('trim',new THREE.ExtrudeGeometry(fr.shape,{depth:o.depth??.24,bevelEnabled:false}),F);
@@ -561,6 +564,7 @@ function win(F,w,h,o={}){
 }
 function rose(F,R,lit){
  const L=lit??chance(Math.min(1,P.lit+.2));WINS.push({F:F.clone(),w:R*1.6,h:R*1.6,lit:L,c:true});
+ if(HOOKS.vrose)return HOOKS.vrose({add,F,R,lit:L,P});
  add(L?'glassLit':'glassDark',new THREE.CircleGeometry(R,24),F,T(0,0,.05));
  const sh=new THREE.Shape();sh.absarc(0,0,R+.24,0,2*PI);const ho=new THREE.Path();ho.absarc(0,0,R,0,2*PI,true);sh.holes.push(ho);
  add('trim',new THREE.ExtrudeGeometry(sh,{depth:.26,bevelEnabled:false,curveSegments:20}),F);
@@ -575,6 +579,7 @@ function finial(F,s=1,cross=false){
  else add('iron',new THREE.ConeGeometry(.06*s,.32*s,6),F,T(0,1.05*s,0));
 }
 function pinnacle(F,s=1){
+ if(HOOKS.pinnacle)return HOOKS.pinnacle({add,F,s});
  add('trim',box(.32*s,.7*s,.32*s),F,T(0,.35*s,0));
  add('trim',new THREE.ConeGeometry(.27*s,1.15*s,4),F,T(0,.7*s+.575*s,0,PI/4));
  add('iron',new THREE.ConeGeometry(.035*s,.3*s,5),F,T(0,1.95*s,0));
@@ -712,6 +717,7 @@ const GEN={konak:genKonak,kilise:genKilise,sapel:genSapel,siraev:genSiraev,kirev
 
 // ---- inşa ----
 function buildBlock(b){
+ if(HOOKS.part)HOOKS.part(b);
  add('trim',box(b.w+.3,.6,b.d+.3),null,T(b.x,.3,b.z));
  add('stone',box(b.w,b.h,b.d),null,T(b.x,b.h/2,b.z));
  if(b.winMode!=='tall')for(let i=1;i<b.floors;i++)add('trim',box(b.w+.14,.16,b.d+.14),null,T(b.x,.6+i*b.fh,b.z));
@@ -728,6 +734,7 @@ function buildBlock(b){
    if((b.pinnacles||holy)&&P.ornament>.4)pinnacle(T(p.x,p.y,p.z),.9);
    else if(b.front&&P.gargoyles&&yawE===0)gargoyle(T(p.x,p.y,p.z,sd*.45))}}
  for(const f of faces(b)){faceWindows(b,f);if(P.ivy>0)ivyFace(b,f)}
+ if(HOOKS.block)HOOKS.block({add,b,P,S,R,T,FM,occluded,faces,exposed});
 }
 function faceWindows(b,f){
  const nx=Math.sin(f.yaw),nz=Math.cos(f.yaw),rx=Math.cos(f.yaw),rz=-Math.sin(f.yaw);
@@ -777,6 +784,7 @@ function ivyFace(b,f){
    y+=.16;u+=rr(-.15,.15);spread=Math.min(.95,spread+.016)}}
 }
 function buildTower(t){
+ if(HOOKS.part)HOOKS.part(null);
  const N=t.sides,H=t.bodyTop-t.y0,rot=t.rot;
  const cyl=(r1,r2,h,y)=>{const g=new THREE.CylinderGeometry(r1,r2,h,N);g.rotateY(rot);g.translate(t.x,y,t.z);return g};
  add('stone',cyl(t.r,t.r,H,t.y0+H/2));
@@ -826,11 +834,13 @@ function buildChimney(c){
 }
 function portal(d){
  const F=FM(d.x,.6,d.z,d.yaw),F0=FM(d.x,0,d.z,d.yaw),k=Math.min(P.arch,1.9),D=pdims(d),a=archShape(d.w,d.h,k);
+ if(HOOKS.part)HOOKS.part(null);
+ if(HOOKS.portal)HOOKS.portal({add,F,d,D,a,k,P});else{
  add('glassLit',new THREE.ShapeGeometry(a.shape),F,T(0,0,.03));
  add('wood',box(d.w,a.s,.1),F,T(0,a.s/2,.09));add('iron',box(.05,a.s,.13),F,T(0,a.s/2,.1));
  for(const s of [-1,1])add('iron',new THREE.TorusGeometry(.08,.016,4,10),F,T(s*.18,a.s*.5,.16));
  for(let i=0;i<D.ord;i++){const o=archShape(d.w+2*D.st*(i+1),d.h+.18*(i+1),k,-.03);o.shape.holes.push(new THREE.Path(archShape(d.w+2*D.st*i,d.h+.18*i,k).pts));
-  add('trim',new THREE.ExtrudeGeometry(o.shape,{depth:.18+.16*i,bevelEnabled:false}),F)}
+  add('trim',new THREE.ExtrudeGeometry(o.shape,{depth:.18+.16*i,bevelEnabled:false}),F)}}
  const by=Math.max(P.floorH-.05,D.oH+.12);
  if(d.style!=='simple')for(const s of [-1,1]){const x=s*(D.oW/2+.18),top=d.balcony?by-.2:D.oH-.1;
   add('trim',box(.36,top,D.dep+.1),F,T(x,top/2,(D.dep+.1)/2));if(!d.balcony&&P.ornament>.3)pinnacle(mul(F,T(x,top,(D.dep+.1)/2)),.8)}
@@ -868,6 +878,7 @@ function buildLo(){
   const sh=t.r*t.spire,k=new THREE.ConeGeometry(t.r*1.08,sh,N);k.rotateY(t.rot);add('roof',k,null,T(t.x,t.bodyTop+.32+sh/2,t.z))}
  for(const q of S.bays)add('stone',box(q.maxx-q.minx,q.H,q.maxz-q.minz),null,T((q.minx+q.maxx)/2,q.H/2,(q.minz+q.maxz)/2));
  for(const c of S.chimneys){const h=c.top-c.y0;add('stone',box(.95,h,.62),null,T(c.x,c.y0+h/2,c.z))}
+ if(HOOKS.lo)return HOOKS.lo({add,S,P,T,FM,occluded});
  for(const w of WINS){const g=new THREE.PlaneGeometry(w.w,w.h);add(w.lit?'glassLit':'glassDark',g,w.F,T(0,w.c?0:w.h/2,.08))}
 }
 
@@ -890,6 +901,7 @@ function fp(type,r,key){let f=FP.get(key);if(!f){const {bb}=plan(type,r);f=[(bb.
 function build(type,r){
  const {cx,cz}=plan(type,r);const pi=P.pal,pal=PAL[pi];
  MAP={stone:'vSt'+pi,trim:'vTr'+pi,roof:'vRf'+pal.rf,iron:'iron',wood:'wood',glassLit:'glassLit',glassDark:'glassDark',lamp:'lampGlow'};
+ if(HOOKS.map)HOOKS.map(MAP,type,pi,P,S);
  WINS=[];IVA=new Buf();IVG=new Buf();
  const off=M(-cx,0,-cz);
  kit=new Kit();kit.with(off,()=>{
@@ -908,4 +920,4 @@ function vicReseed(s){BSEED=s|0;for(const k of [...TPL.keys()])if(VIC_T.includes
 for(const [t,vt,v,n] of [['row','siraev',16,'Sıra ev (Viktorya)'],['lodge','kirevi',12,'Kır evi (Viktorya)'],['manor','konak',6,'Konak (Viktorya)'],['church','kilise',3,'Kilise (Viktorya)'],['chapel','sapel',4,'Mezarlık şapeli (Viktorya)']])
   Object.assign(ASSETS[t],{n,v,b:(r,i)=>VIC.build(vt,vrng(t,i)),fpv:i=>VIC.fp(vt,vrng(t,i),t+':'+i+':'+BSEED),vic:vt});
 
-export {THREE, MATS, ASSETS, TEX, tpl, tplRng, mulberry32, hash2, vnoise, pick};
+export {THREE, MATS, ASSETS, TEX, tpl, tplRng, mulberry32, hash2, vnoise, pick, Kit, B, CY, M, arch, win, blob, limb, branch, HOOKS};

@@ -1,0 +1,445 @@
+keys,?context,en,_nerede
+Ruh Kıran,,Ruh Kıran,Oyunun adı (menü ve pencere başlığı)
+Ruh Kıran,kahraman,Soulbreaker,Konuşma kutusunda kahramanın adı
+Devam Et,,Continue,Menü
+Yeni Oyun,,New Game,Menü
+Kontroller,,Controls,Menü
+Geri,,Back,Menü
+Tam ekran: Açık,,Full screen: On,Menü
+Tam ekran: Kapalı,,Full screen: Off,Menü
+Dil / Language: Türkçe,,Language / Dil: English,Menü
+Çık,,Quit,Menü
+Yeni oyun,,New game,Menü
+Kayıtlı oyunun silinir ve hikâye en baştan başlar.,,Your saved game will be deleted and the story will start over.,Menü
+Vazgeç,,Cancel,Menü
+Sil ve baştan başla,,Delete and start over,Menü
+Yükleniyor…,,Loading…,Menü
+Dünya ilk kez hazırlanıyor. Sonraki açılışlar kısa sürer.,,Preparing the world for the first time. Later launches are quick.,Menü
+Duraklatıldı,,Paused,Duraklatma menüsü
+Oyuna Dön,,Resume,Duraklatma menüsü
+Kaydet ve Ana Menüye Dön,,Save and Return to Main Menu,Duraklatma menüsü
+Kaydet ve Çık,,Save and Quit,Duraklatma menüsü
+Çıkarsan tam buradan sürer (%s).,,"If you quit, you will continue right here (%s).",Duraklatma menüsü
+Çıkarsan son duraktan sürer: %s.,,"If you quit, you will continue from the last stop: %s.",Duraklatma menüsü
+Bu oyun kaydedilmiyor (ana menüden başlatılmadı).,,This game is not being saved (it was not started from the main menu).,Duraklatma menüsü
+Kaydedildi,,Saved,"Menü, kayıtlı oyunun satırı"
+%d dk,,%d min,"Menü, kayıtlı oyunun satırı"
+%d sa %d dk,,%d h %d min,"Menü, kayıtlı oyunun satırı"
+%d %s %02d.%02d  ·  %s oynandı,,"%d %s, %02d:%02d  ·  %s played","Menü, kayıtlı oyunun satırı"
+Ocak,,January,"Menü, kayıtlı oyunun satırı"
+Şubat,,February,"Menü, kayıtlı oyunun satırı"
+Mart,,March,"Menü, kayıtlı oyunun satırı"
+Nisan,,April,"Menü, kayıtlı oyunun satırı"
+Mayıs,,May,"Menü, kayıtlı oyunun satırı"
+Haziran,,June,"Menü, kayıtlı oyunun satırı"
+Temmuz,,July,"Menü, kayıtlı oyunun satırı"
+Ağustos,,August,"Menü, kayıtlı oyunun satırı"
+Eylül,,September,"Menü, kayıtlı oyunun satırı"
+Ekim,,October,"Menü, kayıtlı oyunun satırı"
+Kasım,,November,"Menü, kayıtlı oyunun satırı"
+Aralık,,December,"Menü, kayıtlı oyunun satırı"
+Yanık Kütüphane,,Burned Library,"Menü, kayıtlı oyunun satırı"
+Sessizlik Manastırı,,Abbey of Silence,"Menü, kayıtlı oyunun satırı"
+Son Işık Feneri,,Last Light Beacon,"Menü, kayıtlı oyunun satırı"
+Sisli Koy,,Misty Cove,"Menü, kayıtlı oyunun satırı"
+Act II · Ravensgate yolu,,Act II · Road to Ravensgate,"Menü, kayıtlı oyunun satırı"
+Act III · Sis Kulübesi yolu,,Act III · Road to Mist Cottage,"Menü, kayıtlı oyunun satırı"
+Act III · Hafıza Mahzeni,,Act III · Vault of Memory,"Menü, kayıtlı oyunun satırı"
+Act IV · Altın Kule yolu,,Act IV · Road to the Golden Tower,"Menü, kayıtlı oyunun satırı"
+Act IV · Kulenin kapısı,,Act IV · The Tower Door,"Menü, kayıtlı oyunun satırı"
+Act IV · Altın Kule,,Act IV · The Golden Tower,"Menü, kayıtlı oyunun satırı"
+Act IV · Zirve,,Act IV · The Summit,"Menü, kayıtlı oyunun satırı"
+Epilog · Yıldızlı Gece,,Epilogue · Starry Night,"Menü, kayıtlı oyunun satırı"
+Sol tık,,Left click,Kontroller
+Yürü · düşmana saldır,,Walk · attack an enemy,Kontroller
+Sol tık (basılı),,Left click (hold),Kontroller
+Farenin peşinden yürü,,Follow the mouse,Kontroller
+Yürü,,Walk,Kontroller
+Boşluk,,Space,Kontroller
+Art arda tık,,Keep clicking,Kontroller
+Vuruş zinciri: üçüncüsü yere serer,,Combo: the third blow knocks them down,Kontroller
+Darbeyi karşıla (pençe parlayınca),,Parry (when the claw flashes),Kontroller
+"Takla at, darbeden kaç · attan in",,Roll out of harm’s way · dismount,Kontroller
+Shift + sol tık,,Shift + left click,Kontroller
+Yerinde kılıç vuruşu,,Swing your sword on the spot,Kontroller
+Sağ tık,,Right click,Kontroller
+Kemik mızrağı,,Bone spear,Kontroller
+Yakındaki cesetten iskelet kaldır,,Raise a skeleton from a nearby corpse,Kontroller
+Kemik golemini çağır (kazanılınca),,Summon the bone golem (once earned),Kontroller
+Sol tuşla sürükle · Q E,,Left drag · Q E,Kontroller
+Kamerayı döndür,,Turn the camera,Kontroller
+Tekerlek,,Mouse wheel,Kontroller
+Yakınlaş · uzaklaş,,Zoom in · out,Kontroller
+Kamera: izometrik / omuz üstü,,Camera: isometric / over the shoulder,Kontroller
+Dünya haritası,,World map,Kontroller
+Bu menü · konuşmayı geç,,This menu · skip a conversation,Kontroller
+Öldün,,You Died,Oyun ekranı
+Görevler,,Quests,Oyun ekranı
+Kamera: İzometrik,,Camera: Isometric,Oyun ekranı
+Kamera: TPS,,Camera: TPS,Oyun ekranı
+Kamera görünümünü değiştir (V),,Change the camera view (V),Oyun ekranı
+Devam etmek için tıkla,,Click to continue,Oyun ekranı
+Tık / Boşluk: devam    Esc: geç,,Click / Space: continue    Esc: skip,Oyun ekranı
+Manam yetmiyor.,,Not enough mana.,Oyun ekranı
+Golem zaten ayakta.,,The golem already stands.,Oyun ekranı
+Kemikler henüz toplanmadı.,,The bones have not gathered yet.,Oyun ekranı
+Avcı,,Hunter,Düşman adı
+Vahşi,,Savage,Düşman adı
+Çevik,,Swift,Düşman adı
+Muhafız,,Guardian,Düşman adı
+Altın Şampiyon,,Golden Champion,Düşman adı
+Altın Kurt,,Golden Wolf,Düşman adı
+Kutsayan,,Blesser,Düşman adı
+Altın Engizisyoncu,,Golden Inquisitor,Düşman adı
+Uyanan Gölge,,Waking Shade,Düşman adı
+Ayna Tayfı,,Mirror Wraith,Düşman adı
+Yansıma,,Reflection,Düşman adı
+Mühür Bekçisi,,Seal Keeper,Düşman adı
+Işık Tiranı,,Tyrant of Light,Düşman adı
+Işık Kandili,,Lantern of Light,Düşman adı
+Kırılan Mühür,,The Broken Seal,Düşman adı
+Yüzbaşı,,The Captain,Konuşanın adı
+Kadın,,Woman,Konuşanın adı
+Engizisyoncu,,Inquisitor,Konuşanın adı
+Anne,,Mother,Konuşanın adı
+Çocuk X,,Young X,Konuşanın adı
+Çocuk Ruh Kıran,,Young Soulbreaker,Konuşanın adı
+"St. Aldric Manastırı
+Yangın gecesi",,"St. Aldric’s Abbey
+The night of the fire",Açılış sahnesi
+Geçmek için Esc,,Esc to skip,Açılış sahnesi
+X: «Artık kimse gitmek zorunda kalmayacak.»,,X: “No one will have to leave anymore.”,Açılış sahnesi
+"X: «Bir gün beni anlayacaksın, Beth.»",,"X: “One day you will understand me, Beth.”",Açılış sahnesi
+Onun son gecesinde,,On her last night,Açılış sahnesi
+ellerini tuttum. Sen,,I held her hands.,Açılış sahnesi
+"vakti geldi dedin,",,"You said it’s time,",Açılış sahnesi
+ben henüz erken…,,I said not yet…,Açılış sahnesi
+Kül Vadisi,,Vale of Ash,Açılış sahnesi
+Buraya ne oldu böyle?,,What happened here?,Act I
+Kül Yolu'ndan Coldharbour köyüne in,,Take the Ash Road down to Coldharbour,Act I
+Bu kapıları tanıyorum. Arkalarındakileri de.,,I know these doors. And the people behind them.,Act I
+Sisli Orman'daki Sessizlik Manastırı'nı bul,,Find the Abbey of Silence in the Mistwood,Act I
+Burada dua ederlerdi. Şimdi orman bile susuyor.,,They used to pray here. Now even the forest is silent.,Act I
+Son Işık Feneri'ndeki karakola ulaş,,Reach the outpost at Last Light Beacon,Act I
+Yüzbaşı… Sen de mi?,,Captain… You too?,Act I
+Yüzbaşı'nın mührünü kır,,Break the Captain’s seal,Act I
+Bu feneri birlikte yakardık. Hatırlıyor musun?,,We used to light this beacon together. Do you remember?,Act I
+Fener… Hayır. Işık hiç sönmüyor artık. Kimse kaybolmuyor. Kimse ölmüyor.,,The beacon… No. The light never goes out now. No one gets lost. No one dies.,Act I
+Yüzünün yarısı hâlâ sensin. Ağlayan yarısı.,,Half of your face is still you. The half that weeps.,Act I
+O… verdi bana bunu. Acı yok. Neden… neden canım yanıyor?,,He… gave me this. There is no pain. Then why… why does it hurt?,Act I
+"Çünkü hâlâ içeridesin. Dayan, dostum. Seni çıkaracağım.",,"Because you are still in there. Hold on, my friend. I’ll get you out.",Act I
+Düşman parlayınca F'ye bas: darbeyi karşıla,,Press F when the enemy flashes: parry the blow,Dövüş ipucu
+"Yere serildi: üstüne tıkla, mührünü kır",,"It is down: click it to break its seal",Dövüş ipucu
+Boşluk tuşu: takla atıp kaç,,Space: roll to dodge,Act I
+"Yüzbaşı: «Vur! Mühür çatlıyor… Muhafızlar, durdurun beni!»",,"The Captain: “Strike! The seal is cracking… Guards, stop me!”",Act I
+"Geleceğini biliyordum. Fener artık senin, dostum.",,"I knew you would come. The beacon is yours now, my friend.",Act I
+Rahat uyu. Bunu sana yapanı bulacağım. Kardeşimi.,,Rest well. I will find the one who did this to you. My brother.,Act I
+Yanık Kütüphane'de X'in izini ara,,Search the Burned Library for traces of X,"Act I, X'in mektubu"
+Yarım kalan bir mektup,,An Unfinished Letter,"Act I, X'in mektubu"
+"Beth,
+
+Onun son gecesinde ellerini tuttum. Sen «vakti geldi» dedin, ben «henüz değil». Acısını dindiremedim; sen ise onu uğurlamaya hazırdın.
+
+Mühürleri alıyorum. Onları ters çevireceğim. Artık kimse gitmek zorunda kalmayacak, kimse arkasında ağlayan birini bırakmayacak.
+
+Anlamayacağını biliyorum. Ama bir gün, sen de yorulduğunda, bana teşekkür edeceksin.
+
+— X",,"Beth,
+
+On her last night I held her hands. You said “it’s time”; I said “not yet”. I could not ease her pain, and you were ready to say goodbye.
+
+I am taking the seals. I will turn them inside out. No one will have to leave anymore; no one will leave anyone behind in tears.
+
+I know you won’t understand. But one day, when you too are tired, you will thank me.
+
+— X","Act I, X'in mektubu"
+Altında kırık bir gümüş mühür… işine yaramamış. Elimde hâlâ ılık.,,A broken silver seal lay beneath it… of no use to him. It is still warm in my hand.,"Act I, X'in mektubu"
+Gümüş mühür: en fazla mana +%d,,Silver seal: maximum mana +%d,"Act I, X'in mektubu"
+Unutulan İsimler,,Forgotten Names,"Act I, Unutulan İsimler"
+Taşçı Oruç,,Oruç the mason,"Act I, Unutulan İsimler"
+«Duvarımı bitiremedim.» Duvarı hâlâ yolun kenarında duruyor.,,“I never finished my wall.” It still stands by the road.,"Act I, Unutulan İsimler"
+Değirmenci Ferhan,,Ferhan the miller,"Act I, Unutulan İsimler"
+«Unutulmaktan korkuyorum.» Unutmadım.,,“I’m afraid of being forgotten.” I have not forgotten.,"Act I, Unutulan İsimler"
+"Mira, ebe",,Mira the midwife,"Act I, Unutulan İsimler"
+"«Kızımın doğumunu görmeden gitmem.» Gördü, sonra gitti.",,“I won’t go before I see my daughter give birth.” She saw it. Then she went.,"Act I, Unutulan İsimler"
+"Ela, yedi yaşında",,"Ela, seven years old","Act I, Unutulan İsimler"
+«Karanlıkta yanımda kalır mısın?» Kaldım.,,“Will you stay with me in the dark?” I stayed.,"Act I, Unutulan İsimler"
+Adı yanmış,,The name has burned away,"Act I, Unutulan İsimler"
+Tek satır kalmış: «Kardeşine iyi bak.»,,One line is left: “Look after your brother.”,"Act I, Unutulan İsimler"
+Beş isim daha. Derimde hâlâ yer var.,,Five more names. There is still room on my skin.,"Act I, Unutulan İsimler"
+Altın Şampiyon'un mührünü kır,,Break the Golden Champion’s seal,"Act I, Altın Şampiyon ve golem"
+Bu ötekilerden farklı. Altın onu daha sıkı sarmış.,,This one is different. The gold holds it tighter.,"Act I, Altın Şampiyon ve golem"
+Mührünün içinde bir şey vardı… bir anahtar.,,There was something inside the seal… a key.,"Act I, Altın Şampiyon ve golem"
+Altın anahtarı rün halkasına götür,,Take the golden key to the rune circle,"Act I, Altın Şampiyon ve golem"
+X'in altını. Sessizlik Manastırı'nda kilitlediği bir şey var.,,X’s gold. He locked something away at the Abbey of Silence.,"Act I, Altın Şampiyon ve golem"
+X bu halkayı altın bir mühürle kapatmış. Anahtarı ormandaki o iri olanda.,,X closed this circle with a golden seal. The big one in the forest has the key.,"Act I, Altın Şampiyon ve golem"
+Halkanın altında kemikler var… X onları buraya bağlamış. Çözeyim.,,There are bones beneath the circle… X bound them here. Let me free them.,"Act I, Altın Şampiyon ve golem"
+"Yüzlerce kemik, tek beden. Kimse onları zorlamadı; kendileri kalktı.",,"Hundreds of bones, one body. No one forced them; they rose on their own.","Act I, Altın Şampiyon ve golem"
+Yeni büyü: Kemik Golemi (2 tuşu),,New spell: Bone Golem (key 2),"Act I, Altın Şampiyon ve golem"
+Meydanda Lorelai'ı bul,,Find Lorelai in the square,"Act I, Saklanan Anne"
+Lorelai'ın mührünü kır,,Break Lorelai’s seal,"Act I, Saklanan Anne"
+Lorelai'ın annesine dön,,Return to Lorelai’s mother,"Act I, Saklanan Anne"
+Lorelai'ın annesini bul,,Find Lorelai’s mother,"Act I, Saklanan Anne"
+Dur! Yaklaşma… Hayır. Sen onlardan değilsin. Gözlerin altın değil.,,Stop! Don’t come closer… No. You are not one of them. Your eyes aren’t gold.,"Act I, Saklanan Anne"
+Değilim. Burada tek başına ne yapıyorsun?,,I’m not. What are you doing here all alone?,"Act I, Saklanan Anne"
+"Saklanıyorum. Altın adam geldiğinde herkes sıraya girdi. Ben kilere indim, nefesimi tuttum.",,"Hiding. When the golden man came, everyone lined up. I went down to the cellar and held my breath.","Act I, Saklanan Anne"
+"Kızım Lorelai inmedi. Şimdi meydanda, ötekilerin arasında. Yürüyor, nefes alıyor… ama bana bakmıyor.",,"My daughter Lorelai didn’t come. She’s in the square now. Walking, breathing… but she won’t look at me.","Act I, Saklanan Anne"
+O artık yalnızca bir kabuk. Mührü kırılmadıkça ruhu içeride hapis kalır.,,"She is only a shell now. Until her seal is broken, her soul stays trapped inside.","Act I, Saklanan Anne"
+Hayır! Ona dokunma. En azından yaşıyor! Mührünü kırarsan elimde hiçbir şey kalmaz.,,"No! Don’t touch her. At least she is alive! If you break her seal, I’ll have nothing left.","Act I, Saklanan Anne"
+Söz veremem.,,I can’t promise that.,"Act I, Saklanan Anne"
+Kadın: «Ona dokunma… ne olur.»,,Woman: “Don’t touch her… please.”,"Act I, Saklanan Anne"
+İşte Lorelai. Kuşağı altına dönmemiş… İçeride hâlâ biri var.,,There’s Lorelai. Her sash hasn’t turned to gold… Someone is still in there.,"Act I, Saklanan Anne"
+"Teşekkür ederim… Anneme söyle, artık üşümüyorum.",,Thank you… Tell my mother I’m not cold anymore.,"Act I, Saklanan Anne"
+Söyleyeceğim. Dinlemese de.,,I will tell her. Even if she won’t listen.,"Act I, Saklanan Anne"
+Meydanda mavi bir ışık gördüm. Göğe çıktı… Onu sen yaptın.,,I saw a blue light in the square. It rose into the sky… That was you.,"Act I, Saklanan Anne"
+Lorelai özgür. Giderken sana bir söz bıraktı: artık üşümüyormuş.,,"Lorelai is free. As she left, she gave me a message for you: she isn’t cold anymore.","Act I, Saklanan Anne"
+Üşümüyor… Küçükken hep üşürdü. Geceleri yorganını ben örterdim.,,Not cold… She was always cold when she was little. I used to tuck her in at night.,"Act I, Saklanan Anne"
+Ama bana kızımı geri vermedin. Ondan kalan son şeyi de aldın. Git buradan.,,But you didn’t give me back my daughter. You took the last thing I had left of her. Leave this place.,"Act I, Saklanan Anne"
+Gidiyorum. Adını unutmayacağım.,,I’m going. I won’t forget her name.,"Act I, Saklanan Anne"
+Dur! Yaklaşma… Sen onlardan değilsin. Gözlerin altın değil.,,Stop! Don’t come closer… You are not one of them. Your eyes aren’t gold.,"Act I, Saklanan Anne"
+"Meydanda mavi bir ışık gördüm. Kızım Lorelai oradaydı, ötekilerin arasında. Ona ne yaptın?",,"I saw a blue light in the square. My daughter Lorelai was there, among the others. What did you do to her?","Act I, Saklanan Anne"
+Mührünü kırdım. Artık özgür. Giderken sana bir söz bıraktı: artık üşümüyormuş.,,"I broke her seal. She is free now. As she left, she gave me a message for you: she isn’t cold anymore.","Act I, Saklanan Anne"
+"Üşümüyor… Ama yürüyordu, nefes alıyordu! Ondan kalan son şeyi aldın. Git buradan.",,"Not cold… But she was walking, she was breathing! You took the last thing I had left of her. Leave this place.","Act I, Saklanan Anne"
+Lorelai. Derimde bir isim daha.,,Lorelai. One more name on my skin.,"Act I, Saklanan Anne"
+Kadın: «Git buradan.»,,Woman: “Leave this place.”,"Act I, Saklanan Anne"
+Son Işık Feneri'nin kıyısındaki tekneye bin,,Board the boat below Last Light Beacon,Act II
+Kıyıda bir tekne var. X bu denizin öte yakasında.,,There is a boat on the shore. X is across this sea.,Act II
+Yüzbaşı'yı burada böyle bırakamam.,,I can’t leave the Captain here like this.,Act II
+Altın Prangalar,,Golden Shackles,Act II
+Güneş… hiç kıpırdamıyor. Kuşlar da susmuş.,,The sun… it doesn’t move at all. Even the birds have gone quiet.,Act II
+Sınır kasabası Nettlecombe'a yürü,,Walk to the border town of Nettlecombe,Act II
+"Bacalar tütmüyor, kapılar açık. Kimse korkmuyor… asıl korkutucu olan bu.",,"No smoke from the chimneys, every door open. No one is afraid… and that is what frightens me.",Act II
+Nettlecombe'daki mühürleri kır,,Break the seals in Nettlecombe,Act II
+Mührü kırılmıyor… Zinciri o rahip tutuyor. Önce onu durdurmalıyım.,,The seal won’t break… That priest holds the chain. I have to stop the priest first.,Act II
+Zincirler koptu. Artık uyanabilirler.,,The chains are broken. Now they can wake.,Act II
+Bitti. Kapılar aralanıyor… İçeridekiler bana bakıyor.,,It’s over. Doors are opening… The people inside are looking at me.,Act II
+Kasabadan çık,,Leave the town,"Act II, taşlanma"
+Siz burada kalın. Onları korkutuyorsunuz.,,You stay here. You frighten them.,"Act II, taşlanma"
+Haklılar. Artık ölecekler… ama kendileri olarak.,,They are right. Now they will die… but as themselves.,"Act II, taşlanma"
+Kadın: «Çocuklarımızın hastalanmayacağı o kutlu ışığı bizden çaldın!»,,Woman: “You stole the blessed light that kept our children from falling ill!”,"Act II, taşlanma"
+Kasabalı: «Ellerim yine titriyor. Bunu sen yaptın!»,,Townsman: “My hands are shaking again. You did this!”,"Act II, taşlanma"
+Yaşlı adam: «Bize ölümsüzlüğü çok gördün. Bizi yeniden ölüme mahkûm ettin!»,,Old man: “You begrudged us eternal life. You have condemned us to death again!”,"Act II, taşlanma"
+Kadın: «Kızım yine ateşlendi. Duyuyor musun? Yine!»,,Woman: “My daughter has a fever again. Do you hear me? Again!”,"Act II, taşlanma"
+"Kasabalı: «Git buradan, canavar!»",,"Townsman: “Get out of here, monster!”","Act II, taşlanma"
+Başkent Ravensgate'e git,,"Go to the capital, Ravensgate","Act II, Ravensgate"
+Işık şuradan geliyor… Ravensgate. X'in en çok sevdiği şehir.,,The light is coming from there… Ravensgate. The city X loved most.,"Act II, Ravensgate"
+"Sokaklar süpürülmüş, lambalar yanıyor… ve tek bir çocuk sesi yok.",,"The streets are swept, the lamps are lit… and not a single child’s voice.","Act II, Ravensgate"
+Ravensgate'teki mühürleri kır,,Break the seals in Ravensgate,"Act II, Ravensgate"
+Kendi heykelini dikmiş. Yüz onun yüzü… Bir dakika. Başı az önce bana dönük değildi.,,He raised a statue of himself. That is his face… Wait. Its head wasn’t turned toward me a moment ago.,"Act II, Ravensgate"
+X: «Kardeşim. Bak… burada kimse ağlamıyor.»,,X: “Sister. Look… no one weeps here.”,"Act II, Ravensgate"
+Şehir sustu. Ama katedralin kapısının altından hâlâ altın ışık sızıyor… İçeride biri dua ediyor.,,The city has gone quiet. But golden light still seeps from under the cathedral door… Someone is praying inside.,"Act II, Ravensgate"
+Katedralin kapısına git,,Go to the cathedral door,"Act II, Altın Engizisyoncu"
+Altın Engizisyoncu'nun mührünü kır,,Break the Golden Inquisitor’s seal,"Act II, Altın Engizisyoncu"
+On bir dua sustu. Her birini duydum… Ağzımda kül tadı kaldı.,,Eleven prayers have fallen silent. I heard each one end… They left the taste of ash in my mouth.,"Act II, Altın Engizisyoncu"
+Dua etmiyorlardı. Ağızları açık kalmıştı.,,They weren’t praying. Their mouths had been left open.,"Act II, Altın Engizisyoncu"
+"Bu şehirde kimse ağlamıyor artık. Çocuklar bile. Sen buna ne diyorsun, mühür kıran?",,"No one weeps in this city anymore. Not even the children. What do you call that, seal breaker?","Act II, Altın Engizisyoncu"
+Mezarlık.,,A graveyard.,"Act II, Altın Engizisyoncu"
+Gözlerimi kendi ellerimle mühürledim; ışığı görmek için göz gerekmez. Diz çök. Senin de acın dinsin.,,I sealed my eyes with my own hands; one needs no eyes to see the light. Kneel. Let your pain end too.,"Act II, Altın Engizisyoncu"
+Acım bana lazım. İsimleri onunla hatırlıyorum.,,I need my pain. It is how I remember the names.,"Act II, Altın Engizisyoncu"
+Engizisyoncu: «Rahiplerim! Zincirleri bana bağlayın!»,,Inquisitor: “My priests! Bind your chains to me!”,"Act II, Altın Engizisyoncu"
+Yine o zincirler. Önce rahipler.,,Those chains again. The priests first.,"Act II, Altın Engizisyoncu"
+Karanlık… Unutmuşum. Ne güzelmiş.,,Darkness… I had forgotten. How beautiful it is.,"Act II, Altın Engizisyoncu"
+Güneş batıyor. Bu şehir geceyi unutmuştu.,,The sun is setting. This city had forgotten the night.,"Act II, Altın Engizisyoncu"
+"X: «Işığımı söndürdün, kardeşim. Peki neden yaktığımı… hiç merak ettin mi?»",,"X: “You put out my light, sister. But did you ever wonder… why I lit it?”","Act II, Altın Engizisyoncu"
+"Çocukluk evine, Sis Kulübesi'ne dön",,"Return to your old home, Mist Cottage",Act III
+Merak ettim. Her gece. Cevap da hep aynı yerde duruyor… evimizde.,,I did wonder. Every night. And the answer has always been in the same place… our home.,Act III
+Unutulan Anılar,,Forgotten Memories,Act III
+Işıklar yanıyor. Oysa bu evde yıllardır kimse yaşamıyor.,,The lights are on. Yet no one has lived in this house for years.,Act III
+Evin çevresinde geçmişin izlerini ara,,Find traces of the past around the house,Act III
+Salıncağımız… Havada asılı kalmış. Yapraklar da. Burada zaman durmuş.,,Our swing… It hangs still in the air. So do the leaves. Time has stopped here.,Act III
+"Annem boyumuzu buraya çizerdi. İkimiz hep aynı boydaydık. Son çizgi, dokuz yaşımızdan.",,Mother marked our heights here. We were always the same. The last line is from when we were nine.,Act III
+Anne. Taşını ben diktim. Kardeşim o gün gelmedi… Nerede olduğunu hiç söylemedi.,,Mother. I raised this stone for you. My brother didn’t come that day… He never said where he was.,Act III
+Evin altında açılan kapıya bak,,See the door beneath the house,Act III
+Evin altında bir kapı… Bizim hiç bodrumumuz olmadı.,,A door beneath the house… We never had a cellar.,Act III
+«Beth… Sen de görüyor musun?»,,“Beth… Do you see it too?”,Act III
+Bu onun sesi. Çocukluk sesi.,,That is his voice. His voice as a child.,Act III
+Evin altındaki basamaklardan in,,Go down the steps beneath the house,Act III
+Evin altında,,Beneath the house,Act III
+Hafıza Mahzeni,,Vault of Memory,Act III
+Mahzenin ortasına ilerle,,Make your way to the heart of the vault,Act III
+Bu kadar kitap… Hepsi havada asılı. Burada da zaman durmuş.,,So many books… all hanging in the air. Time has stopped here too.,Act III
+Saat üçü on geçe durmuş. Annemin öldüğü saat.,,The clock stopped at ten past three. The hour our mother died.,Act III
+"«Buradayım, Beth. Hiç gitmedim.»",,"“I’m here, Beth. I never left.”",Act III
+"Üç kanat, üç ışık. Her birinde bir anı donmuş.",,"Three wings, three lights. A memory lies frozen in each.",Act III
+Bu anının ışığı sönük. Önce ötekine bakmalıyım.,,The light of this memory is dim. I should look at the other one first.,"Act III, üç anı"
+Uyanan gölgeleri dağıt,,Scatter the waking shades,"Act III, üç anı"
+Zaman yeniden akıyor… Gölgeler de uyandı.,,Time is flowing again… And the shades have woken.,"Act III, üç anı"
+Batı kanadındaki anıya dokun,,Touch the memory in the west wing,"Act III, üç anı"
+Kuzey kanadındaki anıya dokun,,Touch the memory in the north wing,"Act III, üç anı"
+Doğu kanadındaki anıya dokun,,Touch the memory in the east wing,"Act III, üç anı"
+"Beth, bu kuş kıpırdamıyor. Onu uyandırabilir misin?",,"Beth, this bird isn’t moving. Can you wake it up?","Act III, üç anı"
+Uyandıramam. Ama gidişine eşlik edebiliriz. Elimi tut.,,I can’t wake it. But we can be with it as it goes. Take my hand.,"Act III, üç anı"
+Hayır… O zaman ben öğrenirim. Kimse gitmesin diye.,,No… Then I’ll learn how. So that no one has to go.,"Act III, üç anı"
+Dokuz yaşındaydık. O gün bir oyun sanmıştım.,,We were nine. I thought it was a game that day.,"Act III, üç anı"
+Kuşu birlikte gömdük. O bütün gece mezarının başında bekledi.,,We buried the bird together. He waited by its grave all night.,"Act III, üç anı"
+"Gelin, ikiniz de. Bu gece canım çok yanıyor… ama korkmuyorum.",,"Come here, both of you. It hurts so much tonight… but I’m not afraid.","Act III, üç anı"
+"Vakti geldi, anne. Yolu ben göstereceğim.",,"It’s time, Mother. I will show you the way.","Act III, üç anı"
+Henüz değil! Bir gün daha… Bana yalnızca bir gün ver!,,Not yet! One more day… Just give me one more day!,"Act III, üç anı"
+Birbirinizin elini bırakmayın.,,Don’t let go of each other’s hands.,"Act III, üç anı"
+"Bıraktık, anne. O gece bıraktık.",,"We did let go, Mother. We let go that night.","Act III, üç anı"
+Saat üçü on geçiyordu. O odadan çıktığını görmedim bile.,,It was ten past three. I didn’t even see him leave the room.,"Act III, üç anı"
+"Buldum, anne! Işığı altına bağladım. Artık hiç acımayacak.",,"I found it, Mother! I bound the light to gold. It will never hurt again.","Act III, üç anı"
+Anne…? Neden cevap vermiyorsun?,,Mother…? Why won’t you answer?,"Act III, üç anı"
+Bir gün. Yalnızca bir gün geç kaldım.,,One day. I was only one day late.,"Act III, üç anı"
+Cenazeye bu yüzden gelmedin. Onu kurtaracak şeyi yapıyordun.,,That is why you didn’t come to the funeral. You were making the thing that would save her.,"Act III, üç anı"
+"İlk mühür onun içindi. Sonra bütün dünyayı o bir günün yerine koydun, kardeşim.",,"The first seal was for her. Then you put the whole world in the place of that one day, brother.","Act III, üç anı"
+Üç anıyı hatırla,,Remember the three memories,"Act III, üç anı"
+Seni yok etmeye gelmedim. Seni uyandırmaya geliyorum.,,I didn’t come to destroy you. I’m coming to wake you.,"Act III, üç anı"
+Salonun ortasına dön,,Return to the middle of the hall,"Act III, Ayna Tayfı"
+Ayna Tayfı'nı yen,,Defeat the Mirror Wraith,"Act III, Ayna Tayfı"
+Mahzenden çık,,Leave the vault,"Act III, Ayna Tayfı"
+Biri daha var burada. Adımları… benimkiyle aynı.,,Someone else is here. Their steps… are the same as mine.,"Act III, Ayna Tayfı"
+Sonunda kendi yüzüne bakabildin.,,At last you can look at your own face.,"Act III, Ayna Tayfı"
+Sen ben değilsin. Bu mahzenin bir oyunusun.,,You are not me. You’re a trick of this vault.,"Act III, Ayna Tayfı"
+Öyle mi? Derindeki isimleri say öyleyse. Hepsi ayaktaydı… sen dokunana kadar.,,Am I? Then count the names on your skin. They were all standing… until you touched them.,"Act III, Ayna Tayfı"
+Ayakta değillerdi. Bekliyorlardı.,,They weren’t standing. They were waiting.,"Act III, Ayna Tayfı"
+Annen de mi? O gece «vakti geldi» diyen sendin. Kardeşin yalvarırken.,,Your mother too? You were the one who said “it’s time” that night. While your brother begged.,"Act III, Ayna Tayfı"
+Ben de mi canavarım?,,Am I a monster too?,"Act III, Ayna Tayfı"
+Kılıcını kaldır. Cevabı birlikte bulalım.,,Raise your sword. Let us find the answer together.,"Act III, Ayna Tayfı"
+Ayna Tayfı: «Bu vuruşu tanıyorum.»,,Mirror Wraith: “I know this strike.”,"Act III, Ayna Tayfı"
+"Ayna Tayfı: «Senin ordun varsa, benim de var!»",,"Mirror Wraith: “If you have an army, so do I!”","Act III, Ayna Tayfı"
+Canavarlar bu soruyu hiç sormaz.,,Monsters never ask that question.,"Act III, Ayna Tayfı"
+"Belki. Ama sormayı bıraktığım gün… işte o gün, sen haklı çıkarsın.",,Perhaps. But the day I stop asking… that is the day you’ll be right.,"Act III, Ayna Tayfı"
+Saat yeniden işliyor. Kardeşim beni bekliyor.,,The clock is ticking again. My brother is waiting for me.,"Act III, Ayna Tayfı"
+O kule… Bir nefeste göğe değdi. Bütün altınını oraya toplamış.,,That tower… It touched the sky in a single breath. He has gathered all his gold there.,Act IV
+"X: «Geliyorsun demek, Beth. Kapıyı açık bırakacağım.»",,"X: “So you are coming, Beth. I’ll leave the door open.”",Act IV
+"Bekle beni, kardeşim. Bu kez geç kalmayacağım.",,"Wait for me, brother. I won’t be late this time.",Act IV
+Altın Kule,,The Golden Tower,Act IV
+Altın Kule'ye yürü,,Walk to the Golden Tower,Act IV
+Dönüp bakmıyorlar bile. Hepsi kuleye yürüyor… çağrılmış gibi.,,They don’t even turn to look. They are all walking to the tower… as if called.,Act IV
+Dış kapı ardına kadar açık. Sözünü tutmuş.,,The outer gate stands wide open. He kept his word.,Act IV
+"Avluyu geç, kulenin kapısına var",,Cross the courtyard to the tower door,Act IV
+Kapı kapalı. Üç mühür tutuyor onu… Üçü de nefes alıyor gibi.,,The door is shut. Three seals hold it… All three seem to be breathing.,Act IV
+"X: «Kapıyı açık bıraktım, Beth. Ama önce onların arasından geçmen gerekecek.»",,"X: “I left the door open, Beth. But first you’ll have to get through them.”",Act IV
+Öyleyse ben de yalnız gelmeyeceğim.,,Then I won’t be coming alone either.,Act IV
+Kapıyı tutan mühürleri kır,,Break the seals that hold the door,"Act IV, büyük savaş"
+"X: «Kimse ölmek istemiyor, Beth. Bak: hepsi benim için geldi.»",,"X: “No one wants to die, Beth. Look: they all came for me.”","Act IV, büyük savaş"
+Uyanmak zorunda değildiniz… Yine de kalktınız.,,You didn’t have to wake… And still you rose.,"Act IV, büyük savaş"
+Kapıdaki mühür ona bağlı. Önce onu.,,The seal on the door is bound to that one. That one first.,"Act IV, büyük savaş"
+Biri kırıldı. Kapı titriyor.,,One is broken. The door is trembling.,"Act IV, büyük savaş"
+"X: «Onlara acı çektiriyorsun, Beth. Ben hiçbirine çektirmedim.»",,"X: “You are making them suffer, Beth. I never made any of them suffer.”","Act IV, büyük savaş"
+Teşekkür ederiz… Kapıyı biz tutarız. Sen çık.,,Thank you… We’ll hold the door. You go up.,"Act IV, büyük savaş"
+"X: «Hepsini bıraktın demek… Peki. Yukarı gel, Beth. Yalnız.»",,"X: “So you let them all go… Very well. Come up, Beth. Alone.”","Act IV, büyük savaş"
+Kuleye gir,,Enter the tower,"Act IV, tırmanış"
+Yalnız dedi. Bu sefer sözünü ben tutacağım.,,"Alone, he said. This time I’m the one who will keep to it.","Act IV, tırmanış"
+Kulenin zirvesine çık,,Climb to the top of the tower,"Act IV, tırmanış"
+Işık aşağı inmiyor… yukarı akıyor. Hepsinden ona.,,"The light isn’t coming down… it is flowing up. From all of them, to him.","Act IV, tırmanış"
+"X: «Acele etme, Beth. Burada zaman bizim. Konuşalım biraz, eskisi gibi.»",,"X: “Don’t hurry, Beth. Time is ours here. Let’s talk a while, the way we used to.”","Act IV, tırmanış"
+X: «Şu ihtiyar yirmi yıl öksürdü. Bir gece elini tuttum. Sabaha susmuştu.»,,X: “That old man coughed for twenty years. One night I held his hand. By morning he was quiet.”,"Act IV, tırmanış"
+"Susmuş, evet.",,"Quiet, yes.","Act IV, tırmanış"
+X: «Bu çocuğun ateşi vardı. Annemizinki gibi. Bu kez bir gün bile geç kalmadım.»,,X: “This child had a fever. Like our mother’s. This time I wasn’t even a day late.”,"Act IV, tırmanış"
+Annesi yanında duruyor… ama ona bakmıyor.,,The mother is standing right there… but she isn’t looking at her child.,"Act IV, tırmanış"
+"X: «Bu ikisi birbirini toprağa vermekten korkuyordu. Korkuyu aldım. Nerede yanıldım, Beth? Söyle.»",,"X: “These two were afraid of burying each other. I took the fear away. Where did I go wrong, Beth? Tell me.”","Act IV, tırmanış"
+"Bir an, cevabım yoktu.",,"For a moment, I had no answer.","Act IV, tırmanış"
+X: «Bu niş boş. İlk günden beri sana saklıyorum. Derindeki isimler silinir. Hiçbiri acımaz artık.»,,X: “This alcove is empty. I’ve always kept it for you. The names on your skin would fade. None would hurt anymore.”,"Act IV, tırmanış"
+Acısınlar. Acımazsa unuturum.,,"Let them hurt. If they don’t, I will forget.","Act IV, tırmanış"
+X: «…O zaman gel. Kendi gözünle gör.»,,X: “…Then come. See it with your own eyes.”,"Act IV, tırmanış"
+Kapının ardında rüzgâr var. Zirve.,,There is wind behind the door. The summit.,"Act IV, tırmanış"
+Kardeşinin yanına git,,Go to your brother,"Act IV, Işık Tiranı"
+Işık Tiranı'nın mührünü kır,,Break the Tyrant of Light’s seal,"Act IV, Işık Tiranı"
+"Geldin. Yorgun görünüyorsun, Beth.",,"You came. You look tired, Beth.","Act IV, Işık Tiranı"
+Aşağıda yüzlerce insan uyandı. Ağlıyorlar. Ağlayabiliyorlar.,,Hundreds of people woke down there. They are weeping. They can weep.,"Act IV, Işık Tiranı"
+"Neden anlamıyorsun? İnsanlar özgürken yalnızca kan döküyor, acı içinde ölüyorlar.",,"Why don’t you understand? When people are free, all they do is shed blood and die in pain.","Act IV, Işık Tiranı"
+Ben savaşları bitirdim. Açlığı bitirdim. Yas tutmayı bitirdim. Onlara kusursuz bir dünya verdim!,,I ended the wars. I ended hunger. I ended mourning. I gave them a perfect world!,"Act IV, Işık Tiranı"
+Sen onlara bir dünya vermedin. Üstüne altın yaldız çekilmiş bir mezarlık verdin.,,You didn’t give them a world. You gave them a gilded graveyard.,"Act IV, Işık Tiranı"
+Mezarlıkta kimse gülümsemez. Benimkiler gülümsüyor.,,No one smiles in a graveyard. Mine are smiling.,"Act IV, Işık Tiranı"
+Gülümsemiyorlar. Yüzleri öyle kalmış.,,They aren’t smiling. Their faces were just left that way.,"Act IV, Işık Tiranı"
+…O zaman seni de ben kurtaracağım. İstemesen de.,,…Then I will save you too. Even if you don’t want me to.,"Act IV, Işık Tiranı"
+"X: «Savaşları ben bitirdim! Açlığı ben! Sen onlara ne verdin, Beth?»",,"X: “I ended the wars! I ended hunger! What did you ever give them, Beth?”","Act IV, Işık Tiranı"
+X: «Kimse ağlamıyor artık! Dünyayı kurtardım! Canavar olan sensin!»,,X: “No one weeps anymore! I saved the world! You are the monster!”,"Act IV, Işık Tiranı"
+Kalkanı kandillerden besleniyor. Önce onları söndürmeliyim.,,His shield feeds on the lanterns. I have to put them out first.,"Act IV, Işık Tiranı"
+X: «Dur! O ışıkta binlerce insan uyuyordu! Acısız!»,,X: “Stop! Thousands of people were sleeping in that light! Without pain!”,"Act IV, Işık Tiranı"
+"X: «Bak, yine ağlıyorlar! Duyuyor musun?»",,"X: “Look, they are weeping again! Do you hear them?”","Act IV, Işık Tiranı"
+Ya haklıysa? …Uyananların hiçbiri teşekkür etmedi.,,What if he’s right? …None of those who woke ever thanked me.,"Act IV, Işık Tiranı"
+Ama hiçbiri de geri dönmek istemedi.,,"But none of them wanted to go back, either.","Act IV, Işık Tiranı"
+Işığı söndü. Şimdi!,,His light is out. Now!,"Act IV, Işık Tiranı"
+"Yoruldu. Eskiden de böyle otururdu, koşmaktan yorulunca.",,"He is tired. He used to sit just like this, worn out from running.","Act IV, Işık Tiranı"
+"X: «Kusursuzdu… Beth, kusursuzdu…»",,"X: “It was perfect… Beth, it was perfect…”","Act IV, Işık Tiranı"
+Mührü çatladı. Altının altından… bir yüz görünüyor.,,His seal has cracked. Beneath the gold… I can see a face.,"Act IV, Işık Tiranı"
+Kardeşini mühürden kurtar,,Free your brother from the seal,"Act IV, Kırılan Mühür ve veda"
+Kılıcını ana mühre sapla,,Drive your sword into the great seal,"Act IV, Kırılan Mühür ve veda"
+"X: «Hayır… Bırakmıyor beni. Beth, bırakmıyor!»",,"X: “No… It won’t let me go. Beth, it won’t let go!”","Act IV, Kırılan Mühür ve veda"
+Artık o değil. Göğsündeki mühür dövüşüyor.,,That isn’t him anymore. It’s the seal in his chest that is fighting.,"Act IV, Kırılan Mühür ve veda"
+X: «Sesler… Hepsini duyuyorum. Hepsi aynı anda uyanıyor…»,,X: “The voices… I hear them all. They are all waking at once…”,"Act IV, Kırılan Mühür ve veda"
+"X: «Onlara sormadım. Bir kez bile sormadım, istiyor musunuz diye…»",,X: “I didn’t ask them. Not even once did I ask if they wanted it…”,"Act IV, Kırılan Mühür ve veda"
+"X: «Mühür açıkta. Yap, Beth… Ben yapamıyorum.»",,"X: “The seal is bare. Do it, Beth… I can’t.”","Act IV, Kırılan Mühür ve veda"
+Yüzlerce mühür kırdım. Elim ilk kez titriyor.,,I have broken hundreds of seals. This is the first time my hand has trembled.,"Act IV, Kırılan Mühür ve veda"
+Beth…? Burası neden bu kadar soğuk?,,Beth…? Why is it so cold here?,"Act IV, Kırılan Mühür ve veda"
+Soğuk değil. Yeniden hissediyorsun.,,It isn’t cold. You are feeling again.,"Act IV, Kırılan Mühür ve veda"
+Bir gün… Annem için yalnızca bir gün istemiştim. Sonra duramadım.,,One day… I only wanted one more day for Mother. Then I couldn’t stop.,"Act IV, Kırılan Mühür ve veda"
+Ben… sadece kimsenin ölmesini istememiştim.,,I… I just didn’t want anyone to die.,"Act IV, Kırılan Mühür ve veda"
+Biliyorum.,,I know.,"Act IV, Kırılan Mühür ve veda"
+"Şimdi dinlenme sırası sende, Michael.",,"It’s your turn to rest now, Michael.","Act IV, Kırılan Mühür ve veda"
+Elimi… bırakma.,,Don’t let go… of my hand.,"Act IV, Kırılan Mühür ve veda"
+Bırakmıyorum.,,I won’t.,"Act IV, Kırılan Mühür ve veda"
+Teşekkür ederim… Beth.,,Thank you… Beth.,"Act IV, Kırılan Mühür ve veda"
+Bütün mühürler aynı anda kırıldı. Hepsi yükseliyor.,,Every seal broke at once. They are all rising.,"Act IV, Kırılan Mühür ve veda"
+O gece Altın Kule yıkıldı.,,"That night, the Golden Tower fell.",Epilog
+"Dünyanın her yerinde insanlar, uzun bir uykudan uyanır gibi uyandı.",,"All over the world, people woke as if from a long sleep.",Epilog
+Epilog,,Epilogue,Epilog
+Yıldızlı Gece,,Starry Night,Epilog
+Yıkıntıdan çık,,Leave the ruins,Epilog
+Uzağa yürü,,Walk away,Epilog
+Bir isim daha. En ağırı.,,One more name. The heaviest.,Epilog
+Nöbet bitti. Hepiniz… gidin artık.,,The watch is over. All of you… go now.,Epilog
+Kapıyı tuttuk… Sen çıktın.,,We held the door… You made the climb.,Epilog
+Kadın: «Ellerin buz gibi… Ellerin buz gibi! Üşüyorsun!»,,Woman: “Your hands are like ice… Like ice! You’re cold!”,Epilog
+Kasabalı: «Babam öldü. Yıllar önce ölmüş. Ben… ağlamayı unutmuşum.»,,Townsman: “My father is dead. He died years ago. I… I had forgotten how to weep.”,Epilog
+Kadın: «Bakma ona. Kuleyi yıkan o. Gel buraya.»,,Woman: “Don’t look at her. She’s the one who brought down the tower. Come here.”,Epilog
+"Yaşlı adam: «Ölüm geçiyor. Yol verin, geçsin gitsin.»",,"Old man: “Death is passing. Make way, and let it pass.”",Epilog
+Ağlıyorlar. Demek yaşıyorlar.,,They are weeping. So they are alive.,Epilog
+Bunu daha fazla taşımam gerekmiyor.,,I don’t have to carry this any longer.,Epilog
+Teşekkür ederiz…,,Thank you…,Epilog
+Artık üşümüyorum…,,I’m not cold anymore…,Epilog
+"İnsanlar onu hatırlamadı.
+Ne bir heykeli oldu, ne de adına yazılmış bir destan.",,"People did not remember her.
+No statue was raised to her, no song was sung in her name.",Epilog
+"Ama her gece, gökyüzü onun adını biliyordu.",,"But every night, the sky knew her name.",Epilog
+SON,,The End,Epilog
+Enter: ana menü     Esc: oyundan çık,,Enter: main menu     Esc: quit the game,Epilog
+Köz atı (X tuşu),,Ember horse (X key),At
+Önce dövüş bitsin.,,The fight comes first.,At (dövüşte binilmez)
+At yoldan uzağa gelmiyor.,,The horse won’t stray far from the road.,At
+Altın At,,Golden Horse,Altın at (düşman barı)
+Altın atın mührünü kır,,Break the golden horse’s seal,Görev: altın at
+Yüzbaşı'nın atı bu. Koşarken altına dönmüş.,,This is the Captain’s horse. It turned to gold mid-gallop.,Altın at: yaklaşınca
+Koş. Yarım kalan yolunu bitir.,,Run. Finish the road you started.,Altın at: ruhu koşarken
+Ruhun gitti… Ama sen kaldın.,,Your soul is gone… And yet you stayed.,Köz atı doğrulunca
+Ata bin: X tuşu ya da tık,,Mount the horse: X key or click,İpucu
+"X: atı gönder, geri çağır · Boşluk: in",,X: dismiss or call the horse · Space: dismount,İpucu
+Toynak sesi bütün şehri uyandırır. Yürüyeceğim.,,Hoofbeats would wake the whole city. I’ll walk.,At Ravensgate'e girmez
+Bu merdivenlerden o inemez.,,It can’t take these stairs.,At mahzene inmez
+Buradan sonrasını yürüyeceğim.,,I’ll walk from here.,At kulenin avlusuna girmez
+Köz atını çağır · gönder (kazanılınca),,Call or dismiss the ember horse (once earned),Kontroller
+Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat,,Wheel: zoom    Drag: rotate    M / Esc: close,Dünya haritası
+Thornfield Malikânesi,,Thornfield Manor,Dünya haritası
+Ashcombe Konağı,,Ashcombe Hall,Dünya haritası
+Netherby Konağı,,Netherby Hall,Dünya haritası
+Ravensworth Malikânesi,,Ravensworth Manor,Dünya haritası
+Brackenridge Konağı,,Brackenridge Hall,Dünya haritası
+Hawthorne Malikânesi,,Hawthorne Manor,Dünya haritası
+Grey Wycombe Konağı,,Grey Wycombe Hall,Dünya haritası
+Wolverton Malikânesi,,Wolverton Manor,Dünya haritası
+Blackwater Manastırı,,Blackwater Abbey,Dünya haritası
+St. Aldric Manastırı,,St. Aldric’s Abbey,Dünya haritası
+Kül Tepesi Manastırı,,Ash Hill Abbey,Dünya haritası
+St. Brigid Harabeleri,,St. Brigid’s Ruins,Dünya haritası
+Kuzgun Manastırı,,Raven Abbey,Dünya haritası
+Kuzgun Burnu Feneri,,Raven Point Beacon,Dünya haritası
+Sisli Koy Feneri,,Misty Cove Beacon,Dünya haritası
+Fırtına Burnu Feneri,,Storm Point Beacon,Dünya haritası
+Kemik Kayalığı Feneri,,Bone Rock Beacon,Dünya haritası
+Ölü Liman Feneri,,Dead Harbour Beacon,Dünya haritası
+Ormancı Kulübesi,,Forester’s Cottage,Dünya haritası
+Avcı Kulübesi,,Hunter’s Cottage,Dünya haritası
+Odun Kesici Kulübesi,,Woodcutter’s Cottage,Dünya haritası
+Kömürcü Kulübesi,,Charcoal Burner’s Cottage,Dünya haritası
+Kızıl Koru Kulübesi,,Red Grove Cottage,Dünya haritası
+Baykuş Kulübesi,,Owl Cottage,Dünya haritası
+Yaşlı Meşe Kulübesi,,Old Oak Cottage,Dünya haritası
+Sis Kulübesi,,Mist Cottage,Dünya haritası
+Unutulmuş Türbe,,Forgotten Tomb,Dünya haritası
+Gece Şapeli,,Night Chapel,Dünya haritası
+Bekçi Türbesi,,Warden’s Tomb,Dünya haritası
+Kayıp Ruhlar Şapeli,,Chapel of Lost Souls,Dünya haritası
+Bozkır Türbesi,,Moorland Tomb,Dünya haritası

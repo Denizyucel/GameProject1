@@ -11,3 +11,10 @@ planet/*.bin
 planet/planet_regions.json
 planet/decor/
 planet/buildings/
+
+# İndirilen PBR kaplamalar (ambientCG, CC0). Yeniden indirmek: node tools/textures/download_textures.mjs
+# Yaprak çizimleri (textures/yaprak) kodla oluşur: node tools/textures/make_leaves.mjs; sonra godot --headless --path godot --import
+textures/
+
+# Büyük savaşın hafif modelleri ve hareket dokuları: godot --headless --path godot -s tools/build_army.gd (assets'ten, ~3 sn)
+planet/army/

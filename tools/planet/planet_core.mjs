@@ -248,4 +248,4 @@ function genSettlements(seed){const r=mulberry32(seed*7+1);const N0=6000,cand=[]
   return{chosen:chosen.length,roads}}
 
 export {T,R,G,GV,TN,TC,GT,GI,DIR,H,Ty,genTerrain,sampleH,sampleT,cubeDir,faceOf,faceCoords,baseAt,PAVED,frameEZ,vnorm,vadd,vsc,vsub,vdot,
-  genSettlements,recs,regions,blockedNear,near,gridPos};
+  genSettlements,recs,regions,blockedNear,near,gridPos,stamp,addRec,removeRec,updateRec,setT,forVerts};

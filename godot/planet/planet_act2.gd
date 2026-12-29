@@ -1,0 +1,409 @@
+# Act II: Altın Prangalar (Hikaye.md). Yüzbaşı'dan sonra Son Işık Feneri'nin kıyısındaki tekneyle Sisli Koy'a geçilir, oradan
+# sınır kasabası Nettlecombe'a yürünür. Kasaba dövüşü: yolda devriye, girişte nöbetçiler, meydanda Kutsayan (planet_blesser.gd)
+# ve kutsadıkları; hepsinin mührü kırılınca görev biter. Son mühürden
+# sonra taşlanma sahnesi (planet_stoning.gd), başkent Ravensgate (planet_capital.gd) ve boss Altın Engizisyoncu (planet_inquisition.gd).
+# Tekneye yaklaşınca (BOARD_RANGE) kendiliğinden binilir; Yüzbaşı'nın mührü kırılmadan binilmez. Geri de dönülebilir (Act I'de
+# yarım kalan görevler için): tekne hep oyuncunun en son indiği kıyıda. İndikten sonra REARM kadar uzaklaşmadan yeniden binilmez.
+# Yolculuk: kıyıdan tekneye adım, açılma, kararma, öteki kıyıya yanaşma, karaya adım. İskeletler ve golem de geçer.
+
+class_name PlanetActTwo
+extends Node3D
+
+const HOME := 0
+const GOLD := 1
+# Kıyılar: [fener, fenerden bakılan yer, kıyının o yöne göre açısı (derece)]. Açılar ölçülerek seçildi: en yakın, yolu açık kıyı
+const SHORES := [["Son Işık Feneri", "Sessizlik Manastırı", 300.0], ["Sisli Koy Feneri", "Nettlecombe", 165.0]]
+const BOAT_OUT := 2.3 # teknenin ortası su çizgisinden bu kadar açıkta (m)
+const LAND_IN := 1.2 # inilen yer su çizgisinin bu kadar içinde (m)
+const BOARD_RANGE := 4.2 # tekneye binilen uzaklık (m)
+const REARM := 7.0
+const GET_OFF := 3.0 # atın üstündeyse tekneye bu kadar daha uzakta iner (m), kalanını yürür
+const PICK := 1.6 # teknenin ortasına bu kadar yakın tık (ekranda, m) tekneye gider: kıyıdaki tümsek tıkı önüne düşürüyordu
+const ENEMY_NEAR := 14.0 # bu kadar yakında kovalayan düşman varken binilmez (m)
+const SAIL := 26.0 # görünen yolculuk, her kıyıda (m)
+const SAIL_TIME := 5.0
+const HOP_TIME := 1.0 # kıyıyla tekne arasındaki adım (sn)
+const BOAT_QUEST := "tekne"
+const BOAT_TITLE := "Son Işık Feneri'nin kıyısındaki tekneye bin"
+const BOAT_LINE := "Kıyıda bir tekne var. X bu denizin öte yakasında."
+const BOAT_WAIT := 9.0 # Yüzbaşı'dan sonra görevin açılması (sn): son sözler bitsin
+const LOCKED_LINE := "Yüzbaşı'yı burada böyle bırakamam."
+const TITLE := ["Act II", "Altın Prangalar"]
+const ARRIVAL_LINE := "Güneş… hiç kıpırdamıyor. Kuşlar da susmuş."
+const TOWN := "Nettlecombe"
+const TOWN_QUEST := "act2-kasaba"
+const TOWN_TITLE := "Sınır kasabası Nettlecombe'a yürü"
+const TOWN_LINE := "Bacalar tütmüyor, kapılar açık. Kimse korkmuyor… asıl korkutucu olan bu."
+# Kasaba dövüşü. Yerler kasabanın ortasından, tekneden gelen rotaya göre (sağ, ileri) m; oyuncu 140 m'ye gelince konur
+const SHORE := "Sisli Koy Feneri"
+const BLESSER := preload("res://planet/planet_blesser.tscn")
+const PATROL_AT := 0.45 # iki devriye rotanın burasında (0..1)
+const PATROL := 2
+const GATE_AT := Vector2(11, -38) # sokağın ortası (sokak rotaya göre sola kıvrılır)
+const GATE := 3
+const SQUARE_AT := Vector2(-5, 4)
+const FLOCK := 5 # Kutsayan'ın çevresindekiler
+const SEAL_QUEST := "act2-muhurler"
+const SEAL_TITLE := "Nettlecombe'daki mühürleri kır"
+const SAVED_LINE := "Mührü kırılmıyor… Zinciri o rahip tutuyor. Önce onu durdurmalıyım."
+const BLESSER_LINE := "Zincirler koptu. Artık uyanabilirler."
+const FREED_LINE := "Bitti. Kapılar aralanıyor… İçeridekiler bana bakıyor."
+const FREED_WAIT := 3.0 # son mühürden sonra (sn)
+const FREED_HOLD := 4.0 # o sözden sonra kasabalılar çıkar (sn)
+const TITLE_FONT := preload("res://fonts/baslik.tres")
+const TITLE_COLOR := Color(1.0, 0.82, 0.48)
+
+var world: Node3D # planet_world.gd
+var story: PlanetStory
+var boat := PlanetBoat.new()
+var shores: Array = [] # kıyı başına {"land": inilen yön, "sea": teknenin yönü, "out": denize doğru (teğet)}
+var side := HOME # teknenin olduğu kıyı
+var sailing := false
+var on_the_way := false # tekneye binmek için attan iniyor
+var armed := true
+var told := false # "bırakamam" bu gelişte söylendi mi
+var free_time := 0.0 # Yüzbaşı'nın mührü kırılalı kaç saniye oldu
+var titled := false
+var town := Node3D.new()
+var patrol_placed := false
+var blesser: PlanetBlesser
+var seals := 0 # kasabada kırılan mühür
+var stoning := PlanetStoning.new()
+var capital := PlanetCapital.new()
+var warned := false # SAVED_LINE söylendi mi
+
+
+func _ready() -> void:
+	for shore: Array in SHORES:
+		shores.append(find_shore(world.planet, story.places, shore))
+	boat.name = "Tekne"
+	boat.planet = world.planet
+	moor()
+	add_child(boat)
+	town.name = "Kasaba"
+	add_child(town)
+	stoning.name = "Taslanma"
+	stoning.world = world
+	stoning.story = story
+	stoning.spot = town_spot
+	add_child(stoning)
+	capital.name = "Baskent"
+	capital.world = world
+	capital.story = story
+	add_child(capital)
+	stoning.finished.connect(capital.begin)
+	stoning.dark.connect(capital.inquisition.prepare)
+	carry(false)
+	town.global_position = world.planet.surface_point(story.places[TOWN])
+
+
+## Fenerden verilen yöne yürüyünce denizin başladığı yer
+static func find_shore(planet: Planet, places: Dictionary, shore: Array) -> Dictionary:
+	var tower: Vector3 = places[shore[0]]
+	var way := PlanetMove.tangent(tower, places[shore[1]] - tower).rotated(tower, deg_to_rad(shore[2]))
+	var s := 5.0
+	while s < 150.0 and planet.height_at((tower * planet.radius + way * s).normalized()) >= PlanetMove.SEA_LEVEL:
+		s += 0.25
+	var land := (tower * planet.radius + way * (s - LAND_IN)).normalized()
+	return {"land": land, "sea": (tower * planet.radius + way * (s + BOAT_OUT)).normalized(), "out": PlanetMove.tangent(land, way)}
+
+
+## Nettlecombe bitmiş gibi: taşlanmanın bittiği yerden Ravensgate'e (planet_world.gd start_act = 3; 4 ise başkent de bitmiş)
+func skip_town(city_too := false, boss_too := false) -> void:
+	side = GOLD
+	moor()
+	armed = false
+	titled = true
+	patrol_placed = true
+	seals = town_count()
+	for quest: Array in [[BOAT_QUEST, BOAT_TITLE], [TOWN_QUEST, TOWN_TITLE], [SEAL_QUEST, SEAL_TITLE], [PlanetStoning.QUEST, PlanetStoning.TITLE]]:
+		QuestLog.active.start(quest[0], quest[1])
+		QuestLog.active.finish(quest[0])
+	if city_too:
+		capital.skip_city(boss_too)
+	else:
+		capital.begin()
+
+
+## Kayıttan (planet_save.gd): oyuncu altın kıyıda mı, öteki kıyıda mı
+func restore(on_gold: bool, chapter: int) -> void:
+	side = GOLD if on_gold else HOME
+	armed = false # teknenin dibinde dönülürse kendiliğinden kalkmasın
+	moor()
+	if chapter == 2 and on_gold: # Nettlecombe'a varıldıysa görev orada kendiliğinden biter
+		titled = true
+		QuestLog.active.start(BOAT_QUEST, BOAT_TITLE)
+		QuestLog.active.finish(BOAT_QUEST)
+		QuestLog.active.start(TOWN_QUEST, TOWN_TITLE)
+
+
+## Tekneyi bulunduğu kıyıya, burnu karaya dönük bağla
+func moor() -> void:
+	var shore: Dictionary = shores[side]
+	boat.place(shore["sea"], -shore["out"])
+
+
+func _physics_process(delta: float) -> void:
+	if sailing:
+		return
+	var player: PlanetPlayer = world.player
+	var open := QuestLog.active.is_done(PlanetStory.CAPTAIN_QUEST)
+	if open and not QuestLog.active.is_done(BOAT_QUEST):
+		free_time += delta
+		if free_time >= BOAT_WAIT and not QuestLog.active.is_open(BOAT_QUEST):
+			QuestLog.active.start(BOAT_QUEST, BOAT_TITLE)
+			world.hud.say(BOAT_LINE)
+	story.set_target(boat, QuestLog.active.is_open(BOAT_QUEST))
+	update_town()
+	place_enemies()
+	if is_instance_valid(blesser):
+		story.set_target(blesser, blesser.alive and QuestLog.active.is_open(SEAL_QUEST))
+	var distance: float = player.direction.distance_to(boat.direction) * world.planet.radius
+	if distance > REARM:
+		armed = true
+		told = false
+	var riding := player.ride.mounted()
+	if on_the_way and not riding and not player.is_busy(): # attan indi
+		on_the_way = false
+		player.go_to(shores[side]["land"])
+	if distance > BOARD_RANGE + (GET_OFF if riding else 0.0) or not armed or not player.alive or player.is_busy() or player.bowed or story.talking:
+		return
+	if not open:
+		if not told:
+			told = true
+			world.hud.say(LOCKED_LINE)
+	elif riding:
+		on_the_way = true
+		player.ride.send_away() # at tekneye binmez: öteki kıyıda yeniden çağrılır
+	elif not enemy_near():
+		sail()
+
+
+## Tekneye tık: kıyısına yürü (oyuncunun kendi tıklamasından önce çalışır)
+func _unhandled_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if sailing or not click or click.button_index != MOUSE_BUTTON_LEFT or not click.pressed or click.shift_pressed or click.ctrl_pressed:
+		return
+	var camera: Camera3D = world.camera
+	var at := boat.global_position + boat.direction * 0.5
+	var player: PlanetPlayer = world.player
+	if not player.alive or at.distance_to(player.global_position) > 60.0 or camera.is_position_behind(at):
+		return
+	var spot := camera.unproject_position(at)
+	if spot.distance_to(click.position) > camera.unproject_position(at + camera.global_basis.x * PICK).distance_to(spot):
+		return
+	get_viewport().set_input_as_handled()
+	player.attack_target = null
+	player.holding = false
+	player.go_to(shores[side]["land"])
+	PlanetClickRing.spawn(world, shore_height(shores[side]["land"]))
+
+
+func enemy_near() -> bool:
+	for enemy: Node3D in get_tree().get_nodes_in_group("dusman"):
+		if enemy.chasing and enemy.global_position.distance_to(world.player.global_position) < ENEMY_NEAR:
+			return true
+	return false
+
+
+func update_town() -> void:
+	var here := QuestLog.active.is_open(TOWN_QUEST)
+	story.set_target(town, here)
+	if not here:
+		return
+	QuestLog.active.retitle(TOWN_QUEST, TOWN_TITLE + story.way_to(story.places[TOWN]))
+	if world.player.direction.distance_to(story.places[TOWN]) * world.planet.radius < PlanetStory.ARRIVED:
+		QuestLog.active.retitle(TOWN_QUEST, TOWN_TITLE)
+		QuestLog.active.finish(TOWN_QUEST)
+		world.player.spawn_direction = world.player.direction
+		world.hud.say(TOWN_LINE)
+		QuestLog.active.start(SEAL_QUEST, SEAL_TITLE, town_count())
+		for i in seals: # görev açılmadan uzaktan kırılanlar
+			QuestLog.active.advance(SEAL_QUEST)
+
+
+func town_spot(offset: Vector2) -> Vector3:
+	return story.route_spot(SHORE, TOWN, 1.0, offset)
+
+
+## Devriye ve kasabadakiler, oyuncu bu kıyıdayken ve yaklaşınca (ufkun ötesinde belirirler)
+func place_enemies() -> void:
+	if side != GOLD:
+		return
+	var here: Vector3 = world.player.direction
+	var road := story.route_spot(SHORE, TOWN, PATROL_AT, Vector2.ZERO)
+	if not patrol_placed and here.distance_to(road) * world.planet.radius < PlanetStory.GROUP_RANGE:
+		patrol_placed = true
+		PlanetWolf.place_pack(world, road, PlanetStory.wolves_for(PATROL), story.place_group(road, PATROL)) # kasabada yok: orada mühür sayılır
+	if blesser == null and seals == 0 and here.distance_to(story.places[TOWN]) * world.planet.radius < PlanetStory.GROUP_RANGE:
+		blesser = world.add_enemy(town_spot(SQUARE_AT), BLESSER)
+		blesser.saved.connect(on_saved)
+		var enemies: Array[PlanetEnemy] = [blesser]
+		enemies.append_array(story.place_group(blesser.direction, FLOCK))
+		enemies.append_array(story.place_group(town_spot(GATE_AT), GATE))
+		for enemy in enemies:
+			enemy.seal_broken.connect(on_seal_broken)
+
+
+func on_saved(_enemy: PlanetEnemy) -> void:
+	if not warned:
+		warned = true
+		world.hud.say(SAVED_LINE)
+
+
+func on_seal_broken(enemy: Node3D) -> void:
+	seals += 1
+	if enemy == blesser and seals < town_count():
+		world.hud.say(BLESSER_LINE)
+	QuestLog.active.advance(SEAL_QUEST)
+	if seals == town_count():
+		world.player.spawn_direction = world.player.direction
+		await get_tree().create_timer(FREED_WAIT).timeout
+		world.hud.say(FREED_LINE)
+		await get_tree().create_timer(FREED_HOLD).timeout
+		while not world.player.alive or world.player.is_busy() or enemy_near():
+			await get_tree().create_timer(0.3).timeout
+		stoning.begin()
+
+
+func town_count() -> int:
+	return 1 + FLOCK + GATE
+
+
+func sail() -> void:
+	sailing = true
+	var player: PlanetPlayer = world.player
+	control(false)
+	player.set_walking(true)
+	QuestLog.active.start(BOAT_QUEST, BOAT_TITLE)
+	QuestLog.active.finish(BOAT_QUEST)
+	var ground := player.global_position
+	await hop(func(t: float) -> Vector3: return ground.lerp(boat.deck(), t))
+	player.set_walking(false)
+	# Açıl
+	var out: Vector3 = shores[side]["out"]
+	carry(true)
+	boat.glide(out, SAIL, SAIL_TIME, Tween.EASE_IN, out)
+	await get_tree().create_timer(SAIL_TIME - 1.0).timeout
+	await world.hud.fade(1.0, 1.0)
+	# Karanlıkta öteki kıyının açığına geç
+	side = GOLD if side == HOME else HOME
+	var shore: Dictionary = shores[side]
+	var from: Vector3 = (shore["sea"] * world.planet.radius + shore["out"] * SAIL).normalized()
+	boat.place(from, -shore["out"])
+	ride()
+	world.camera.ahead = boat.facing
+	world.decor.build_now()
+	world.objects.build_now()
+	world.planet.refine_now()
+	world.camera.snap()
+	await get_tree().process_frame
+	world.hud.fade(0.0, 1.2)
+	if side == GOLD and not titled:
+		titled = true
+		show_title(world.hud, TITLE, TITLE_COLOR)
+	await boat.glide(-shore["out"], SAIL, SAIL_TIME, Tween.EASE_OUT, -shore["out"])
+	# Karaya adım
+	carry(false)
+	player.direction = shore["land"]
+	player.set_walking(true)
+	var start := boat.deck()
+	await hop(func(t: float) -> Vector3: return start.lerp(shore_height(shore["land"]), t))
+	player.set_walking(false)
+	player.place(shore["land"])
+	land_minions()
+	control(true)
+	armed = false
+	sailing = false
+	if side == GOLD:
+		QuestLog.active.start(TOWN_QUEST, TOWN_TITLE)
+		if not QuestLog.active.is_done(TOWN_QUEST):
+			world.hud.say(ARRIVAL_LINE)
+
+
+func shore_height(at: Vector3) -> Vector3:
+	return at * (world.planet.radius + maxf(world.planet.height_at(at), 0.0))
+
+
+## Kıyı ile tekne arasında yürüme: at(0..1) her karedeki yer; adımın yönüne bakar
+func hop(at: Callable) -> void:
+	var player: PlanetPlayer = world.player
+	var way: Vector3 = at.call(1.0) - at.call(0.0)
+	player.facing = PlanetMove.tangent(player.direction, way)
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		var spot: Vector3 = at.call(t)
+		player.global_position = spot + spot.normalized() * sin(t * PI) * 0.25
+		player.global_basis = PlanetMove.surface_basis(spot.normalized(), player.facing), 0.0, 1.0, HOP_TIME)
+	await tween.finished
+
+
+## Oyuncu tekneyle birlikte gider
+func carry(on: bool) -> void:
+	set_process(on)
+
+
+func _process(_delta: float) -> void:
+	if sailing:
+		ride()
+
+
+func ride() -> void:
+	var player: PlanetPlayer = world.player
+	player.direction = boat.direction
+	player.facing = boat.facing
+	player.global_position = boat.deck()
+	player.global_basis = PlanetMove.surface_basis(boat.direction, boat.facing)
+
+
+## Yolculukta oyuncunun elinden kontrolü al, iskeletleri beklet; on = true geri verir
+func control(on: bool) -> void:
+	var player: PlanetPlayer = world.player
+	player.target = Vector3.ZERO
+	player.path.clear()
+	player.attack_target = null
+	player.holding = false
+	player.end_roll()
+	player.set_physics_process(on)
+	player.set_process_unhandled_input(on)
+	world.set_process_unhandled_input(on)
+	world.get_node("Kalabalik").set_physics_process(on)
+	for minion in get_tree().get_nodes_in_group("iskelet"):
+		minion.set_physics_process(on)
+		if not on:
+			minion.play("hareket/idle")
+			minion.animation_player.speed_scale = 1.0
+
+
+func land_minions() -> void:
+	for minion: PlanetMinion in get_tree().get_nodes_in_group("iskelet"):
+		minion.target = null
+		minion.attack = {}
+		minion.place(world.free_spot(minion.slot_direction()), minion.leader.global_position)
+
+
+## "Act II / Altın Prangalar": ekranın üst ortasında belirir, kalır, söner
+static func show_title(hud: CanvasLayer, lines: Array, color: Color) -> void:
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.offset_top = 170
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in lines.size():
+		var label := Label.new()
+		label.text = lines[i]
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_override("font", TITLE_FONT)
+		label.add_theme_font_size_override("font_size", [30, 68][i])
+		label.add_theme_color_override("font_color", color)
+		label.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.02, 0.75))
+		label.add_theme_constant_override("outline_size", 8)
+		box.add_child(label)
+	hud.add_child(box)
+	box.modulate.a = 0.0
+	var tween := box.create_tween()
+	tween.tween_interval(0.8)
+	tween.tween_property(box, "modulate:a", 1.0, 1.0)
+	tween.tween_interval(2.6)
+	tween.tween_property(box, "modulate:a", 0.0, 1.2)
+	tween.tween_callback(box.queue_free)

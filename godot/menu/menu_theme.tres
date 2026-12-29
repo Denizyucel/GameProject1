@@ -1,0 +1,52 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="Normal"]
+content_margin_left = 18.0
+content_margin_top = 7.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_color = Color(0.42, 0.33, 0.2, 0.55)
+
+[sub_resource type="StyleBoxFlat" id="Uzerinde"]
+content_margin_left = 24.0
+content_margin_top = 7.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(1, 0.4, 0.18, 0.1)
+border_width_left = 3
+border_color = Color(1, 0.46, 0.22, 1)
+
+[sub_resource type="StyleBoxFlat" id="Kutu"]
+content_margin_left = 34.0
+content_margin_top = 26.0
+content_margin_right = 34.0
+content_margin_bottom = 28.0
+bg_color = Color(0.07, 0.055, 0.05, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.33, 0.2, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 18
+
+[resource]
+Button/colors/font_color = Color(0.9, 0.86, 0.78, 1)
+Button/colors/font_focus_color = Color(1, 0.62, 0.4, 1)
+Button/colors/font_hover_color = Color(1, 0.62, 0.4, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.75, 0.55, 1)
+Button/colors/font_pressed_color = Color(1, 0.75, 0.55, 1)
+Button/font_sizes/font_size = 22
+Button/styles/focus = SubResource("Uzerinde")
+Button/styles/hover = SubResource("Uzerinde")
+Button/styles/normal = SubResource("Normal")
+Button/styles/pressed = SubResource("Uzerinde")
+Label/colors/font_color = Color(0.9, 0.86, 0.78, 1)
+Label/font_sizes/font_size = 16
+PanelContainer/styles/panel = SubResource("Kutu")

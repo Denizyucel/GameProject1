@@ -25,6 +25,9 @@ const LIGHT_RISE := 1.2
 ## false: yalnızca altın kırılma; mavi ruh yükselmez, ışık maviye dönmez (düşman ölümünde, kullanıcı istedi)
 @export var with_soul := true
 
+## Büyüklüğü (küçük düşmanda, kurtta, 1'den az)
+@export var power := 1.0
+
 @onready var flash: MeshInstance3D = $Parlama
 @onready var ring: MeshInstance3D = $Halka
 @onready var shards: GPUParticles3D = $Kiymiklar
@@ -40,6 +43,8 @@ func _ready() -> void:
 	(ring.material_override as StandardMaterial3D).albedo_color = burst
 	light.light_color = burst
 	light.light_energy = 0.0
+	if power < 1.0:
+		shards.amount_ratio = power
 	if not release:
 		shards.restart() # tek seferlik: hepsini birden fırlat
 	if with_soul:
@@ -52,13 +57,13 @@ func _process(delta: float) -> void:
 
 	# Parlama: hızla büyüyüp söner
 	var f := minf(t / FLASH_TIME, 1.0)
-	flash.scale = Vector3.ONE * (0.3 + f * 1.4)
+	flash.scale = Vector3.ONE * (0.3 + f * 1.4) * power
 	(flash.material_override as StandardMaterial3D).albedo_color.a = 1.0 - f
 	flash.visible = f < 1.0
 
 	# Halka: dışa açılırken söner
 	var r := minf(t / RING_TIME, 1.0)
-	ring.scale = Vector3.ONE * (0.2 + (1.0 - pow(1.0 - r, 3)) * RING_SCALE)
+	ring.scale = Vector3.ONE * (0.2 + (1.0 - pow(1.0 - r, 3)) * RING_SCALE) * power
 	(ring.material_override as StandardMaterial3D).albedo_color.a = (1.0 - r) * 0.9
 	ring.visible = r < 1.0
 
@@ -67,7 +72,7 @@ func _process(delta: float) -> void:
 	var gold_time := -LIGHT_TO_BLUE if release else LIGHT_GOLD_TIME
 	var to_blue := clampf((t - gold_time) / LIGHT_TO_BLUE, 0.0, 1.0) if with_soul else 0.0
 	light.light_color = GOLD.lerp(SOUL_BLUE, to_blue)
-	light.light_energy = LIGHT_PEAK * minf(t / 0.05, 1.0) * pow(1.0 - life, 2)
+	light.light_energy = LIGHT_PEAK * power * minf(t / 0.05, 1.0) * pow(1.0 - life, 2)
 	light.position.y = 1.2 + life * LIGHT_RISE
 
 	if t >= DURATION:

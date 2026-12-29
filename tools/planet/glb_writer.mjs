@@ -44,6 +44,7 @@ export function toGLB(group, name) {
 		if (m.flatShading) nor = faceNormals(pos);
 		const attributes = {POSITION: addAccessor(pos, 3, true), NORMAL: addAccessor(nor, 3)};
 		if (g.attributes.uv) attributes.TEXCOORD_0 = addAccessor(new Float32Array(g.attributes.uv.array), 2);
+		if (g.attributes.uv1) attributes.TEXCOORD_1 = addAccessor(new Float32Array(g.attributes.uv1.array), 2); // camlar (facades.mjs)
 		const pbr = {baseColorFactor: [m.color.r, m.color.g, m.color.b, 1], metallicFactor: m.metalness, roughnessFactor: m.roughness};
 		if (m.map) pbr.baseColorTexture = {index: textureOf(m.map)};
 		const mat = {name: matName.get(m) ?? 'malzeme', pbrMetallicRoughness: pbr, doubleSided: m.side === THREE.DoubleSide};
