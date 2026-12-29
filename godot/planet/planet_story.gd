@@ -26,6 +26,7 @@ const GROUPS := [
 	["Sessizlik Manastırı", "Son Işık Feneri", 0.5, 2],
 	["Sessizlik Manastırı", "Son Işık Feneri", 0.9, 4], # karakolun muhafızları
 ]
+const ASH_SIDE := 24.0 # Kül Yolu'nun yarı genişliği (m): yamaçta kıvrılarak çıkılır
 # Her düşmanın yanında 3 altın kurt gezer, bir grupta en çok 6 (kullanıcı istedi; davranışları planet_wolf.gd). Köy meydanında ve boss'larda yok
 const WOLVES_EACH := 3
 const WOLVES_MOST := 6
@@ -204,6 +205,14 @@ func route_spot(from: String, to: String, t: float, offset: Vector2) -> Vector3:
 	var at := a.slerp(places[to], t)
 	var ahead := a.cross(places[to]).normalized().cross(at)
 	return (at * world.planet.radius + ahead.cross(at) * offset.x + ahead * offset.y).normalized()
+
+
+## at Kül Yolu'nda mı: kütüphane ile köy arasındaki rotaya ASH_SIDE'dan yakın. Zemininde boyalı yol yok; at burada da çağrılır ve koşar (planet_ride.gd)
+func on_ash_road(at: Vector3) -> bool:
+	var from: Vector3 = places[START]
+	var to: Vector3 = places[MOTHER_PLACE]
+	var side := from.cross(to).normalized()
+	return absf(at.dot(side)) * world.planet.radius < ASH_SIDE and from.cross(at).dot(side) > 0.0 and at.cross(to).dot(side) > 0.0
 
 
 ## Köyde bir nokta: ortasından rotaya göre (sağ, ileri) metre

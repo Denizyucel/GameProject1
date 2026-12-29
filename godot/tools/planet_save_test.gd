@@ -18,6 +18,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	folder = args[0]
 	PlanetSave.path = "user://deneme-%s.json" % args[1].replace(",", "-")
+	await process_frame # ilk dünya da hemen kurulsun (build)
 	if args[1] == "act1":
 		await act_one()
 	elif args[1] == "menu":
@@ -31,7 +32,7 @@ func _initialize() -> void:
 
 
 func build(act: int) -> Node3D:
-	PlanetSave.recording = true
+	PlanetSave.recording = false # açılış sahnesi oynamasın (o sırada oyun da kaydetmez); kurulunca açılır
 	PlanetSave.pending = {}
 	if current_scene:
 		current_scene.free()
@@ -39,6 +40,7 @@ func build(act: int) -> Node3D:
 	world.start_act = act
 	root.add_child(world)
 	current_scene = world
+	PlanetSave.recording = true
 	return world
 
 
@@ -77,7 +79,7 @@ func compare(title: String, world: Node3D) -> void:
 	await wait(4.5)
 	save = world.get_node("Kayit")
 	var after := save.state()
-	if after["horse"] != (world.player.ride.horse != null):
+	if world.player.ride.horse == null: # at baştan oyuncunun; "horse" bir kez binildi demek
 		bad += 1
 		print("    FARK at oyuncuda değil")
 	print("%s. «%s» menüde: %s, yükleme %.1f sn" % [title, card, offered, loading / 1000.0])
@@ -147,12 +149,7 @@ func act_one() -> void:
 	var champion: PlanetChampion = world.get_node("Sampiyon")
 	go(world, world.get_node("Hikaye").places["Coldharbour"])
 	await wait(1.0)
-	# Altın at: mührü kırıldı, kemikleri henüz yanında kalkmadan çıkıldı
-	var gilt: PlanetHorseQuest = world.get_node("AltinAtGorevi")
-	go(world, (gilt.spot.global_position + gilt.facing * 8.0).normalized())
-	await wait(0.7)
-	gilt.statue.hit(world.player.global_position, 999.0)
-	check("altın atın mührü kırıldı, görevi bitti", gilt.done and world.quests.is_done(PlanetHorseQuest.QUEST) and world.player.ride.horse == null)
+	(world.get_node("BekleyenAt") as PlanetWaitingHorse).skip() # ata binmiş
 	go(world, champion.champion_spot.global_position.normalized())
 	await wait(1.5)
 	champion.champion.hit(world.player.global_position, 9999.0)

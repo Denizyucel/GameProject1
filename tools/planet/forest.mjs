@@ -10,7 +10,7 @@ const FROM = 'Coldharbour', TO = 'Sessizlik Manastırı';
 const START = 60, END = 36; // köyden ve manastırdan bu kadar uzakta başlar / biter (m)
 const WIDTH = 78, RAGGED = 26; // iki yana genişliği ve kenarının girintisi (m)
 const PATH = 3.7, EDGE = 6.5; // patikanın yarı genişliği; yanındaki yapraklı, ağaçsız şerit
-// Açıklıklar: [yolun oranı, sağa m, yarıçap]. Altın at, Altın Şampiyon, üç devriye, isim sayfası, manastırın önündekiler (planet_horse_quest.gd, planet_story.gd, planet_champion.gd, planet_names.gd)
+// Açıklıklar: [yolun oranı, sağa m, yarıçap]. Boş (altın at eskiden buradaydı), Altın Şampiyon, üç devriye, isim sayfası, manastırın önündekiler (planet_story.gd, planet_champion.gd, planet_names.gd)
 const CLEARINGS = [[0.165, 2, 15], [0.33, 7, 13], [0.55, 0, 13], [0.68, 10, 6], [0.95, 0, 14]];
 const FLOOR = [['egrelti', 0.24], ['fidan', 0.07], ['kutuk', 0.022], ['devrik', 0.016]]; // orman tabanı: köşe (~5 m) başına olasılık
 

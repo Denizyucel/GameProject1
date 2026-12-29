@@ -1,6 +1,6 @@
 # Ata binmek, sürmek, inmek. PlanetPlayer'ın çocuğu; at planet_horse.gd, eyerdeki duruş planet_rider.gd.
 # X tuşu açma kapama düğmesi gibi: at ortada yoksa oyuncunun yanında topraktan kalkar, Ruh Kıran biner; at ortadaysa (üstünde ya da yanında) toprağa döner.
-# Hikâyede Coldharbour'dan çıkan yolda kazanılır (planet_horse_quest.gd). Bazı yerlere giremez (planet_world.gd no_ride_line): sınırında iner.
+# Baştan oyuncunun: Yanık Kütüphane'nin yanında bekler (planet_waiting_horse.gd). Bazı yerlere giremez (planet_world.gd no_ride_line): sınırında iner.
 # At üstünde Boşluk, saldırı ya da büyü: iner, at bekler; bekleyen ata tıklayınca yeniden biner.
 # Dövüş başlayınca (yakında kovalayan düşman, alınan hasar) kendiliğinden iner, at toprağa gömülür.
 # Sürerken: tık ve WASD yürüyüşteki gibi; yolda dörtnal, yolun dışında yürüyüş hızı, dik yokuşta yavaş. İskeletler ve golem ata yetişemez:
@@ -41,7 +41,7 @@ enum { FOOT, WALK, MOUNT, RIDE, DISMOUNT }
 
 var player: PlanetPlayer
 var world: Node3D # planet_world.gd
-var horse: PlanetHorse # kazanılmış at; yoksa null
+var horse: PlanetHorse # oyuncunun atı; deneme alanında null
 var state := FOOT
 var rider := PlanetRider.new()
 var want_off := false # inmek istiyor: at durunca iner
@@ -51,7 +51,7 @@ var on_road := true
 var road_left := 0.0 # yoldan çıkalı kalan süre
 var leaving := false # inince at toprağa dönecek
 var hurry := false # dövüş için iniyor: çabuk
-var fresh := false # yeni kazanıldı, yanında duruyor: ilk X göndermez, bindirir
+var fresh := false # oyunun başında, binilmeyi bekliyor: ilk X göndermez, bindirir
 
 
 func _init(of: PlanetPlayer) -> void:
@@ -214,7 +214,7 @@ func road_at(at: Vector3, side: float) -> bool:
 	var planet := player.planet
 	if planet.spiral and planet.spiral.covers(at):
 		return true
-	if planet.type_at(at) in ROAD_TYPES:
+	if planet.type_at(at) in ROAD_TYPES or (world.has_node("Hikaye") and world.get_node("Hikaye").on_ash_road(at)):
 		return true
 	var east := PlanetMove.tangent(at, Vector3.UP)
 	for ring in ceili(side / 3.0):

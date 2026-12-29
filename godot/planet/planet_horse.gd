@@ -15,7 +15,6 @@ const SURFACE := preload("res://planet/planet_horse.gdshader")
 const GAITS := [["yuruyus", 1.86, 2.6], ["tiris", 3.93, 5.8], ["dortnal", 9.48, INF]]
 const IDLE := "bekleme"
 const BLEND := 0.25 # bir hareketten ötekine geçiş (sn)
-const WAKE_BLEND := 1.1 # donduğu duruştan çözülmesi (sn)
 const SPEED_UP := 5.0 # hızlanma (m/sn, saniyede)
 const SPEED_DOWN := 8.0
 const BRAKE := 14.0 # binici inmek istiyor
@@ -24,7 +23,7 @@ const FULL_SPEED := 8.0
 const NOSE := 1.3 # gövdenin ortasından önüne bu kadar yer ister (m)
 const LOOK := 0.55 # hızının bu kadar saniyelik yolunda engel arar
 const WAYS := [0.0, 0.3, -0.3, 0.65, -0.65, 1.05, -1.05, 1.6, -1.6] # önü kapalıysa denenen sapmalar (radyan)
-const STEEPEST := 0.85 # yükselme / yatay (40°)
+const STEEPEST := 1.2 # yükselme / yatay (50°): Kül Yolu'nun köye inen yamacı 45-48°
 const CORNERING := 0.3 # keskin dönüşte hızın oranı
 const BANK := 0.024 # dönerken yana yatma (radyan; dönüş hızı x hız başına)
 const HOOF_SIDE := 0.21 # toynakların gövdenin ortasından yana uzaklığı (m): yana yatınca iç toynaklar toprağa girmesin diye gövde bu kadar kalkar
@@ -57,14 +56,13 @@ var rider: PlanetPlayer # binen; yoksa null
 var braking := false
 var bank := 0.0
 var pull := 0.0 # binen ya da inen onu yana çekiyor (radyan; planet_rider.gd)
-var posed := false # altın kabuğun içinden çıktığı an: donduğu duruşta kalır (hold)
 var buried := false # toprağın altında: görünmez, itişmez
 var out := 1.0 # topraktan ne kadar çıkmış (0..1)
 var shine := StandardMaterial3D.new() # kalkarken ve gömülürken köz rengi parıltı
 var look := ShaderMaterial.new()
 var light := OmniLight3D.new()
 var wind := 0.0
-var heat := 1.0 # közün gücü, HEAT'in çarpanı (planet_horse_quest.gd ilk uyanışında 0'dan 1'e çıkarır)
+var heat := 1.0 # közün gücü, HEAT'in çarpanı (0: sönük)
 var body_radius := 0.6
 var body_weight := 6.0
 
@@ -215,24 +213,8 @@ func rising() -> bool:
 	return not buried and out < 1.0
 
 
-## Topraktan çıkmış, altına döndüğü andaki duruşta donmuş (planet_gilt_horse.gd); wake ya da sink ile çözülür
-func hold() -> void:
-	posed = true
-	out = 1.0
-	update_burial(0.0)
-	PlanetGiltHorse.hold_pose(player)
-
-
-## Donduğu duruştan yavaşça doğrulur
-func wake() -> void:
-	posed = false
-	player.speed_scale = 1.0
-	player.play(IDLE, WAKE_BLEND)
-
-
 ## Toprağa dön; at_once: beklemeden (görülmeyecek kadar uzakta)
 func sink(at_once := false) -> void:
-	posed = false
 	buried = true
 	alive = false
 	want = Vector3.ZERO
@@ -254,7 +236,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if planet == null or posed:
+	if planet == null:
 		return
 	if out < 1.0 or buried:
 		update_burial(delta)

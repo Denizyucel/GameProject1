@@ -34,7 +34,7 @@ const CHAPTERS := {
 const EPILOGUE := 13
 const OPEN_AIR := [1, 2, 3, 4, 5, 8] # bu bölümlerde saklanan yerden sürer; ötekilerin kendi başlangıç yeri var
 const WITH_PARTY := 10 # bu bölümden sonra kuleye yalnız girilir: iskeletler geri verilmez
-const SIDE_QUESTS := [PlanetLetter.QUEST, PlanetNames.QUEST, PlanetChampion.CHAMPION_QUEST, PlanetChampion.CIRCLE_QUEST, "anne", PlanetHorseQuest.QUEST]
+const SIDE_QUESTS := [PlanetLetter.QUEST, PlanetNames.QUEST, PlanetChampion.CHAMPION_QUEST, PlanetChampion.CIRCLE_QUEST, "anne"]
 const MONTHS := ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
 static var path := "user://kayit.json" # denemeler başka bir dosya verir
@@ -245,7 +245,7 @@ func state() -> Dictionary:
 		"mother": story.mother_progress(),
 		"names": (world.get_node("IsimSayfalari") as PlanetNames).taken.duplicate(),
 		"champion": (world.get_node("Sampiyon") as PlanetChampion).progress(),
-		"horse": (world.get_node("AltinAtGorevi") as PlanetHorseQuest).done,
+		"horse": (world.get_node("BekleyenAt") as PlanetWaitingHorse).done,
 		"quests": side,
 	}
 
@@ -286,14 +286,14 @@ func restore(data: Dictionary) -> void:
 	player.mana_changed.emit(player.mana, player.max_mana)
 	world.has_golem = data["golem"]
 	for quest: Array in data["quests"]:
-		world.quests.put(quest[0], quest[1], int(quest[2]), int(quest[3]), quest[4])
+		if quest[0] in SIDE_QUESTS: # eski kayıtlarda artık olmayan bir görev (altın at) kalmış olabilir
+			world.quests.put(quest[0], quest[1], int(quest[2]), int(quest[3]), quest[4])
 	var story: PlanetStory = world.get_node("Hikaye")
 	story.restore(data)
 	(world.get_node("IsimSayfalari") as PlanetNames).restore(data["names"])
 	(world.get_node("Sampiyon") as PlanetChampion).restore(data["champion"])
-	# At eklenmeden önceki kayıtlarda "horse" yok: köyün çıkışını geçmiş olan onu kazanmış sayılır
-	if data.get("horse", chapter > 1 or int(data["stop"]) > 1):
-		(world.get_node("AltinAtGorevi") as PlanetHorseQuest).skip()
+	if data.get("horse", true): # ata daha önce binilmiş; binilmediyse kütüphanenin yanında bekler (planet_waiting_horse.gd)
+		(world.get_node("BekleyenAt") as PlanetWaitingHorse).skip()
 	if world.quests.is_done(PlanetLetter.QUEST):
 		(story.get_node("Mektup") as PlanetLetter).skip()
 	(world.get_node("Perde3") as PlanetActThree).remembered_before = int(data["memories"])

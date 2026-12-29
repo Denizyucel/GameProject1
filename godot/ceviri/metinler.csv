@@ -401,16 +401,13 @@ Köz atı (X tuşu),,Ember horse (X key),At
 Önce dövüş bitsin.,,The fight comes first.,At (dövüşte binilmez)
 At yoldan uzağa gelmiyor.,,The horse won’t stray far from the road.,At
 Altın At,,Golden Horse,Altın at (düşman barı)
-Altın atın mührünü kır,,Break the golden horse’s seal,Görev: altın at
-Yüzbaşı'nın atı bu. Koşarken altına dönmüş.,,This is the Captain’s horse. It turned to gold mid-gallop.,Altın at: yaklaşınca
-Koş. Yarım kalan yolunu bitir.,,Run. Finish the road you started.,Altın at: ruhu koşarken
-Ruhun gitti… Ama sen kaldın.,,Your soul is gone… And yet you stayed.,Köz atı doğrulunca
+"Yüzbaşı'nın atı bu. Ateşten geçmiş, yine de beklemiş.",,"This is the Captain’s horse. It walked through the fire, and still it waited.",Köz atı: oyunun başında
 Ata bin: X tuşu ya da tık,,Mount the horse: X key or click,İpucu
 "X: atı gönder, geri çağır · Boşluk: in",,X: dismiss or call the horse · Space: dismount,İpucu
 Toynak sesi bütün şehri uyandırır. Yürüyeceğim.,,Hoofbeats would wake the whole city. I’ll walk.,At Ravensgate'e girmez
 Bu merdivenlerden o inemez.,,It can’t take these stairs.,At mahzene inmez
 Buradan sonrasını yürüyeceğim.,,I’ll walk from here.,At kulenin avlusuna girmez
-Köz atını çağır · gönder (kazanılınca),,Call or dismiss the ember horse (once earned),Kontroller
+Köz atını çağır · gönder,,Call or dismiss the ember horse,Kontroller
 Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat,,Wheel: zoom    Drag: rotate    M / Esc: close,Dünya haritası
 Thornfield Malikânesi,,Thornfield Manor,Dünya haritası
 Ashcombe Konağı,,Ashcombe Hall,Dünya haritası

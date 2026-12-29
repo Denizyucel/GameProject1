@@ -75,7 +75,7 @@ const GOLEM_WAIT_LINE := "Kemikler henüz toplanmadı."
 @export_range(1, 13) var start_act := 1
 ## Açılış sahnesi (planet_opening.gd) oynasın mı: Yeni Oyun'da kendiliğinden oynar; F6 ile görmek için burayı işaretle
 @export var opening := false
-## Köz atı baştan oyuncunun, Coldharbour'dan çıkan yolda (denemek için: planet/planet_ride.tscn). Hikâyede orada kazanılır: planet_horse_quest.gd
+## Coldharbour'dan çıkan yolda, köz atını çağırmaya hazır başla (denemek için: planet/planet_ride.tscn). Hikâyede at kütüphanenin yanında bekler: planet_waiting_horse.gd
 @export var with_horse := false
 
 var loaded := {} # menüden yüklenen kayıt (planet_save.gd); yeni oyunda ve denemelerde boş
@@ -120,9 +120,8 @@ func _ready() -> void:
 	if arena:
 		player.place(free_spot(center))
 	else:
-		# Harabenin kameradan yana, açık tarafında doğ (arkasında kalınca izometrikte görünmüyordu), harabeye bak
-		camera.snap()
-		var side := PlanetMove.tangent(center, camera.global_position - center * planet.radius)
+		# Harabenin yıkık arka duvarının önünde doğ (izometrik kamera da o yandan bakar), harabeye bak. İki kamerada aynı yer: köz atı yanında bekler
+		var side := PlanetMove.tangent(center, -objects.library_at.basis.z)
 		player.place(free_spot((center * planet.radius + side * START_DISTANCE).normalized()))
 		player.facing = PlanetMove.tangent(player.direction, center)
 		player.apply_transform()
@@ -172,11 +171,11 @@ func _ready() -> void:
 	champion.world = self
 	champion.story = story
 	add_child(champion)
-	var gilt := PlanetHorseQuest.new()
-	gilt.name = "AltinAtGorevi"
-	gilt.world = self
-	gilt.story = story
-	add_child(gilt)
+	var waiting := PlanetWaitingHorse.new()
+	waiting.name = "BekleyenAt"
+	waiting.world = self
+	waiting.story = story
+	add_child(waiting)
 	var act_three := PlanetActThree.new()
 	act_three.name = "Perde3"
 	act_three.world = self
@@ -216,8 +215,8 @@ func _ready() -> void:
 		act_four.skip_to_seal(act_three)
 	elif start_act == 13:
 		act_four.skip_to_epilogue(act_three)
-	if start_act >= 2 and loaded.get("horse", true):
-		gilt.skip() # Act I bitmiş: at onun (kayıtta kazanılmadıysa değil)
+	if start_act >= 2:
+		waiting.skip()
 	if with_horse:
 		start_on_road(story)
 	var save := PlanetSave.new()
@@ -387,7 +386,7 @@ func make_horse() -> PlanetHorse:
 	return horse
 
 
-## Köz atı artık oyuncunun: çağrılana kadar toprakta bekler (hikâyede planet_horse_quest.gd verir)
+## Köz atı artık oyuncunun: çağrılana kadar toprakta bekler (hikâyede planet_waiting_horse.gd verir)
 func give_horse(horse := make_horse()) -> void:
 	player.ride.world = self
 	player.ride.horse = horse
@@ -412,7 +411,7 @@ func no_ride_line(at: Vector3) -> String:
 func start_on_road(story: PlanetStory) -> void:
 	var way := func(t: float) -> Vector3: return story.route_spot(PlanetStory.MOTHER_PLACE, PlanetStory.STOPS[1][0], t, Vector2.ZERO)
 	stand(way.call(0.08), way.call(0.11) - way.call(0.08))
-	(get_node("AltinAtGorevi") as PlanetHorseQuest).skip()
+	(get_node("BekleyenAt") as PlanetWaitingHorse).skip()
 	hud.whisper(HORSE_HINT)
 
 

@@ -1,3 +1,4 @@
+# OYUNDA KULLANILMIYOR (kullanıcı kararı, 2026-12-29: at baştan hazır; planet_waiting_horse.gd). Akışı yazan betik ve denemesi Git geçmişinde: planet_horse_quest.gd.
 # Altın at (Act I; planet_horse_quest.gd): Yüzbaşı'nın koşarken altına dönmüş atı. Kıpırdamaz, karşılık vermez. "dusman" grubunda: oyuncunun
 # kılıcı, mızrağı ve düşman barı onu da tanır (bystander: iskeletler ona vurmaz). Vuruldukça kabuğu çatlar; canı bitince kabuk parça parça
 # dökülür, içinden iki şey çıkar: yarım kalan koşusunu bitirip göğe yükselen ruhu (run_free) ve kararmış bedeni (donduğu duruşta, freed sinyaliyle).

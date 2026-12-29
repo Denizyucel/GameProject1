@@ -65,9 +65,8 @@ Mevcut taş avlu + gotik yapı (envoirement.glb) 1. ve 2. bölgenin birleşimi o
   gümüş mührü (dışı sarmal gümüş, içi köz kırmızısı elmas) tersine çevirir, taşları altına döner. Üçü sırayla göğsüne girer; sonuncusunda
   altın bir dalga mumları söndürür, rafları savurur. X yere kapanır, altın bedenini sararken doğrulur. Kütüphaneyi yakar, kaideye Beth'e bir mektup bırakır, yanan
   kapıdan çıkar: "Bir gün beni anlayacaksın, Beth." Sonra gündüz: Ruh Kıran yıkıntının önünde, "Buraya ne oldu böyle?"
-- **Yüzbaşı'nın atı (Act I, yan görev):** Coldharbour'dan çıkan orman yolunda, dörtnala koşarken altına dönmüş bir at durur. Ruh Kıran onu tanır ve
-  mührünü kırar; at yarım kalan koşusunu bitirip göğe yükselir. Geride kararmış bedeni kalır. Az sonra çatlaklarında köz yanar, kimse çağırmadan
-  doğrulup Ruh Kıran'ın yanına gelir (köz atı): bundan sonra onu taşır.
+- **Yüzbaşı'nın atı (köz atı):** Oyunun başında, yanan kütüphanenin yanında kararmış bir at bekler; postunun çatlaklarında köz yanar. Ruh Kıran onu tanır:
+  "Yüzbaşı'nın atı bu. Ateşten geçmiş, yine de beklemiş." Baştan beri onu taşımaya hazırdır.
   Sahibi yolun sonunda, Son Işık Feneri'nde bekler. At, uyuyan şehre, mahzene ve kuleye girmez.
 - **Act I bossu:** Yüzbaşı'nın mührü kırılınca oyuncu ilk trajik özgürleştirmeyi yaşar.
 - **Sınır kasabası (Act II):** Büyük savaştan sonra ödül beklenirken halk taşlar: "Bizi hastalıklara

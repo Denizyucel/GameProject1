@@ -15,7 +15,7 @@ const KEYS := [
 	["Sağ tık", "Kemik mızrağı"],
 	["1", "Yakındaki cesetten iskelet kaldır"],
 	["2", "Kemik golemini çağır (kazanılınca)"],
-	["X", "Köz atını çağır · gönder (kazanılınca)"],
+	["X", "Köz atını çağır · gönder"],
 	["Sol tuşla sürükle · Q E", "Kamerayı döndür"],
 	["Tekerlek", "Yakınlaş · uzaklaş"],
 	["V", "Kamera: izometrik / omuz üstü"],

@@ -26,12 +26,11 @@ func _initialize() -> void:
 	print("ILK açılış %.1f sn" % ((Time.get_ticks_msec() - start) / 1000.0))
 	player = world.player
 	var story: PlanetStory = world.get_node("Hikaye")
-	var quest: PlanetHorseQuest = world.get_node("AltinAtGorevi")
 	var champion: PlanetChampion = world.get_node("Sampiyon")
-	for node: Node in [story, quest, champion, world.get_node("IsimSayfalari")]:
+	for node: Node in [story, world.get_node("BekleyenAt"), champion, world.get_node("IsimSayfalari")]:
 		node.set_process(false) # kendileri koymasın, sırayla biz getirelim
-	up = quest.spot.global_position.normalized()
-	ahead = quest.facing
+	up = story.route_spot("Coldharbour", "Sessizlik Manastırı", 0.165, Vector2.ZERO) # orman yolundaki boş açıklık
+	ahead = PlanetMove.tangent(up, story.places["Sessizlik Manastırı"] - up)
 	player.place((up * world.planet.radius - ahead * 60.0).normalized())
 	player.facing = ahead
 	player.apply_transform()
@@ -62,20 +61,7 @@ func _initialize() -> void:
 		one.custom_style = PlanetStory.MOTHER_QUEST.DAUGHTER_STYLE
 		one.soul_rises = true))))
 	await step("Lorelai'ın mührü", func() -> void: enemies[3].hit(player.global_position, 999.0), 5.0)
-	var gilt := PlanetGiltHorse.new()
-	gilt.planet = world.planet
-	gilt.direction = spot(7.0, 2.0)
-	gilt.facing = ahead
-	var horse := []
-	await step("altın at", func() -> void: world.add_child(gilt))
-	await step("köz atı", func() -> void:
-		horse.append(world.make_horse())
-		horse[0].rise(spot(6.0, -2.0), ahead)
-		horse[0].hold())
-	await step("atın mührü", func() -> void:
-		gilt.hit(player.global_position, 10.0)
-		gilt.shatter()
-		gilt.run_free(), 7.0)
+	await step("köz atı", func() -> void: world.make_horse().rise(spot(6.0, -2.0), ahead))
 	await step("Altın Şampiyon", func() -> void: enemies.append(still(world.add_enemy(spot(5.0), world.ENEMY_SCENE, func(one: PlanetEnemy) -> void: one.champion = true))))
 	await step("altın anahtar", func() -> void:
 		var key: GoldenKey = PlanetChampion.GOLDEN_KEY.new()

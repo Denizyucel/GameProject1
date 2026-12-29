@@ -510,7 +510,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Harabe Köy → 446 m Sisli Orman, Sessizlik Manastırı → 216 m Son Işık Feneri = Eski Karakol (boss Yüzbaşı henüz yok).
   GROUPS: 7 grup + köy meydanı (place_mother), 24 düşman; oyuncu 140 m'ye gelince konur (ufuk ~90 m, belirdikleri görülmez). STOPS: görev satırı ekrana
   göre ok + uzaklık gösterir; durağa 40 m kalınca biter ve doğuş noktası olur. Doğuş harabenin
-  kameradan yana tarafında (START_DISTANCE; arkasında izometrikte görünmüyordu). planet_world.arena = true (sahneye
+  yıkık arka duvarının önünde (START_DISTANCE; iki kamerada aynı yer; öteki yanında izometrikte görünmüyordu). planet_world.arena = true (sahneye
   eklemeden önce): eski deneme alanı (Ashford + 5 düşman, hikâye yok); tools/planet_*_test.gd bunu kullanır.
   PlanetObjects.blocked_far / PlanetDecor.blocked_far: odağın yakınıyla sınırlı değil (uzağa düşman koyarken).
   Gökyüzü: planet/planet_sky.gdshader (bulutlu, külrengi; planet_env.tres'te); "yukarı" kürede değiştiği için up'ı
@@ -597,7 +597,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   kameraya dönen kartlarda oynatır, rengi sıcaklıktan verir. ignite(): sönükten büyüyerek tutuşur.
   Deneme: tools/planet_library_test.gd (salonun krokisini yazar).
   X'in mektubu (TAMAM): planet/planet_letter.gd (PlanetLetter, Hikaye/Mektup): mühür kaidesinin üstünde altın ışıklı kâğıt
-  (items/name_page.gd; glow, pickup_radius). Salona girince "Yanık Kütüphane'de X'in izini ara" görevi, kaideye 1.9 m kala
+  (items/name_page.gd; glow, pickup_radius). Salona girince "Yanık Kütüphane'de X'in izini ara" görevi, kaideye 2.4 m kala
   okunur (HUD.show_note, oyun durur), ödül en fazla mana +20. Deneme: tools/planet_letter_test.gd.
   Gezegenin küçük haritası (TAMAM): planet/planet_minimap.gd (eski hud/minimap.gd'yi genişletir; planet_walk.tscn'de
   HUD/Harita'nın betiği) + planet_minimap.gdshader: zemin her karede ekran kartında arazi verisinden boyanır (planet.types /
@@ -850,19 +850,17 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   kaydet (tools/build_army.gd; koşusu PlanetArmy.RUN hızına göre oynar). stride_speed yalnızca yürüyüşte doğru, koşuda gerçek hızın yarısını söyler.
   Deneme: tools/planet_course_test.gd -- <klasör> <duz|egim|dovus|tuslar> [izo] [yan] (--fixed-fps 60 ile; başına --headless: görüntüsüz, ~12 sn).
   Not: miras alınan sahnenin betiği değişince _init'te verilen @export değeri eskisine döner; _enter_tree'de ver.
-  KÖZ ATI (TAMAM; kullanıcı istedi: hikâyede kazanılır; eski kemik atın yerine kullanıcının bulduğu Meshy topluluk modeli). Görmek için planet/planet_ride.tscn açıkken F6 (at baştan onun, Coldharbour'un çıkışındaki yolda; X ile
+  KÖZ ATI (TAMAM; kullanıcı istedi: baştan hazır, yanan kütüphanenin yanında bekler; eski kemik atın yerine kullanıcının bulduğu Meshy topluluk modeli). Görmek için planet/planet_ride.tscn açıkken F6 (at baştan onun, Coldharbour'un çıkışındaki yolda; X ile
   gelir) ya da deneme parkuru.
-  Kazanılması (yan görev "at"): planet/planet_horse_quest.gd (PlanetHorseQuest, "AltinAtGorevi": akış ve sözler; Claude yazdı): Coldharbour'dan çıkan orman yolunun
-  ortasında Yüzbaşı'nın atı, koşarken altına dönmüş (yer AT; ormandaki açıklığı forest.mjs CLEARINGS). planet/planet_gilt_horse.gd (PlanetGiltHorse): "dusman"
-  grubunda ama kıpırdamaz (bystander: iskeletler ona vurmaz); 40 can, vuruldukça kabuğu çatlar, kırılınca parça parça dökülür (planet_gilt_shell.gdshader), mavi ruhu
-  yarım kalan koşusunu bitirip göğe yükselir (planet_soul_horse.gdshader), geride kararmış bedeni kalır (heat 0); ~4,5 sn sonra közü yanar, doğrulup (wake) kendiliğinden yanına
-  yürür (come); ilk X bindirir (ride.fresh).
-  Kabuk ve ruhun modeli Meshy değil: `node tools/planet/gilt_horse.mjs` (~17 sn, horse.mjs'ten sonra) atın yüzeyini şişirip altınla doldurur → godot/assets/horse/altin-kabuk.glb,
-  at-ruhu.glb; sonra --import (POSE iki dosyada aynı kalmalı: gilt_horse.mjs, planet_gilt_horse.gd). Kayıtta "horse"; Act II ve sonrasından başlayınca at onun. Beden heykelle birlikte, uzaktayken kurulur
-  (warm_up): kırılırken görüntü takılmasın. 32 m kala görev açılır, haritada görünür; 17 m kala Ruh Kıran onu tanır.
+  Hikâyede: planet/planet_waiting_horse.gd (PlanetWaitingHorse, "BekleyenAt"): oyunun başından beri oyuncunun; Yanık Kütüphane'nin yıkık arka duvarının köşesinde, doğuşun
+  5,5 m yanında ayakta bekler (yer AT, yönü HEADING: kütüphanenin planında m; iki kamerada da ilk karede görünür). Görev yok: ilk söz bitince Ruh Kıran atı tanır, ipucu çıkar;
+  X ya da tık bindirir (ride.fresh: ilk X göndermez). Binmeden uzaklaşılırsa toprağa döner, X ile gelir. Kayıtta "horse" = bir kez binildi; Act II ve sonrasında at toprakta bekler.
+  Eski sahne (altına dönmüş atın mührünü kırmak) oyundan çıktı (kullanıcı kararı, 2026-12-29), dosyaları duruyor: planet/planet_gilt_horse.gd, planet_gilt_shell.gdshader,
+  planet_soul_horse.gdshader, `node tools/planet/gilt_horse.mjs` → assets/horse/altin-kabuk.glb, at-ruhu.glb; akışı Git geçmişinde planet_horse_quest.gd. Ormandaki eski
+  açıklığı da duruyor (forest.mjs CLEARINGS'in ilki, boş).
   Atın giremediği yerler: planet_world.gd no_ride_line (kurtarılana kadar Ravensgate, Hafıza Mahzeni, kulenin avlusu): sınırında kendiliğinden iner, sözü yazar.
   Tekneye ve mahzene binmeden önce de iner. Yeni bir kapalı yer eklenince oraya yaz.
-  Deneme: tools/planet_gilt_horse_test.gd -- <klasör> <sahne | yasak | fener | hiz> [izo] (~25 sn).
+  Deneme: tools/planet_waiting_horse_test.gd -- <klasör> <sahne | yol | yasak | fener> [izo] (~10-25 sn; --headless ile de).
   planet/planet_horse.gd + .tscn (PlanetHorse): want / want_speed her karede verilir (verilmezse durur), hızına göre yürür, tırıs ya da dörtnal gider (GAITS),
   engelin yanından dolanır (open_way), dönerken yana, yokuşta öne arkaya yatar; rise / sink: topraktan kalkar, toprağa döner (buried). "at" grubu (planet_crowd.gd).
   planet/planet_ride.gd (PlanetRide, player.ride: akış ve kuralların hepsi, sayıları başında): X tuşu (kullanıcı seçti; world.give_horse() verdikten sonra) açma kapama düğmesi:
@@ -889,10 +887,11 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   1) `node --max-old-space-size=8000 tools/planet/ember_horse.mjs` (~50 sn; ffmpeg ister) → public/models/Horse/koz-at.glb: 44 bin üçgene indirir, dokusunu yeniden dizer (4096),
   eski kemik atın iskeletine bağlar (ağırlıklar: LEG, NECK, TAIL, cloth; denemek için ATLAS=1024 AT_OUT=...). 2) `node tools/planet/horse.mjs` (~1 sn) → godot/assets/horse/koz-at.glb: dört
   hareketi (asılları public/models/Characters/kemik-at; Meshy'nin "Running"i dörtnal, "Canter"ı aslında tırıs) birleştirir, toynakların yolunu, ön bacağı ve kuyruğu yeniden çizer, koşarken başın sallanmasını azaltır (NOD: boynun dibinde ve boğumlarında kalan pay, başın ters dönüşü)
-  (CLIPS; yazdığı doğal hızlar planet_horse.gd GAITS'e). Sonra gilt_horse.mjs ve --import. koz-at.glb.import'ta animation/fps=120, resimlerinin .import'unda compress/mode=2 olmalı
+  (CLIPS; yazdığı doğal hızlar planet_horse.gd GAITS'e). Sonra --import. koz-at.glb.import'ta animation/fps=120, resimlerinin .import'unda compress/mode=2 olmalı
   (basan toynağın kayması 0,02-0,08 m/sn). Eski kemik atın oyundaki dosyaları: public/models/Characters/kemik-at/eski-oyundaki.
   Atın hızlı gidebildiği (boyalı yolu olan) yerler: Coldharbour → Sessizlik Manastırı → Son Işık Feneri, Sisli Koy Feneri → Nettlecombe ve Ravensgate. Son iki
-  parçanın yolu editörde yoktu: tools/planet/roads.mjs (ROADS; build_planet ve build_decor çağırır; değiştirince ikisi de). Kül Yolu dik ve boyasız: orada çağrılmıyor.
+  parçanın yolu editörde yoktu: tools/planet/roads.mjs (ROADS; build_planet ve build_decor çağırır; değiştirince ikisi de). Kül Yolu boyasız ama rotanın 24 m
+  çevresi yol sayılır (planet_story.gd on_ash_road, ASH_SIDE): at orada da çağrılır; dik yamaçta 3 m/sn, düzde 8. Köye inen yamaç 45-48° olduğu için planet_horse.gd STEEPEST 50°.
   Deneme: tools/planet_horse_test.gd -- <klasör> <yol | parkur> (~20 sn).
   AÇILIŞ SAHNESİ (TAMAM; kullanıcı istedi: eski dünyadaki sahne yerine bu dünyada, X tek karakter): planet/planet_opening.gd (PlanetOpening,
   planet_world "Acilis"; 57,3 sn). Menüden Yeni Oyun'da oynar, Devam Et'te oynamaz; Esc / Boşluk / Enter / tık geçer. O sırada kayıt yazılmaz ve
