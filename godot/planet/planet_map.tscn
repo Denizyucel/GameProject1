@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://planet/planet_map.gd" id="1_script"]
+[ext_resource type="Shader" path="res://planet/planet_map.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="HaritaMalzemesi"]
+shader = ExtResource("2_shader")
+
+[sub_resource type="LabelSettings" id="IpucuAyari"]
+font_size = 14
+font_color = Color(0.72, 0.66, 0.6, 1)
+outline_size = 5
+outline_color = Color(0, 0, 0, 0.85)
+
+[node name="DunyaHaritasi" type="CanvasLayer"]
+process_mode = 3
+layer = 2
+visible = false
+script = ExtResource("1_script")
+
+[node name="Zemin" type="ColorRect" parent="."]
+material = SubResource("HaritaMalzemesi")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Isaretler" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ipucu" type="Label" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+text = "Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat"
+label_settings = SubResource("IpucuAyari")
+horizontal_alignment = 1

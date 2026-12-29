@@ -545,6 +545,15 @@ godot/ klasöründe; Three.js sürümü (src/) taşıma bitene kadar başvuru ol
   paralel uzaklık (0.7 m); izin yukarı süzülmesi yerel yukarıya çevrilir. Sahne planet/planet_spear.tscn.
   Deneme: tools/planet_spear_test.gd (düşmana sağ tık, iki düşmanı delip geçme (testte donduruluyorlar), bekleme (manayla
   sayılır), binada kırılma, Ctrl + tık).
+  Dünya haritası (TAMAM): M açar (harfe bakar, fiziksel yere değil), M / Esc kapatır; açıkken oyun durur (oyun not / konuşma
+  için zaten durmuşsa açılmaz). planet/planet_map.tscn (planet_walk.tscn'de DunyaHaritasi, CanvasLayer, layer 2) +
+  planet_map.gd (class_name PlanetMap) + planet_map.gdshader. Harita da küre: ortasında oyuncu (köz oku), yukarısı ekranın
+  yukarısı; tekerlek / pinch yakınlaştırır (MIN_ZOOM 1 bütün gezegen, MAX_ZOOM 6), sürüklemek / iki parmakla kaydırmak
+  gezegeni döndürür, yeniden açınca oyuncuya döner (yakınlık kalır). Zemin: planet.heights / types olduğu gibi 6 katmanlı
+  Texture2DArray olur (ilk açılışta, ~5 ms), gölgelendirici her pikselde küredeki yönü bulup türün rengini (COLORS, GROUND
+  sırası), tepe gölgesini ve kıyı çizgisini çizer. Yer adları planet_regions.json'dan (Planet.load_regions); KINDS: türe göre adın
+  göründüğü yakınlık, yazı boyu, işaret boyu; sırası öncelik (çakışan adda üstteki yazılır). Kasaba / köy adları Aguafina.
+  Deneme: tools/planet_map_test.gd (gerçek M / Esc, yönler, tekerlek, sürükleme, durdurma).
   Henüz yok (sonraki adımlar): aşama 5 (hikâyeyi yeni haritaya taşıma: doğuş, düşmanlar, görevler, Hikaye.md; eski
   bölgeleri kaldırma), ağaç taçlarının saydamlaşması
   (karakter taç altında görünmüyor), küre üstünde yol bulma, TPS kipi, HUD, dövüş.
@@ -632,6 +641,7 @@ Sıradaki: birlikte kararlaştırılacak.
 Ayrıntılı plan: Necromancer-Baslangic-Plani.md
 
 ## Sonra
+- Dünya haritasında görev hedefleri ("gorev_hedefi" grubu; görevler gezegene taşınınca) ve yalnızca keşfedilen yerlerin adı
 - TPS kamerası: duvara/eve girmesin (çarpışma ya da yaklaşma), fareyle döndürme (orta tuş), köy evleri kamerayı örtünce saydamlaşma
 - Yol düzleştirme: ızgara yolundaki gereksiz kırılmaları kaldır (görüş hattı kontrolü)
 - Sahneye biraz daha ışık; parçalar şu an çok koyu

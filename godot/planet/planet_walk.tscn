@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://planet/planet_decor.gd" id="5_decor"]
 [ext_resource type="Script" path="res://planet/planet_objects.gd" id="6_objects"]
 [ext_resource type="PackedScene" path="res://hud/hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" path="res://planet/planet_map.tscn" id="8_map"]
 
 [sub_resource type="Environment" id="Environment_day"]
 background_mode = 1
@@ -55,4 +56,8 @@ script = ExtResource("4_camera")
 target = NodePath("../Oyuncu")
 
 [node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("7_hud")]
+player = NodePath("../Oyuncu")
+
+[node name="DunyaHaritasi" parent="." node_paths=PackedStringArray("planet", "player") instance=ExtResource("8_map")]
+planet = NodePath("../Arazi")
 player = NodePath("../Oyuncu")

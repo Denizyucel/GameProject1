@@ -16,7 +16,6 @@ extends Node3D
 @onready var objects: PlanetObjects = $Yapilar
 @onready var hud: CanvasLayer = $HUD
 
-const REGIONS_PATH := "res://planet/planet_regions.json"
 const SPAWN_TOWN := "Ashford" # doğulan kasaba (editördeki adıyla); bulunamazsa rastgele bir çimen (find_spawn)
 # HUD'un eski oyuna bağlı parçaları (main.gd'nin cesetleri / golemi, düşmanlar, düz navmesh haritası, eski kamera):
 # gezegende henüz karşılıkları yok, gizlenip durdurulur. İlgili özellik gezegene gelince açılacak.
@@ -69,12 +68,10 @@ func _ready() -> void:
 
 ## SPAWN_TOWN'ın merkezi (meydan); yoksa eskisi gibi rastgele düz bir çimen
 func town_center() -> Vector3:
-	var regions: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGIONS_PATH))
-	if regions is Array:
-		for region: Dictionary in regions:
-			if region.get("n") == SPAWN_TOWN:
-				var d: Array = region["d"]
-				return Vector3(d[0], d[1], d[2]).normalized()
+	for region: Dictionary in Planet.load_regions():
+		if region.get("n") == SPAWN_TOWN:
+			var d: Array = region["d"]
+			return Vector3(d[0], d[1], d[2]).normalized()
 	push_warning("Doğuş kasabası bulunamadı: " + SPAWN_TOWN)
 	return planet.find_spawn()
 

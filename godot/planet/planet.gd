@@ -8,6 +8,7 @@ class_name Planet
 extends Node3D
 
 const DATA_PATH := "res://planet/planet_terrain.bin"
+const REGIONS_PATH := "res://planet/planet_regions.json"
 const TILES := 8 # yüz başına karo (bir kenarda)
 const SKIRT := 6.0 # karo kenarlarından aşağı sarkan perde (m): komşu karo farklı ayrıntıda çizilince arada boşluk görünmesin
 
@@ -311,6 +312,12 @@ func build_tile(f: int, ti: int, tj: int, s: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Yerleşimlerin listesi: [{n: ad, k: tür, d: [x, y, z] merkezin yönü}, ...]; dosya yoksa boş
+static func load_regions() -> Array:
+	var regions: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGIONS_PATH))
+	return regions if regions is Array else []
 
 
 ## Köşenin yüzey normali: komşu köşelerin (s adım ötedekiler) farkından; hep dışarı bakar
