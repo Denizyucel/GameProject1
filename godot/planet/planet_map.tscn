@@ -2,15 +2,32 @@
 
 [ext_resource type="Script" path="res://planet/planet_map.gd" id="1_script"]
 [ext_resource type="Shader" path="res://planet/planet_map.gdshader" id="2_shader"]
+[ext_resource type="CompressedCubemap" path="res://planet/harita/murekkep.png" id="3_ink"]
+[ext_resource type="Texture2D" path="res://planet/harita/masa.jpg" id="4_desk"]
+[ext_resource type="Texture2D" path="res://planet/harita/halka.png" id="5_ring"]
+[ext_resource type="Texture2D" path="res://planet/harita/isik.png" id="6_light"]
 
 [sub_resource type="ShaderMaterial" id="HaritaMalzemesi"]
 shader = ExtResource("2_shader")
+shader_parameter/ink = ExtResource("3_ink")
+shader_parameter/desk = ExtResource("4_desk")
+shader_parameter/ring_layer = ExtResource("5_ring")
+shader_parameter/light_layer = ExtResource("6_light")
 
 [sub_resource type="LabelSettings" id="IpucuAyari"]
 font_size = 14
-font_color = Color(0.72, 0.66, 0.6, 1)
-outline_size = 5
-outline_color = Color(0, 0, 0, 0.85)
+font_color = Color(0.86, 0.78, 0.64, 1)
+
+[sub_resource type="StyleBoxFlat" id="IpucuKutusu"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.07, 0.045, 0.03, 0.82)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="DunyaHaritasi" type="CanvasLayer"]
 process_mode = 3
@@ -37,15 +54,17 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Ipucu" type="Label" parent="."]
-anchors_preset = 12
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -36.0
+offset_top = -42.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
+theme_override_styles/normal = SubResource("IpucuKutusu")
 text = "Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat"
 label_settings = SubResource("IpucuAyari")
 horizontal_alignment = 1

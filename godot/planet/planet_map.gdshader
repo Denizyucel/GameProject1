@@ -1,89 +1,102 @@
-// Dünya haritasının zemini (planet_map.gd): gezegenin haritaya bakan yarısını düz bir resim gibi çizer. Her piksel için
-// küredeki yön bulunur, o yönün zemin türü ve yüksekliği okunur (planet_terrain.bin'in kendisi, 6 yüz = 6 katman).
-// Renk = türün harita rengi (palette) + tepe gölgesi (ışık sol üstten); deniz derinleştikçe koyulaşır, kıyı ince çizgi.
+// Dünya haritası (planet_map.gd): masanın üstünde pirinç ayaklı bir küre, üstünde elle çizilmiş eski harita. Hepsi tek düz resim:
+//  1) masa (harita/masa.jpg): Blender'da çizilmiş arka plan; küre büyüdükçe onunla birlikte büyür.
+//  2) küre: her pikselin küredeki yönü bulunur; mürekkep küp dokudan (harita/murekkep.png, tools/textures/make_map.mjs), kâğıdın rengi arazi
+//     verisinden (kara koyu, deniz açık sarı) ve gürültüden (leke, lif, kırışık), ışığı harita/isik.png'den.
+//  3) halka (harita/halka.png): kürenin önünden geçen yatay halka; yakınlaşınca kaybolur (ring).
 shader_type canvas_item;
 
-uniform sampler2DArray heights : filter_nearest, repeat_disable; // m, deniz seviyesi 0
-uniform sampler2DArray types : filter_nearest, repeat_disable; // zemin türü (0..1 arası; x 255 = GROUND sırası)
-uniform vec3 palette[12];
-uniform float planet_radius = 1250.0; // m
+uniform samplerCube ink : filter_linear_mipmap; // 0 kâğıt, 1 mürekkep; yukarısı kuzey
+uniform sampler2DArray heights : filter_nearest, repeat_disable; // m, deniz seviyesi 0 (Planet.data_textures)
+uniform sampler3D noise : filter_linear_mipmap, repeat_enable; // PlanetMaterials.noise_cube
+uniform sampler2D desk : filter_linear_mipmap, repeat_disable;
+uniform sampler2D ring_layer : filter_linear_mipmap, repeat_disable;
+uniform sampler2D light_layer : filter_linear, repeat_disable; // 2 x 2: üst ışık, alt parıltı; sol halkasız, sağ halkalı
+uniform vec4 desk_frame = vec4(-6.0, 6.0, 1.7, -3.5); // masa resminin sol, sağ, üst, alt kenarı (kürenin yarıçapı cinsinden)
 uniform vec2 area = vec2(1280.0, 720.0); // haritanın ekrandaki boyutu (px)
-uniform float globe_px = 300.0; // gezegenin ekrandaki yarıçapı (px)
-// Bakış: center haritanın ortasındaki yön, right_dir / up_dir ekranın sağı ve yukarısı (yüzeye teğet)
-uniform vec3 center = vec3(0.0, 0.0, 1.0);
-uniform vec3 right_dir = vec3(1.0, 0.0, 0.0);
-uniform vec3 up_dir = vec3(0.0, 1.0, 0.0);
-uniform vec3 shallow_sea : source_color = vec3(0.16, 0.23, 0.25);
-uniform vec3 deep_sea : source_color = vec3(0.07, 0.1, 0.12);
-uniform vec3 coast : source_color = vec3(0.07, 0.05, 0.04);
-uniform vec3 space : source_color = vec3(0.035, 0.028, 0.03);
-uniform float relief = 1.2; // tepelerin gölgesi ne kadar abartılsın
+uniform vec2 globe_at = vec2(640.0, 360.0); // kürenin ortası (px)
+uniform float globe_px = 300.0; // yarıçapı (px)
+uniform mat3 view = mat3(1.0); // ekran (sağ, yukarı, bize doğru) → gezegende yön
+uniform float ring : hint_range(0.0, 1.0) = 1.0; // yatay halka ne kadar görünür
+uniform float reading : hint_range(0.0, 1.0) = 0.0; // 0: masadaki küre, 1: harita okunuyor (ışık düzgün, parıltı az, çevre karanlık)
+uniform vec3 sea_paper : source_color = vec3(0.93, 0.74, 0.41);
+uniform vec3 land_paper : source_color = vec3(0.83, 0.60, 0.25);
+uniform vec3 stain : source_color = vec3(0.52, 0.29, 0.10);
+uniform vec3 ink_color : source_color = vec3(0.13, 0.065, 0.035);
+uniform float exposure = 1.75;
 
-const float QUARTER_PI = 0.7853981634;
-
-// Yönün ızgaradaki yeri (Planet.grid_pos): xy = sütun, satır (kesirli), z = yüz
-vec3 grid_pos(vec3 d, float grid) {
-	vec3 a = abs(d);
-	float face;
-	vec2 t;
-	if (a.x >= a.y && a.x >= a.z) {
-		face = d.x > 0.0 ? 0.0 : 1.0;
-		t = vec2(d.x > 0.0 ? -d.z : d.z, d.y) / a.x;
-	} else if (a.y >= a.z) {
-		face = d.y > 0.0 ? 2.0 : 3.0;
-		t = vec2(d.x, d.y > 0.0 ? -d.z : d.z) / a.y;
-	} else {
-		face = d.z > 0.0 ? 4.0 : 5.0;
-		t = vec2(d.z > 0.0 ? d.x : -d.x, d.y) / a.z;
-	}
-	vec2 c = atan(t) / QUARTER_PI;
-	return vec3(clamp((c + 1.0) * 0.5 * grid, 0.0, grid - 0.001), face);
+vec3 to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
 
-float height_at(vec3 d, float grid) {
-	vec3 g = grid_pos(d, grid);
-	ivec3 o = ivec3(ivec2(g.xy), int(g.z));
-	vec2 f = fract(g.xy);
+// make_desk_images.py tone() ile aynı: küre ile masa aynı ışıkta dursun
+vec3 tone(vec3 c) {
+	c = clamp(c * (1.0 + c / 16.0) / (1.0 + c) * 1.25, 0.0, 1.0);
+	return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
+// Planet.height_at'ın aynısı
+float height_at(vec3 d) {
+	float grid = float(textureSize(heights, 0).x - 1);
+	vec3 a = abs(d);
+	int face;
+	vec2 t;
+	if (a.x >= a.y && a.x >= a.z) {
+		face = d.x > 0.0 ? 0 : 1;
+		t = vec2(d.x > 0.0 ? -d.z : d.z, d.y) / a.x;
+	} else if (a.y >= a.z) {
+		face = d.y > 0.0 ? 2 : 3;
+		t = vec2(d.x, d.y > 0.0 ? -d.z : d.z) / a.y;
+	} else {
+		face = d.z > 0.0 ? 4 : 5;
+		t = vec2(d.z > 0.0 ? d.x : -d.x, d.y) / a.z;
+	}
+	vec2 g = clamp((atan(t) * 4.0 / PI + 1.0) * 0.5 * grid, 0.0, grid - 0.001);
+	ivec3 o = ivec3(ivec2(g), face);
+	vec2 f = fract(g);
 	return mix(
 		mix(texelFetch(heights, o, 0).r, texelFetch(heights, o + ivec3(1, 0, 0), 0).r, f.x),
 		mix(texelFetch(heights, o + ivec3(0, 1, 0), 0).r, texelFetch(heights, o + ivec3(1, 1, 0), 0).r, f.x), f.y);
 }
 
-vec3 type_color(ivec3 at) {
-	return palette[int(texelFetch(types, at, 0).r * 255.0 + 0.5)];
-}
-
-// Dört köşenin rengi karışır: yakınlaşınca 5 m'lik kareler görünmesin
-vec3 ground_color(vec3 d, float grid) {
-	vec3 g = grid_pos(d, grid);
-	ivec3 o = ivec3(ivec2(g.xy), int(g.z));
-	vec2 f = fract(g.xy);
-	return mix(
-		mix(type_color(o), type_color(o + ivec3(1, 0, 0)), f.x),
-		mix(type_color(o + ivec3(0, 1, 0)), type_color(o + ivec3(1, 1, 0)), f.x), f.y);
+vec3 light_tile(vec2 p, vec2 tile) {
+	return to_linear(texture(light_layer, (p * 0.49 + 0.5 + tile) * 0.5).rgb) * 4.0;
 }
 
 void fragment() {
-	vec2 p = (UV - 0.5) * area / globe_px;
+	vec2 p = (UV * area - globe_at) / globe_px; // y aşağı
 	float r = length(p);
-	// Kürenin dışında da hesaplanır (kenarın rengiyle), sonra uzay rengine karışır: kenar yumuşak olsun
-	float z = sqrt(max(1.0 - r * r, 0.0));
-	vec3 d = normalize(right_dir * p.x - up_dir * p.y + center * z);
-	float grid = float(textureSize(heights, 0).x - 1);
-	float h = height_at(d, grid);
-	float reach = max(8.0, planet_radius / globe_px); // komşu örnek: en az 8 m, uzaktan bakınca bir piksel
-	vec2 slope = vec2(height_at(normalize(d + right_dir * reach / planet_radius), grid) - h,
-		height_at(normalize(d + up_dir * reach / planet_radius), grid) - h) / reach;
-	vec3 color;
-	if (h > 0.0) {
-		vec3 normal = normalize(vec3(-slope * relief, 1.0));
-		float light = dot(normal, normalize(vec3(-0.6, 0.6, 0.8))) / 0.686; // düz yerde 1
-		color = ground_color(d, grid) * clamp(light, 0.5, 1.35);
-	} else {
-		color = mix(shallow_sea, deep_sea, clamp(-h / 30.0, 0.0, 1.0));
+	vec3 color = texture(desk, vec2((p.x - desk_frame.x) / (desk_frame.y - desk_frame.x), (desk_frame.z + p.y) / (desk_frame.z - desk_frame.w))).rgb;
+	color *= mix(1.0, 0.4, reading);
+
+	float z = sqrt(max(1.0 - r * r, 0.0)); // kürenin dışında da hesaplanır: kenarı yumuşak karışsın
+	vec3 d = normalize(view * vec3(p.x, -p.y, z));
+	float h = height_at(d);
+	float cloud = texture(noise, d * 0.35).r * 0.6 + texture(noise, d * 0.9 + 0.3).r * 0.4;
+	float fibre = texture(noise, d * 5.0).r * 0.55 + texture(noise, d * vec3(19.0, 23.0, 17.0)).r * 0.45;
+	float fold = 1.0 - smoothstep(0.0, 0.035, abs(texture(noise, d * 0.7 + 0.6).r - 0.5)); // eski kırışıklar
+	vec3 paper = mix(to_linear(sea_paper), to_linear(land_paper), smoothstep(-0.6, 0.6, h));
+	paper *= 1.0 - (h < 0.0 ? 0.3 * exp(h * 0.16) : 0.22 * exp(-h * 0.35)); // kıyıda suluboya gibi koyulaşır
+	paper = mix(paper, to_linear(stain), smoothstep(0.5, 0.85, cloud) * 0.55);
+	paper *= mix(0.86, 1.1, fibre) * (1.0 - 0.06 * fold);
+	float line = texture(ink, d).r;
+	line = 1.0 - pow(1.0 - line, mix(3.2, 1.7, reading)); // uzaktan ince çizgiler solmasın
+	// Göze göre karışır (karekök): ışığa göre karışınca ince çizgiler kâğıtta kayboluyordu
+	paper = mix(sqrt(paper), sqrt(to_linear(ink_color)), line * mix(0.86, 1.0, fibre));
+	paper *= paper;
+
+	vec2 at = p * min(1.0, 0.985 / max(r, 1e-4));
+	vec3 lamp = mix(light_tile(at, vec2(0.0)), light_tile(at, vec2(1.0, 0.0)), ring);
+	vec3 shine = mix(light_tile(at, vec2(0.0, 1.0)), light_tile(at, vec2(1.0)), ring);
+	vec3 even = vec3(1.0, 0.89, 0.72) * mix(0.32, 0.78, smoothstep(0.0, 0.75, z)) * (1.0 - 0.16 * p.x - 0.1 * p.y); // okurken: soldan yumuşak mum ışığı
+	lamp = mix(lamp, even, reading * 0.85);
+	vec3 globe = tone(paper * lamp * exposure + shine * mix(0.8, 0.12, reading));
+	color = mix(globe, color, smoothstep(-0.8, 0.8, (r - 1.0) * globe_px));
+
+	if (ring > 0.0) {
+		vec4 brass = texture(ring_layer, p / 3.0 + 0.5);
+		color = mix(color, brass.rgb, brass.a * ring);
 	}
-	float edge = max(length(slope) * planet_radius / globe_px, 0.02); // bir pikselde yükselti kaç m değişir
-	color = mix(coast, color, clamp(smoothstep(0.0, 1.6, abs(h) / edge), 0.25, 1.0));
-	color *= mix(0.45, 1.0, smoothstep(0.0, 0.55, z)); // kürenin kenarı karanlığa döner
-	COLOR = vec4(mix(color, space, smoothstep(-1.0, 1.0, (r - 1.0) * globe_px)), 1.0);
+	vec2 corner = UV - 0.5;
+	color *= 1.0 - 0.75 * smoothstep(0.18, 0.62, dot(corner, corner)); // ekranın köşeleri kararır
+	COLOR = vec4(color, 1.0);
 }

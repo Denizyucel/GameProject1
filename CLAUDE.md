@@ -604,15 +604,23 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   heights iki Texture2DArray; grid_pos'un aynısı), 110 m çap (DIAMETER), yollar açık renk, yapılar PlanetObjects.blocks'tan
   koyu dikdörtgen. Haritanın yukarısı = ekranın ilerisi (iki kamerada). Hedef: "gorev_hedefi" grubu (PlanetStory.mark_target:
   sıradaki durak, sonra Yüzbaşı); harita dışındaysa kenarda ok. Deneme: tools/planet_minimap_test.gd.
-  Dünya haritası (TAMAM): M açar (harfe bakar, fiziksel yere değil), M / Esc kapatır. planet/planet_map.tscn (planet_walk.tscn'de DunyaHaritasi,
-  CanvasLayer, layer 2) + planet_map.gd (class_name PlanetMap) + planet_map.gdshader. Açıkken oyun duraklatma menüsündeki gibi bütünüyle durur (ağaç +
-  HitStop.normal ve time_scale 0; yakınlaşma gerçek saatle). can_open: oyun durmuşken, konuşma / mektup sırasında, açılış sahnesinde ve can küresi
-  gizliyken (ara sahneler) açılmaz; açıkken Esc onundur (pause_menu.can_open). Harita da küre: ortasında oyuncu (köz oku), yukarısı ekranın yukarısı;
-  tekerlek / pinch yakınlaştırır (MIN_ZOOM 1 bütün gezegen, MAX_ZOOM 6), sürüklemek / iki parmakla kaydırmak gezegeni döndürür, yeniden açınca oyuncuya
-  döner (yakınlık kalır). Zemin: Planet.data_textures (küçük haritayla ortak); gölgelendirici her pikselde küredeki yönü bulup türün rengini (COLORS,
-  GROUND sırası), tepe gölgesini ve kıyı çizgisini çizer. Yer adları planet_regions.json'dan, tr() ile (İngilizceleri metinler.csv'de; check.mjs adları
-  planet_core.mjs NAMES'ten denetler). KINDS: türe göre adın göründüğü yakınlık, yazı boyu, işaret boyu; sırası öncelik (çakışan adda üstteki yazılır).
-  Görev hedefini göstermez. Deneme: tools/planet_map_test.gd (gerçek M / Esc, yönler, tekerlek, sürükleme, durdurma, menüyle Esc paylaşımı).
+  Dünya haritası (TAMAM; görünüşünü kullanıcı istedi: masada duran pirinç ayaklı küre, üstünde Orta Dünya haritası gibi sarı, elle çizilmiş eski harita):
+  M açar (harfe bakar, fiziksel yere değil), M / Esc kapatır. planet/planet_map.tscn (planet_walk.tscn'de DunyaHaritasi, CanvasLayer, layer 2) +
+  planet_map.gd (class_name PlanetMap) + planet_map.gdshader. Açıkken oyun duraklatma menüsündeki gibi bütünüyle durur (ağaç + HitStop.normal ve
+  time_scale 0; yakınlaşma gerçek saatle). can_open: oyun durmuşken, konuşma / mektup sırasında, açılış sahnesinde ve can küresi gizliyken (ara
+  sahneler) açılmaz; açıkken Esc onundur (pause_menu.can_open). Masadaki küreden (MIN_ZOOM) oyuncunun yerine yaklaşarak açılır (FLY_SMOOTH), son
+  yakınlıkta (en az haritanın okunduğu kadar) durur. Masadayken küre kendi eğik ekseninde döner ve önünden yatay halka geçer; yakınlaşınca (DESK_ZOOM) halka kaybolur, küre dikleşir.
+  Haritanın yukarısı hep kuzey (NORTH = editörün REF'i), ekranın yukarısı değil. Yer adları planet_regions.json'dan, tr() ile (İngilizceleri
+  metinler.csv'de; check.mjs adları planet_core.mjs NAMES'ten denetler), hepsi başlık fontuyla. KINDS: türe göre adın göründüğü yakınlık, yazı boyu;
+  sırası öncelik (çakışan adda üstteki yazılır). Görev hedefini göstermez.
+  Çizim: `node tools/textures/make_map.mjs` (proje kökünden, build_planet ve build_decor'dan sonra; ~25 sn; sonra --import) → godot/planet/harita/
+  murekkep.png (küp doku, 6 yüz x 3072; Git'te): kıyı ve dalga çizgileri, yüksek yerde dağ (mountain, hill), ormanda ağaç (planet_decor.bin'deki türüyle:
+  round, pine, bare), bataklıkta saz, yollar, her yerleşime türüne göre çizim (PLACES), denizde pusula, gemi, canavar. Yerleşim, yol, orman ya da arazi
+  değişince yeniden çalıştır. Kâğıdın rengi, lekesi, mürekkebin koyuluğu gölgelendiricide (sea_paper, land_paper, stain, ink_color; Inspector'dan).
+  Mürekkep dokusunu anisotropic okutma: küp yüzlerinin sınırında noktalı çizgi çıkıyordu.
+  Masa: tools/textures/make_desk.py (Blender 4; komutu dosyanın başında) + make_desk_images.py → harita/masa.jpg (arka plan), halka.png (öndeki halka), isik.png
+  (küreye düşen ışık ve parıltı); Git'te. Kürenin kendisi resimde değil, gölgelendirici aynı ışıkla çizer. Şamdan ve ahşap Poly Haven'dan (CC0), gerisi kodla.
+  Deneme: tools/planet_map_test.gd (gerçek M / Esc, masadan yaklaşma, kuzey, çizimin araziyle hizası, tekerlek, sürükleme, menüyle Esc paylaşımı).
   İtişme (TAMAM): planet/planet_crowd.gd (PlanetCrowd, planet_world "Kalabalik"): characters/crowd.gd'nin küre hali; üst üste
   binen karakterler ağırlığa göre birbirini iter, kimse duvarın / gövdenin içine itilmez, köylü kıpırdamaz. İki yarıçapın
   toplamı vuruş menzilinden (1.6 m) küçük kalmalı (Yüzbaşı 0.65, golem 0.85 m). Deneme: tools/planet_crowd_test.gd (ek "yok":

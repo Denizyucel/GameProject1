@@ -1,9 +1,9 @@
 # Dünya haritası: M açar, M ya da Esc kapatır; açıkken oyun durur (duraklatma menüsü gibi bütünüyle: ağaç ve oyun hızı).
-# Ara sahnede, konuşmada ve mektupta açılmaz. Dünya küre olduğu için harita da küre: ortasında
-# oyuncu, yukarısı ekranın yukarısı (yürürken hangi yöne gidiyorsan haritada da o yön). Tekerlek / iki parmakla açma
-# yakınlaştırır (bütün gezegenden tek kasabaya), sürüklemek (ya da iki parmakla kaydırmak) gezegeni döndürür.
-# Zemini planet_map.gdshader çizer (arazi verisini ekran kartı okur, dünya ikinci kez çizilmez); üstüne buradan
-# yerleşimlerin adları ve oyuncunun oku çizilir. Yer adları planet_regions.json'dan.
+# Ara sahnede, konuşmada ve mektupta açılmaz. Masanın üstünde pirinç ayaklı bir küre; üstünde gezegenin elle çizilmiş eski haritası.
+# Açılınca masadaki küreden oyuncunun yerine yaklaşır. Tekerlek / iki parmakla açma yakınlaştırır (en uzakta masa ve kürenin tamamı),
+# sürüklemek (ya da iki parmakla kaydırmak) küreyi döndürür. Haritanın yukarısı hep kuzey (NORTH).
+# Resmi planet_map.gdshader çizer; çizimin kendisi tools/textures/make_map.mjs'den, masa tools/textures/make_desk.py'den (harita/).
+# Buradan yalnızca yerleşimlerin adları ve oyuncunun oku çizilir. Yer adları planet_regions.json'dan.
 
 class_name PlanetMap
 extends CanvasLayer
@@ -13,41 +13,47 @@ extends CanvasLayer
 
 @onready var ground: ColorRect = $Zemin
 @onready var marks: Control = $Isaretler
+@onready var hint: Label = $Ipucu
 
-# Zemin türlerinin haritadaki renkleri (Planet.GROUND sırası): eski kâğıda yakın, soluk tonlar; yollar ve sokaklar en
-# açık renk, bir bakışta seçilsin
-const COLORS := ["#6f6b4c", "#7a5c3e", "#6b5038", "#4c4638", "#d6bb90", "#b5ad9f", "#d2cab9", "#57563f", "#6c5a62",
-	"#8c7347", "#9c8b6b", "#87817a"]
-const GLOBE_SIZE := 0.44 # yakınlık 1'de gezegenin yarıçapı (ekran yüksekliğine oranı): bütün gezegen görünür
-const MIN_ZOOM := 1.0
-const MAX_ZOOM := 6.0 # daha yakında arazi verisinin 5 m'lik kareleri bulanıklaşıyor
+const NORTH := Vector3(0.31, 0.92, 0.24) # haritanın kuzeyi (make_map.mjs NORTH ile aynı; burada birim değil)
+const DESK_POLE := [20.0, 12.0] # masadaki kürenin ekseni: ekranda sola, bize doğru yatıklığı (derece; make_desk.py POLE ile aynı)
+const DESK_LOW := 0.93 # masadayken kürenin ortası ekranın ortasından bu kadar yarıçap yukarıda (ayağı da görünsün)
+const GLOBE_SIZE := 0.44 # yakınlık 1'de kürenin yarıçapı (ekran yüksekliğine oranı)
+const MIN_ZOOM := 0.455 # masa ve kürenin tamamı
+const MAX_ZOOM := 4.5 # daha yakında çizim bulanıklaşıyor
+const DESK_ZOOM := [0.6, 1.35] # bu iki yakınlık arasında masadan haritaya geçilir: halka kaybolur, küre dikleşir, ışık düzelir
 const ZOOM_STEP := 1.15
 const ZOOM_SMOOTH := 12.0
+const FLY_SMOOTH := 3.6 # açılışta masadan yaklaşma (küçüldükçe yavaşlar)
 const PAN_SPEED := 12.0 # iki parmakla kaydırma: hareketin bir birimi kaç piksel
-const HERO := Color(1.0, 0.38, 0.18) # oyuncu köz kırmızısı (küçük haritayla aynı)
-const OUTLINE := Color(0.05, 0.035, 0.03, 0.9)
-const TOWN := Color(1, 0.86, 0.55) # HUD başlıklarının rengi
-const PLACE := Color(0.93, 0.88, 0.82) # HUD metinlerinin rengi
-const TITLE_FONT := preload("res://fonts/baslik.tres") # kasaba ve köy adları; ötekiler düz yazı (küçükken okunsun)
+const MAX_LATITUDE := 1.3 # küre bundan çok öne / arkaya yatmaz (radyan)
+const HERO := Color(0.80, 0.13, 0.05) # oyuncu: köz kırmızısının kâğıtta okunan koyusu
+const INK := Color(0.17, 0.09, 0.045)
+const PAPER := Color(0.93, 0.79, 0.52, 0.85) # yazıların çevresindeki açık pay: altındaki çizimden ayrılsın
+const TITLE_FONT := preload("res://fonts/baslik.tres") # bütün yer adları
 const REGIONS_PATH := "res://planet/planet_regions.json"
-# Yer türü: [adı görünmeye başladığı yakınlık, yazı boyu, işaretin yarıçapı]. Sıra = öncelik: adlar çakışınca
-# üsttekinin adı yazılır, alttakininki yakınlaşınca çıkar.
+# Yer türü: [adı görünmeye başladığı yakınlık, yazı boyu, çizimin yarı boyu (m; ad altına yazılır)]. Sıra = öncelik: adlar çakışınca
+# üsttekinin adı yazılır, alttakininki yakınlaşınca çıkar. Çizimlerin kendisi make_map.mjs PLACES'te.
 const KINDS := {
-	"cap": [1.0, 34, 7.0],
-	"town": [1.0, 25, 5.0],
-	"village": [1.3, 20, 3.5],
-	"estate": [2.0, 14, 3.0],
-	"abbey": [2.0, 14, 3.0],
-	"light": [2.0, 14, 3.0],
-	"shrine": [2.0, 14, 3.0],
-	"forest": [2.0, 14, 3.0],
+	"cap": [0.8, 34, 34.0],
+	"town": [0.8, 25, 22.0],
+	"village": [1.3, 20, 16.0],
+	"estate": [1.7, 15, 17.0],
+	"abbey": [1.7, 15, 17.0],
+	"light": [1.7, 15, 24.0],
+	"shrine": [1.7, 15, 14.0],
+	"forest": [1.7, 15, 13.0],
 }
 
 var places: Array[Dictionary] = [] # {name, kind, direction}, KINDS sırasıyla
-var center := Vector3.BACK # haritanın ortasındaki yön (gezegenin merkezinden)
-var up := Vector3.UP # haritanın yukarısı (yüzeye teğet)
-var zoom := 2.2
-var zoom_target := 2.2
+var north := NORTH.normalized()
+var latitude := 0.0 # haritanın ortasındaki yer (radyan)
+var longitude := 0.0
+var view := Basis.IDENTITY # ekran (sağ, yukarı, bize doğru) → gezegende yön
+var globe_at := Vector2.ZERO # kürenin ortası (px)
+var zoom := MIN_ZOOM
+var zoom_target := 1.9
+var flying := false # açılışta masadan yaklaşıyor
 var speed := 1.0 # açılmadan önceki oyun hızı
 var last_tick := 0 # yakınlaşma gerçek saatle ilerler (oyun hızı 0)
 
@@ -103,8 +109,10 @@ func can_open() -> bool:
 func open() -> void:
 	if not ground.material.get_shader_parameter("heights"):
 		load_ground()
-	center = player.direction
-	up = PlanetMove.tangent(center, get_viewport().get_camera_3d().global_basis.y)
+	look_at_place(player.direction)
+	zoom = MIN_ZOOM
+	zoom_target = maxf(zoom_target, DESK_ZOOM[1]) # masaya bakarken kapatıldıysa bile harita okunacak kadar yaklaşsın
+	flying = true
 	player.holding = false # fare basılıyken açılırsa bırakıldığını duyamaz: kapanınca kendiliğinden yürümesin
 	speed = HitStop.normal
 	HitStop.normal = 0.0
@@ -124,113 +132,124 @@ func close() -> void:
 	get_tree().paused = false
 
 
-## Arazi verisini gölgelendiriciye ver (ilk açılışta bir kez); küçük haritanın okuduğu dokular
+## Kâğıdın rengi için arazi verisi (küçük haritanın okuduğu doku) ve gürültü (ilk açılışta bir kez)
 func load_ground() -> void:
-	var palette := PackedVector3Array()
-	for html: String in COLORS:
-		var color := Color.html(html)
-		palette.append(Vector3(color.r, color.g, color.b))
-	ground.material.set_shader_parameter("types", planet.data_textures()[0])
 	ground.material.set_shader_parameter("heights", planet.data_textures()[1])
-	ground.material.set_shader_parameter("palette", palette)
-	ground.material.set_shader_parameter("planet_radius", float(planet.radius))
+	ground.material.set_shader_parameter("noise", PlanetMaterials.noise_cube())
+
+
+## Haritanın ortasına bu yönü al
+func look_at_place(direction: Vector3) -> void:
+	latitude = clampf(asin(clampf(direction.dot(north), -1.0, 1.0)), -MAX_LATITUDE, MAX_LATITUDE)
+	longitude = atan2(direction.dot(north.cross(Vector3.BACK).normalized()), direction.dot(meridian(0.0)))
+
+
+## Ekvatorda bu boylamdaki yön
+func meridian(angle: float) -> Vector3:
+	var east := north.cross(Vector3.BACK).normalized()
+	return east * sin(angle) + east.cross(north) * cos(angle)
 
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
-	var delta := (now - last_tick) / 1_000_000.0
+	var delta := minf((now - last_tick) / 1_000_000.0, 0.05) # ilk kare geç gelirse masadan yaklaşma atlanmasın
 	last_tick = now
-	zoom = lerpf(zoom, zoom_target, 1.0 - exp(-ZOOM_SMOOTH * delta))
+	zoom *= pow(zoom_target / zoom, 1.0 - exp(-(FLY_SMOOTH if flying else ZOOM_SMOOTH) * delta))
+	if absf(zoom / zoom_target - 1.0) < 0.01:
+		flying = false
 	update_view()
 
 
 func zoom_by(factor: float) -> void:
+	flying = false
 	zoom_target = clampf(zoom_target * factor, MIN_ZOOM, MAX_ZOOM)
 
 
-## Gezegeni fareyle birlikte döndür: tutulan yer imlecin altında kalır
+## Küreyi fareyle birlikte döndür: tutulan yer imlecin altında kalır
 func drag(pixels: Vector2) -> void:
-	center = (center + (up * pixels.y - right() * pixels.x) / globe_radius()).normalized()
-	up = PlanetMove.tangent(center, up)
+	longitude -= pixels.x / globe_radius() / maxf(cos(latitude), 0.35)
+	latitude = clampf(latitude + pixels.y / globe_radius(), -MAX_LATITUDE, MAX_LATITUDE)
 
 
-func right() -> Vector3:
-	return up.cross(center)
-
-
-## Gezegenin ekrandaki yarıçapı (px)
+## Kürenin ekrandaki yarıçapı (px)
 func globe_radius() -> float:
 	return ground.size.y * GLOBE_SIZE * zoom
 
 
+## 0: masadaki küre, 1: harita okunuyor
+func reading() -> float:
+	return smoothstep(DESK_ZOOM[0], DESK_ZOOM[1], zoom)
+
+
 func update_view() -> void:
+	var near := reading()
+	# Okurken: ortada (latitude, longitude), yukarısı kuzey. Masada: küre kendi eksenine takılı, yalnızca o eksende döner.
+	var front := meridian(longitude)
+	var center := (front * cos(latitude) + north * sin(latitude)).normalized()
+	var up := PlanetMove.tangent(center, north)
+	var roll := deg_to_rad(DESK_POLE[0])
+	var lean := deg_to_rad(DESK_POLE[1])
+	var pole := Vector3(-sin(roll) * cos(lean), cos(roll) * cos(lean), sin(lean)) # ekranda
+	var toward := (Vector3.BACK - pole * pole.z).normalized()
+	var on_desk := Basis(north.cross(front), north, front) * Basis(pole.cross(toward), pole, toward).transposed()
+	view = Basis(on_desk.get_rotation_quaternion().slerp(Basis(up.cross(center), up, center).get_rotation_quaternion(), near))
+	globe_at = ground.size * 0.5 - Vector2(0, globe_radius() * DESK_LOW * (1.0 - near))
 	var material: ShaderMaterial = ground.material
 	material.set_shader_parameter("area", ground.size)
+	material.set_shader_parameter("globe_at", globe_at)
 	material.set_shader_parameter("globe_px", globe_radius())
-	material.set_shader_parameter("center", center)
-	material.set_shader_parameter("right_dir", right())
-	material.set_shader_parameter("up_dir", up)
+	material.set_shader_parameter("view", view)
+	material.set_shader_parameter("ring", 1.0 - smoothstep(0.0, 0.16, near))
+	material.set_shader_parameter("reading", near)
 	marks.queue_redraw()
 
 
 ## Gezegendeki bir yönün haritadaki yeri (px)
 func to_map(direction: Vector3) -> Vector2:
-	return marks.size * 0.5 + Vector2(direction.dot(right()), -direction.dot(up)) * globe_radius()
+	var seen := direction * view # view'in tersi: gezegende yön → ekran
+	return globe_at + Vector2(seen.x, -seen.y) * globe_radius()
 
 
-## Yerleşimlerin işaretleri ve adları, sonra oyuncu (hepsinin üstünde)
+## Yön küre üstünde bize ne kadar dönük (1 ortada, 0 kenarda, eksi arkada)
+func facing(direction: Vector3) -> float:
+	return direction.dot(view.z)
+
+
+## Yerleşimlerin adları (mürekkeple, çizimin altına), sonra oyuncu (hepsinin üstünde)
 func draw_marks() -> void:
 	var screen := Rect2(Vector2.ZERO, marks.size)
-	var taken: Array[Rect2] = [] # yazılan adların yerleri: üst üste binmesinler
+	var metre := globe_radius() / planet.radius
+	var taken: Array[Rect2] = [hint.get_rect()] # yazılan adların (ve alttaki ipucunun) yerleri: üst üste binmesinler
 	var hero_box := Rect2(to_map(player.direction), Vector2.ZERO).grow(14.0) # oyuncunun oku
 	for place in places:
-		if place["direction"].dot(center) < 0.2: # gezegenin arka yüzünde ya da kenarında
-			continue
-		var at := to_map(place["direction"])
-		if not screen.has_point(at):
-			continue
 		var kind: Array = KINDS[place["kind"]]
-		var named: bool = place["kind"] in ["cap", "town", "village"]
-		var color := TOWN if place["kind"] in ["cap", "town"] else PLACE
-		draw_place(at, kind[2], color, named)
-		if zoom < kind[0]:
+		var shown := smoothstep(kind[0] * 0.9, kind[0] * 1.1, zoom) * smoothstep(0.42, 0.6, facing(place["direction"]))
+		var at := to_map(place["direction"])
+		if shown <= 0.0 or not screen.has_point(at):
 			continue
 		var title := tr(place["name"])
-		var font: Font = TITLE_FONT if named else ThemeDB.fallback_font
-		var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1])
-		var box := Rect2(at + Vector2(-text_size.x * 0.5, kind[2] + 2.0), text_size)
-		if box.intersects(hero_box): # ad okun altında kalmasın: üste yazılır
-			box.position.y = minf(at.y - kind[2], hero_box.position.y) - 2.0 - text_size.y
+		var text_size := TITLE_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1])
+		var box := Rect2(at + Vector2(-text_size.x * 0.5, kind[2] * metre + 1.0), text_size)
+		if box.intersects(hero_box): # ad okun altında kalmasın: çizimin üstüne yazılır
+			box.position.y = minf(at.y - kind[2] * metre, hero_box.position.y) - 2.0 - text_size.y
 		if taken.any(func(other: Rect2) -> bool: return other.intersects(box)):
 			continue
 		taken.append(box)
-		var baseline := box.position + Vector2(0, font.get_ascent(kind[1]))
-		marks.draw_string_outline(font, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1], 6, OUTLINE)
-		marks.draw_string(font, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1], color)
-	if player.direction.dot(center) > 0:
+		var baseline := box.position + Vector2(0, TITLE_FONT.get_ascent(kind[1]))
+		marks.draw_string_outline(TITLE_FONT, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1], 7, Color(PAPER, PAPER.a * shown))
+		marks.draw_string(TITLE_FONT, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1], Color(INK, shown))
+	if facing(player.direction) > 0:
 		draw_player()
 
 
-## Yerleşim işareti: kasaba ve köylerde dolu baklava, ötekilerde (malikâne, manastır, fener...) içi boş halka
-func draw_place(at: Vector2, radius: float, color: Color, filled: bool) -> void:
-	if filled:
-		marks.draw_colored_polygon(diamond(at, radius + 2.0), OUTLINE)
-		marks.draw_colored_polygon(diamond(at, radius), color)
-	else:
-		marks.draw_circle(at, radius + 1.5, OUTLINE)
-		marks.draw_arc(at, radius, 0, TAU, 20, color, 1.5, true)
-
-
-func diamond(at: Vector2, radius: float) -> PackedVector2Array:
-	return PackedVector2Array([at + Vector2(0, -radius), at + Vector2(radius, 0), at + Vector2(0, radius), at + Vector2(-radius, 0)])
-
-
-## Oyuncu: baktığı yöne dönük köz kırmızısı ok
+## Oyuncu: baktığı yöne dönük kırmızı ok
 func draw_player() -> void:
 	var at := to_map(player.direction)
-	var ahead := Vector2(player.facing.dot(right()), -player.facing.dot(up)).normalized()
+	var ahead := (to_map((player.direction + player.facing * 0.01).normalized()) - at).normalized()
 	var side := Vector2(-ahead.y, ahead.x)
+	var size := lerpf(0.6, 1.0, reading())
 	var arrow := func(s: float) -> PackedVector2Array:
-		return PackedVector2Array([at + ahead * 13.0 * s, at - ahead * 8.0 * s + side * 9.0 * s, at - ahead * 4.0 * s, at - ahead * 8.0 * s - side * 9.0 * s])
-	marks.draw_colored_polygon(arrow.call(1.35), OUTLINE)
-	marks.draw_colored_polygon(arrow.call(1.0), HERO)
+		return PackedVector2Array([at + ahead * 14.0 * s, at - ahead * 9.0 * s + side * 9.5 * s, at - ahead * 4.5 * s, at - ahead * 9.0 * s - side * 9.5 * s])
+	marks.draw_colored_polygon(arrow.call(1.5 * size), INK)
+	marks.draw_colored_polygon(arrow.call(1.28 * size), PAPER)
+	marks.draw_colored_polygon(arrow.call(size), HERO)
