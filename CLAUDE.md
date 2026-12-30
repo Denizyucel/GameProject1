@@ -450,7 +450,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   İlk açılışta donma ve bekleme (TAMAM; kullanıcı istedi): ekran kartı bir görünüşü (gölgelendirici + şekil türü) ilk kez çizerken onu derler, oyun o
   sırada durur (macOS sonucu saklar: ikinci açılışta görünmez). Oyunu ilk kez açan birinde menü 26 sn'de, dünya Yeni Oyun'dan 124 sn sonra geliyordu; yolda altın at 6,
   kulenin yükselişi 9, tırmanışa giriş 11 sn donduruyordu. Şimdi menü 13 sn, dünya 29 sn (22'si ilerleme çubuğuyla). Üç parçası var:
-  1) planet/isinma.scn (katalog, 170 KB, Git'te) hikâyede ve açılış filminde görünen 182 görünüşün tek üçgenlik örneğini tutar. planet/planet_prepare.gd (PlanetPrepare; main_menu.gd
+  1) planet/isinma.scn (katalog, 170 KB, Git'te) hikâyede ve açılış filminde görünen 183 görünüşün tek üçgenlik örneğini tutar. planet/planet_prepare.gd (PlanetPrepare; main_menu.gd
   prepare()) onları "Yükleniyor" ekranının arkasında grup grup derletir; katalog menüdeyken okunur; sonraki açılışlarda ~1 sn. Menüden geçilmezse (F6, denemeler) aynı işi
   oyun sırasında planet/planet_warm.gd (PlanetWarm, "Isinma") yapar. Malzemeleri static kept'te durur: silinirse derlenen de gider.
   2) Pakette GODOT_MTL_SHADER_LOAD_STRATEGY=lazy (export_presets.cfg additional_plist_content, LSEnvironment): Godot yalnızca kullanılan gölgelendiricileri derletir. Yalnızca
@@ -461,7 +461,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   birkaç saniye kapkara çiziliyordu. Ortam gölgesi (SSAO) gibi efektler ona ihtiyaç duyar: eklenecekse önce bunu düşün. Bu tür hatalar ikinci açılışta görünmez: görüntüyü boş önbellekle de denetle.
   Paketin günlüğündeki "Not enough bytes for uniform in shader container" zararsız: Godot'nun hacimli sisi paketten okunamayınca kaynağından derleniyor.
   YENİ DÜŞMAN, EFEKT YA DA GÖLGELENDİRİCİ EKLEYİNCE katalogu yenile: `godot/tools/looks.sh <boş klasör>` (~2,5 dk; bölümlerin denemelerini penceresiz oynatır;
-  tek deneme de verilebilir: `... "wolf"`, bulduğu kataloga eklenir). Yeni bir bölümün denemesini looks.sh'nin listesine yaz.
+  tek deneme de verilebilir: `... "wolf"`, bulduğu kataloga eklenir). Pakete girmeyen dosyaların (deneme parkuru) görünüşlerini looks_merge.gd atlar: biri kalırsa pakette katalog hiç açılmıyor. Yeni bir bölümün denemesini looks.sh'nin listesine yaz.
   Ölçmek: `godot/tools/cold.sh <klasör> <ad> 320 izle <deneme> [ekleri]` (Godot'nun yeni kimlikli bir kopyasını boş önbellekle açar, hazırlık ekranından sonra denemeyi
   oynatır, 60 ms'den uzun kareleri "DONMA" diye yazar; ilk çalıştırma ~2 dk; aynı adla hikâyenin sırasıyla oynatılırsa ilk oynayanın gördüğü çıkar; senin kaydına dokunmaz);
   bitince `cold.sh <klasör> sil`.
