@@ -613,6 +613,14 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   GROUND sırası), tepe gölgesini ve kıyı çizgisini çizer. Yer adları planet_regions.json'dan, tr() ile (İngilizceleri metinler.csv'de; check.mjs adları
   planet_core.mjs NAMES'ten denetler). KINDS: türe göre adın göründüğü yakınlık, yazı boyu, işaret boyu; sırası öncelik (çakışan adda üstteki yazılır).
   Görev hedefini göstermez. Deneme: tools/planet_map_test.gd (gerçek M / Esc, yönler, tekerlek, sürükleme, durdurma, menüyle Esc paylaşımı).
+  İşaret ve rota, GPS (TAMAM; kullanıcı istedi): haritaya tık (8 px'ten az kayarak) işaret koyar ya da taşır, işarete tık kaldırır, bir yerin adına ya da
+  işaretine tık o yerin ortasını seçer; denize konmaz. planet/planet_navigator.gd (PlanetNavigator, planet_world "Navigasyon"): işaret, kalan rota ve kuralları
+  (12 m kala varılır, 16 m sapınca yeniden aranır); iki harita da kırmızı şeridi buradan okuyup çizer (draw_route; tekneyle geçilen yer kesik çizgi). Küçük
+  haritada kalan yol yazar, işaret dışarıdaysa kenarda kırmızı ok. planet/planet_route.gd (PlanetRoute): gezegen boyunda yol bulma: arazinin her ikinci
+  köşesi bir nokta (~88 bin, ~70 MB), AStar3D; yol ucuz, ev / duvar / yamaç pahalı, deniz ve 45°'den dik yer kapalı, tekne (PlanetActTwo.shores) ucuz bir bağ. Ağ ilk
+  işarette arka planda kurulur (0,5-0,9 sn, oyun durmaz), sonraki aramalar 1-80 ms. Ağ 10 m'lik: şerit yerleşimlerde bir evin köşesinden geçebilir.
+  Başka adada "Oraya karadan yol yok": işaret kalır, şerit çizilmez. Mahzende ve kulenin içinde (indoors) gizli. Kayıtta "pin". Şeridin bedeli kare başına 0,03 ms.
+  Deneme: tools/planet_pin_test.gd -- <klasör> <kurallar | resim> (kurallar --headless ile; ~10 / ~20 sn).
   İtişme (TAMAM): planet/planet_crowd.gd (PlanetCrowd, planet_world "Kalabalik"): characters/crowd.gd'nin küre hali; üst üste
   binen karakterler ağırlığa göre birbirini iter, kimse duvarın / gövdenin içine itilmez, köylü kıpırdamaz. İki yarıçapın
   toplamı vuruş menzilinden (1.6 m) küçük kalmalı (Yüzbaşı 0.65, golem 0.85 m). Deneme: tools/planet_crowd_test.gd (ek "yok":

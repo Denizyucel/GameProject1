@@ -8,7 +8,7 @@
 
 extends SceneTree
 
-const SIDE := ["act", "stop", "gold", "memories", "tower", "max_health", "max_mana", "golem", "golem_up", "skeletons", "groups", "wolves", "square", "mother", "names", "champion", "horse", "quests"]
+const SIDE := ["act", "stop", "gold", "memories", "tower", "max_health", "max_mana", "golem", "golem_up", "skeletons", "groups", "wolves", "square", "mother", "names", "champion", "horse", "quests", "pin"]
 
 var folder := ""
 var bad := 0
@@ -50,6 +50,7 @@ func wait(seconds: float) -> void:
 
 func chapter(act: int) -> void:
 	var world := build(act)
+	(world.get_node("Navigasyon") as PlanetNavigator).set_pin((world.get_node("Hikaye") as PlanetStory).places["Ashford"])
 	await wait(4.5)
 	await compare("%2d" % act, world)
 
@@ -141,6 +142,7 @@ func act_one() -> void:
 	player.raise_max_mana(PlanetLetter.REWARD)
 	world.add_minion(world.free_spot(player.direction))
 	world.add_minion(world.free_spot(player.direction))
+	(world.get_node("Navigasyon") as PlanetNavigator).set_pin(story.places["Son Işık Feneri"]) # haritada işaret
 	await wait(2.5)
 	await compare("koy", world)
 	# Şampiyon yenilmiş, golem kazanılmış, Sisli Orman'da

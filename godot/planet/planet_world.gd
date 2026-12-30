@@ -145,6 +145,10 @@ func _ready() -> void:
 	forest_mist.name = "OrmanSisi"
 	forest_mist.world = self
 	add_child(forest_mist)
+	var navigator := PlanetNavigator.new() # haritadaki işaret ve kırmızı rota
+	navigator.name = "Navigasyon"
+	navigator.world = self
+	add_child(navigator)
 	if arena:
 		place_enemies()
 		return

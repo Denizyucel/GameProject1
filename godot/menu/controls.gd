@@ -21,7 +21,7 @@ const KEYS := [
 	["Sol tuşla sürükle · Q E", "Kamerayı döndür"],
 	["Tekerlek", "Yakınlaş · uzaklaş"],
 	["V", "Kamera: izometrik / omuz üstü"],
-	["M", "Dünya haritası"],
+	["M", "Dünya haritası · yol tarifi"],
 	["Esc", "Bu menü · konuşmayı geç"],
 ]
 const KEY_COLOR := Color(1.0, 0.62, 0.4) # köz

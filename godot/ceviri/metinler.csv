@@ -74,7 +74,7 @@ Kamerayı döndür,,Turn the camera,Kontroller
 Tekerlek,,Mouse wheel,Kontroller
 Yakınlaş · uzaklaş,,Zoom in · out,Kontroller
 Kamera: izometrik / omuz üstü,,Camera: isometric / over the shoulder,Kontroller
-Dünya haritası,,World map,Kontroller
+Dünya haritası · yol tarifi,,World map · directions,Kontroller
 Bu menü · konuşmayı geç,,This menu · skip a conversation,Kontroller
 Öldün,,You Died,Oyun ekranı
 Görevler,,Quests,Oyun ekranı
@@ -411,7 +411,14 @@ Toynak sesi bütün şehri uyandırır. Yürüyeceğim.,,Hoofbeats would wake th
 Bu merdivenlerden o inemez.,,It can’t take these stairs.,At mahzene inmez
 Buradan sonrasını yürüyeceğim.,,I’ll walk from here.,At kulenin avlusuna girmez
 Köz atını çağır · gönder,,Call or dismiss the ember horse,Kontroller
-Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat,,Wheel: zoom    Drag: rotate    M / Esc: close,Dünya haritası
+"Tık: işaret koy, taşı    İşarete tık: kaldır    Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat",,"Click: place or move pin    Click pin: remove    Wheel: zoom    Drag: rotate    M / Esc: close",Dünya haritası
+Rota aranıyor…,,Finding a route…,Dünya haritası
+Rota: %d m,,Route: %d m,Dünya haritası
+"Rota: %d m, tekneyle",,"Route: %d m, by boat",Dünya haritası
+Oraya karadan yol yok,,There is no way there by land,Dünya haritası
+Rota dışarı çıkınca çizilir,,The route appears once you are outside,Dünya haritası
+Denize işaret konmaz,,You cannot place a pin in the sea,Dünya haritası
+İşaretlediğin yere vardın.,,You have reached your pin.,Küçük harita
 Thornfield Malikânesi,,Thornfield Manor,Dünya haritası
 Ashcombe Konağı,,Ashcombe Hall,Dünya haritası
 Netherby Konağı,,Netherby Hall,Dünya haritası
