@@ -18,6 +18,7 @@ const KNEE := Vector3(0.9, 0.2, 1.0) # dizin baktığı yön
 const HEEL := -0.18 # ayak ucu yukarı (radyan)
 const REINS := Vector3(0.1, 0.36, 0.3) # dizgini tutan sol el
 const SWORD_HAND := Vector3(-0.33, 0.24, 0.26) # kılıcı tutan sağ el: uyluğunun üstünde
+const FREE_HAND := Vector3(-0.09, 0.35, 0.27) # kılıç kınındayken sağ el de dizginde
 const BLADE := Vector3(-0.1, 1.0, -0.16) # namlu omzunun yanından yukarı bakar
 const ELBOW := {"Left": Vector3(0.5, -0.5, -0.7), "Right": Vector3(-0.6, -0.2, -0.9)}
 # --- Binme: [sn, yer]; saat 0 → CLOCK (tools/build_mount.gd LENGTH ile aynı). NEAR: üzengiye basan ayak, FAR: sağrının üstünden aşan ayak
@@ -91,6 +92,7 @@ func _process_modification() -> void:
 	if skeleton == null or horse == null:
 		return
 	var time := progress * CLOCK
+	var armed: bool = horse.rider == null or horse.rider.sheath.in_hand()
 	if time < SETTLE:
 		for bone in standing.size():
 			skeleton.set_bone_pose_rotation(bone, standing[bone].slerp(skeleton.get_bone_pose_rotation(bone), smoothstep(0.0, SETTLE, time)))
@@ -144,11 +146,12 @@ func _process_modification() -> void:
 		skeleton.set_bone_global_pose(skeleton.find_bone("mixamorig_%sFoot" % name), sole)
 		way = []
 		add_keys(way, FRONT_HAND if near else BACK_HAND)
-		way.append([2.24, REINS if x > 0 else SWORD_HAND])
+		way.append([2.24, REINS if x > 0 else SWORD_HAND if armed else FREE_HAND])
 		var grip: Array = GRIP[0 if near else 1]
 		var hand := pose(skeleton, name + "Hand").origin
 		limb(skeleton, [name + "Arm", name + "ForeArm", name + "Hand"], hand.lerp(into * along(way, time), smoothstep(grip[0], grip[1], time)), into.basis * (ELBOW[name] as Vector3), Vector3.FORWARD, sit)
-	hold_sword(skeleton, into.basis, smoothstep(0.15, 0.6, time))
+	if armed:
+		hold_sword(skeleton, into.basis, smoothstep(0.15, 0.6, time))
 	drape(skeleton, into.basis, smoothstep(1.45, 2.2, time))
 
 
@@ -212,13 +215,13 @@ func drape(skeleton: Skeleton3D, into: Basis, how_far: float) -> void:
 			skeleton.set_bone_global_pose(bone, now)
 
 
-func pose(skeleton: Skeleton3D, bone: String) -> Transform3D:
+static func pose(skeleton: Skeleton3D, bone: String) -> Transform3D:
 	return skeleton.get_bone_global_pose(skeleton.find_bone("mixamorig_" + bone))
 
 
 ## Üç kemikli uzvu (uyluk, baldır, ayak) ucu target'a varacak biçimde bük. Eklem, o anki duruşta baktığı yönden (posed 0) pole yönüne (posed 1) çıkar.
 ## was: dinlenme halinde eklemin baktığı yön (diz öne, dirsek arkaya). Hepsi iskeletin uzayında
-func limb(skeleton: Skeleton3D, bones: Array, target: Vector3, pole: Vector3, was: Vector3, posed: float) -> void:
+static func limb(skeleton: Skeleton3D, bones: Array, target: Vector3, pole: Vector3, was: Vector3, posed: float) -> void:
 	var upper := pose(skeleton, bones[0])
 	var lower := pose(skeleton, bones[1])
 	var end := pose(skeleton, bones[2])
@@ -245,7 +248,7 @@ func limb(skeleton: Skeleton3D, bones: Array, target: Vector3, pole: Vector3, wa
 
 
 ## old yönündeki (eklemi was'a bakan) kemiği new yönüne, menteşesi hinge olacak biçimde çeviren dönüş
-func turned(old: Vector3, was: Vector3, new: Vector3, hinge: Vector3) -> Quaternion:
+static func turned(old: Vector3, was: Vector3, new: Vector3, hinge: Vector3) -> Quaternion:
 	var make := func(along: Vector3, across: Vector3) -> Quaternion:
 		return Basis(across, along, across.cross(along)).get_rotation_quaternion()
 	var old_way := old.normalized()

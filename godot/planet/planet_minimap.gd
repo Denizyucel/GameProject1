@@ -1,7 +1,7 @@
 # Gezegenin küçük haritası (sağ üst): eski hud/minimap.gd'yi GENİŞLETİR; oyuncu oku, düşman / iskelet / köylü noktaları ve
 # çerçeve oradan. Farkı: dünya düz değil. "Yukarı" karakterin yeri olduğu için her nokta karakterin yüzeyine teğet düzleme
 # yatırılır (to_map); zemin navmesh resmi yerine arazi verisinden ekran kartında boyanır (planet_minimap.gdshader), üstüne
-# yapıların tabanları çizilir. Hedef harita dışındaysa kenarda dışa bakan bir ok olur. Haritanın yukarısı = ekranın ilerisi.
+# yapıların tabanları, onların üstüne haritada konan işarete giden kırmızı şerit (planet_navigator.gd) çizilir. Hedef harita dışındaysa kenarda dışa bakan bir ok olur. Haritanın yukarısı = ekranın ilerisi.
 # planet_walk.tscn'de HUD/Harita'nın betiği olarak takılı.
 
 extends "res://hud/minimap.gd"
@@ -18,6 +18,9 @@ const GROUND_SHADER := preload("res://planet/planet_minimap.gdshader")
 const ROADS := ["d", "c", "f"] # yol ve döşemeler haritada açık renkli: yön bulmaya yarasın
 const ROAD_COLOR := Color(0.66, 0.57, 0.44)
 const GROUND_DARKEN := 0.75
+const STRIP := 3.5 # rotanın kalınlığı (px)
+const LEFT_SIZE := 13 # kalan yolun yazısı
+const LEFT_COLOR := Color(1.0, 0.85, 0.8)
 
 var planet: Planet
 var objects: PlanetObjects
@@ -129,8 +132,53 @@ func _draw() -> void:
 	if planet.spiral: # kulenin içi: merdivenin iki kenarı
 		for edge: float in [planet.spiral.walk.x, planet.spiral.wall]:
 			draw_arc(to_map(planet.spiral.at * player.global_position.length()), edge * size.x / DIAMETER, 0, TAU, SEGMENTS, STAIR_LINE, 1.5, true)
+	draw_route(round_edge)
 	draw_markers(radius)
+	draw_pin(radius)
 	draw_arc(center, radius - 1.0, 0, TAU, SEGMENTS, BORDER, 3.0, true)
+
+
+## Haritada konan işarete giden kırmızı şerit; denizi geçen parça kesik. İçerideyken (mahzen, kule) çizilmez
+func draw_route(round_edge: PackedVector2Array) -> void:
+	var navigator := PlanetNavigator.active
+	if navigator == null or navigator.pin == Vector3.ZERO or navigator.indoors():
+		return
+	var lines: Array[PackedVector2Array] = []
+	for strip: Array in navigator.strips():
+		var line := PackedVector2Array()
+		for at: Vector3 in strip[0]:
+			if at.distance_to(player.direction) * planet.radius > DIAMETER: # haritadan çok uzakta: gerisi çizilmez
+				break
+			line.append(to_map(at * planet.radius))
+		if strip[1]:
+			for i in range(0, line.size() - 1, 2):
+				lines.append(line.slice(i, i + 2))
+		elif line.size() > 1:
+			lines.append(line)
+	for edge: bool in [true, false]: # önce koyu kenarı, sonra kendisi
+		for line in lines:
+			for part in Geometry2D.intersect_polyline_with_polygon(line, round_edge):
+				draw_polyline(part, PlanetNavigator.ROUTE_EDGE if edge else PlanetNavigator.ROUTE_COLOR, STRIP + 2.0 if edge else STRIP, true)
+
+
+## İşaret: haritadaysa iğne, dışındaysa kenarda ona bakan kırmızı ok; altta kalan yol
+func draw_pin(radius: float) -> void:
+	var navigator := PlanetNavigator.active
+	if navigator == null or navigator.pin == Vector3.ZERO or navigator.indoors():
+		return
+	var at := to_map(navigator.pin * planet.radius)
+	if at.distance_to(size * 0.5) <= radius - 5.0:
+		PlanetNavigator.draw_pin(self, at, 0.62)
+	else:
+		draw_edge_arrow(at, radius - 5.0, PlanetNavigator.ROUTE_COLOR, 1.25)
+	if navigator.state != PlanetNavigator.READY:
+		return
+	var text := "%d m" % (roundi(navigator.left / 5.0) * 5)
+	var font := ThemeDB.fallback_font
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LEFT_SIZE).x
+	var line := Vector2((size.x - wide) * 0.5, size.y - 12.0)
+	draw_string_outline(font, line, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LEFT_SIZE, 5, Color(0, 0, 0, 0.85))
+	draw_string(font, line, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LEFT_SIZE, LEFT_COLOR)
 
 
 ## Görev hedefi: haritadaysa halka, dışındaysa kenarda o yöne bakan ok
@@ -139,7 +187,14 @@ func draw_target(at: Vector2, limit: float) -> void:
 	if at.distance_to(center) <= limit:
 		super.draw_target(at, limit)
 		return
+	draw_edge_arrow(at, limit, TARGET, 1.0)
+
+
+## Haritanın dışında kalan bir yere kenardan bakan ok
+func draw_edge_arrow(at: Vector2, limit: float, color: Color, scale_by: float) -> void:
+	var center := size * 0.5
 	var out := (at - center).normalized()
-	var side := Vector2(-out.y, out.x)
+	var side := Vector2(-out.y, out.x) * scale_by
 	var tip := center + out * (limit + 1.0 + sin(Time.get_ticks_msec() / 250.0))
-	draw_colored_polygon(PackedVector2Array([tip, tip - out * 11.0 + side * 6.5, tip - out * 8.0, tip - out * 11.0 - side * 6.5]), TARGET)
+	out *= scale_by
+	draw_colored_polygon(PackedVector2Array([tip, tip - out * 11.0 + side * 6.5, tip - out * 8.0, tip - out * 11.0 - side * 6.5]), color)

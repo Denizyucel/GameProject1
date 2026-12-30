@@ -217,3 +217,8 @@ RightFoot
 Light3D
 macOS
 sleep 3; kill -9 %d 2>/dev/null
+Shoulder
+Yuruyus
+Kin
+sheath sword 1
+draw sword 1

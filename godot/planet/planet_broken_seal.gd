@@ -210,6 +210,7 @@ func strike() -> void:
 
 ## Mühre giren kılıç: elindekinin aynısı, ama yeri sahneye göre
 func add_sword(hilt: Vector3, tip: Vector3, up: Vector3) -> Node3D:
+	(world.player as PlanetPlayer).sheath.snap(true) # kınındaki görünmesin
 	(world.player as PlanetPlayer).sword.visible = false
 	var holder := Node3D.new()
 	add_child(holder)
@@ -289,6 +290,7 @@ func lay_down() -> void:
 	player.apply_transform()
 	player.animation_player.play("hareket/idle", 0.0)
 	player.animation_player.speed_scale = 0.8
+	player.sheath.snap(true)
 	player.sword.visible = false
 	prepare_hers()
 	her_pose.aims = []

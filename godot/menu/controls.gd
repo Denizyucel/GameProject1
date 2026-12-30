@@ -5,13 +5,15 @@ extends PanelContainer
 signal closed
 
 const KEYS := [
-	["Sol tık", "Yürü · düşmana saldır"],
+	["Sol tık", "Oraya git · düşmana saldır"],
 	["Art arda tık", "Vuruş zinciri: üçüncüsü yere serer"],
 	["F", "Darbeyi karşıla (pençe parlayınca)"],
-	["Sol tık (basılı)", "Farenin peşinden yürü"],
-	["W A S D", "Yürü"],
+	["Sol tık (basılı)", "Farenin peşinden koş"],
+	["W A S D", "Koş"],
+	["Shift (basılı)", "Daha hızlı koş"],
+	["R", "Yürümeye · koşmaya geç"],
 	["Boşluk", "Takla at, darbeden kaç · attan in"],
-	["Shift + sol tık", "Yerinde kılıç vuruşu"],
+	["Shift + sol tık", "Dururken yerinde kılıç vuruşu"],
 	["Sağ tık", "Kemik mızrağı"],
 	["1", "Yakındaki cesetten iskelet kaldır"],
 	["2", "Kemik golemini çağır (kazanılınca)"],
@@ -19,7 +21,7 @@ const KEYS := [
 	["Sol tuşla sürükle · Q E", "Kamerayı döndür"],
 	["Tekerlek", "Yakınlaş · uzaklaş"],
 	["V", "Kamera: izometrik / omuz üstü"],
-	["M", "Dünya haritası"],
+	["M", "Dünya haritası · yol tarifi"],
 	["Esc", "Bu menü · konuşmayı geç"],
 ]
 const KEY_COLOR := Color(1.0, 0.62, 0.4) # köz

@@ -3,7 +3,9 @@
 # Açılınca masadaki küreden oyuncunun yerine yaklaşır. Tekerlek / iki parmakla açma yakınlaştırır (en uzakta masa ve kürenin tamamı),
 # sürüklemek (ya da iki parmakla kaydırmak) küreyi döndürür. Haritanın yukarısı hep kuzey (NORTH).
 # Resmi planet_map.gdshader çizer; çizimin kendisi tools/textures/make_map.mjs'den, masa tools/textures/make_desk.py'den (harita/).
-# Buradan yalnızca yerleşimlerin adları ve oyuncunun oku çizilir. Yer adları planet_regions.json'dan.
+# Buradan yalnızca yerleşimlerin adları, rota, işaret ve oyuncunun oku çizilir. Yer adları planet_regions.json'dan.
+# Tık (sürüklemeden) işaret koyar ya da işareti oraya taşır, işaretin kendisine tık kaldırır; bir yerin adına ya da çizimine tık o yerin
+# ortasını seçer. İşaret ve ona giden rota (kırmızı şerit; tekneyle geçilen yer kesik çizgi) planet_navigator.gd'de durur, burada çizilir.
 
 class_name PlanetMap
 extends CanvasLayer
@@ -14,6 +16,7 @@ extends CanvasLayer
 @onready var ground: ColorRect = $Zemin
 @onready var marks: Control = $Isaretler
 @onready var hint: Label = $Ipucu
+@onready var status: Label = $Durum # işaretin / rotanın durumu
 
 const NORTH := Vector3(0.31, 0.92, 0.24) # haritanın kuzeyi (make_map.mjs NORTH ile aynı; burada birim değil)
 const DESK_POLE := [20.0, 12.0] # masadaki kürenin ekseni: ekranda sola, bize doğru yatıklığı (derece; make_desk.py POLE ile aynı)
@@ -26,6 +29,18 @@ const ZOOM_STEP := 1.15
 const ZOOM_SMOOTH := 12.0
 const FLY_SMOOTH := 3.6 # açılışta masadan yaklaşma (küçüldükçe yavaşlar)
 const PAN_SPEED := 12.0 # iki parmakla kaydırma: hareketin bir birimi kaç piksel
+const CLICK_SLIP := 8.0 # basılıyken fare toplam bundan az kaydıysa tıktır, işaret koyar (px); çoksa sürükleme
+const PICK_PLACE := 14.0 # yerin ortasına en az bu kadar yakın tık o yeri seçer (px; yakında çizimin kendi boyu)
+const PICK_PIN := 17.0
+const EDGE := 0.2 # yerler gezegenin arka yüzünde ve tam kenarında gösterilmez (yönün haritanın ortasıyla açısının kosinüsü)
+const STRIP := 4.5 # rotanın kalınlığı (px)
+const NOTE_TIME := 2500 # "Denize işaret konmaz" yazısının süresi (ms)
+const SEARCHING_TEXT := "Rota aranıyor…"
+const ROUTE_TEXT := "Rota: %d m"
+const FERRY_TEXT := "Rota: %d m, tekneyle"
+const NO_WAY_TEXT := "Oraya karadan yol yok"
+const INDOORS_TEXT := "Rota dışarı çıkınca çizilir"
+const SEA_TEXT := "Denize işaret konmaz"
 const MAX_LATITUDE := 1.3 # küre bundan çok öne / arkaya yatmaz (radyan)
 const HERO := Color(0.80, 0.13, 0.05) # oyuncu: köz kırmızısının kâğıtta okunan koyusu
 const INK := Color(0.17, 0.09, 0.045)
@@ -56,6 +71,10 @@ var zoom_target := 1.9
 var flying := false # açılışta masadan yaklaşıyor
 var speed := 1.0 # açılmadan önceki oyun hızı
 var last_tick := 0 # yakınlaşma gerçek saatle ilerler (oyun hızı 0)
+var pressed := false # sol tuşa harita açıkken basıldı
+var slipped := 0.0 # o basışta fare toplam ne kadar kaydı (px)
+var titles: Array = [] # ekrandaki yer adları: [Rect2, yerin yönü] (çizerken dolar); ada tık o yeri seçer
+var note_until := 0 # SEA_TEXT bu ana kadar yazar (ms)
 
 
 func _ready() -> void:
@@ -81,11 +100,23 @@ func _unhandled_input(event: InputEvent) -> void:
 				close()
 			elif can_open():
 				open()
-			return
-	if not visible:
+
+
+## Fare: haritanın altındaki arayüz (kamera düğmesi, küreler) duymasın diye ondan önce alınır
+func _input(event: InputEvent) -> void:
+	if not visible or not (event is InputEventMouse or event is InputEventGesture):
 		return
+	get_viewport().set_input_as_handled()
 	var button := event as InputEventMouseButton
-	if button and button.pressed:
+	if button and button.button_index == MOUSE_BUTTON_LEFT:
+		if button.pressed:
+			pressed = not button.double_click # çift tıkın ikincisi, birincinin koyduğu işareti kaldırmasın
+			slipped = 0.0
+		elif pressed:
+			pressed = false
+			if slipped < CLICK_SLIP:
+				click(button.position)
+	elif button and button.pressed:
 		if button.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_by(ZOOM_STEP)
 		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -95,7 +126,34 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventPanGesture:
 		drag(-event.delta * PAN_SPEED)
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		slipped += event.relative.length()
 		drag(event.relative)
+
+
+## İşaret koy, taşı ya da kaldır
+func click(at: Vector2) -> void:
+	var navigator := PlanetNavigator.active
+	if navigator == null:
+		return
+	if navigator.pin != Vector3.ZERO and facing(navigator.pin) > 0.0 and at.distance_to(to_map(navigator.pin) - Vector2(0, 14)) < PICK_PIN:
+		navigator.clear_pin()
+		return
+	var spot := from_map(at)
+	for title: Array in titles:
+		if (title[0] as Rect2).has_point(at):
+			spot = title[1]
+	for place in places:
+		var reach := maxf(PICK_PLACE, float(KINDS[place["kind"]][2]) * globe_radius() / planet.radius)
+		if facing(place["direction"]) > EDGE and to_map(place["direction"]).distance_to(at) < reach:
+			spot = place["direction"]
+			break
+	if spot == Vector3.ZERO: # gezegenin dışı
+		return
+	if planet.height_at(spot) < PlanetMove.SEA_LEVEL:
+		note_until = Time.get_ticks_msec() + NOTE_TIME
+		return
+	note_until = 0
+	navigator.set_pin(spot)
 
 
 ## Oyun durmuşken (duraklatma menüsü), konuşurken, mektup okurken ve ara sahnede (arayüz gizli) açılmaz
@@ -119,6 +177,8 @@ func open() -> void:
 	Engine.time_scale = 0.0
 	get_tree().paused = true
 	last_tick = Time.get_ticks_usec()
+	pressed = false
+	note_until = 0
 	visible = true
 	set_process(true)
 	update_view()
@@ -201,7 +261,23 @@ func update_view() -> void:
 	material.set_shader_parameter("view", view)
 	material.set_shader_parameter("ring", 1.0 - smoothstep(0.0, 0.16, near))
 	material.set_shader_parameter("reading", near)
+	status.text = status_text()
+	status.visible = status.text != ""
 	marks.queue_redraw()
+
+
+func status_text() -> String:
+	var navigator := PlanetNavigator.active
+	if Time.get_ticks_msec() < note_until:
+		return SEA_TEXT
+	if navigator == null or navigator.pin == Vector3.ZERO:
+		return ""
+	if navigator.indoors():
+		return INDOORS_TEXT
+	match navigator.state:
+		PlanetNavigator.READY: return tr(ROUTE_TEXT if navigator.sea < 0 else FERRY_TEXT) % (roundi(navigator.left / 5.0) * 5)
+		PlanetNavigator.NO_WAY: return NO_WAY_TEXT
+	return SEARCHING_TEXT
 
 
 ## Gezegendeki bir yönün haritadaki yeri (px)
@@ -210,16 +286,28 @@ func to_map(direction: Vector3) -> Vector2:
 	return globe_at + Vector2(seen.x, -seen.y) * globe_radius()
 
 
+## Haritadaki bir noktanın (px) gezegendeki yönü; kürenin dışındaysa ZERO
+func from_map(at: Vector2) -> Vector3:
+	var p := (at - globe_at) / globe_radius()
+	if p.length() >= 1.0:
+		return Vector3.ZERO
+	return (view * Vector3(p.x, -p.y, sqrt(1.0 - p.length_squared()))).normalized()
+
+
 ## Yön küre üstünde bize ne kadar dönük (1 ortada, 0 kenarda, eksi arkada)
 func facing(direction: Vector3) -> float:
 	return direction.dot(view.z)
 
 
-## Yerleşimlerin adları (mürekkeple, çizimin altına), sonra oyuncu (hepsinin üstünde)
+## Rota, yerleşimlerin adları (mürekkeple, çizimin altına), oyuncu, en üstte işaret
 func draw_marks() -> void:
+	draw_route()
+	titles.clear()
 	var screen := Rect2(Vector2.ZERO, marks.size)
 	var metre := globe_radius() / planet.radius
-	var taken: Array[Rect2] = [hint.get_rect()] # yazılan adların (ve alttaki ipucunun) yerleri: üst üste binmesinler
+	var taken: Array[Rect2] = [hint.get_rect()] # yazılan adların (ve alttaki kutuların) yerleri: üst üste binmesinler
+	if status.visible:
+		taken.append(status.get_rect())
 	var hero_box := Rect2(to_map(player.direction), Vector2.ZERO).grow(14.0) # oyuncunun oku
 	for place in places:
 		var kind: Array = KINDS[place["kind"]]
@@ -235,11 +323,42 @@ func draw_marks() -> void:
 		if taken.any(func(other: Rect2) -> bool: return other.intersects(box)):
 			continue
 		taken.append(box)
+		titles.append([box, place["direction"]])
 		var baseline := box.position + Vector2(0, TITLE_FONT.get_ascent(kind[1]))
 		marks.draw_string_outline(TITLE_FONT, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1], 7, Color(PAPER, PAPER.a * shown))
 		marks.draw_string(TITLE_FONT, baseline, title, HORIZONTAL_ALIGNMENT_LEFT, -1, kind[1], Color(INK, shown))
 	if facing(player.direction) > 0:
 		draw_player()
+	draw_pin()
+
+
+## Oyuncudan işarete kırmızı şerit; denizi geçen parça kesik çizgi. Kürenin arka yüzünde kalan yerleri çizilmez
+func draw_route() -> void:
+	var navigator := PlanetNavigator.active
+	if navigator == null or navigator.indoors():
+		return
+	for edge: bool in [true, false]: # önce koyu kenarı, sonra kendisi
+		var color := PlanetNavigator.ROUTE_EDGE if edge else PlanetNavigator.ROUTE_COLOR
+		var width := STRIP + 3.0 if edge else STRIP
+		for strip: Array in navigator.strips():
+			var line := PackedVector2Array()
+			for i in strip[0].size() + 1:
+				if i < strip[0].size() and facing(strip[0][i]) > 0.05:
+					line.append(to_map(strip[0][i]))
+					continue
+				if line.size() > 1:
+					if strip[1]:
+						for k in range(0, line.size() - 1, 2):
+							marks.draw_line(line[k], line[k + 1], color, width, true)
+					else:
+						marks.draw_polyline(line, color, width, true)
+				line.clear()
+
+
+func draw_pin() -> void:
+	var navigator := PlanetNavigator.active
+	if navigator and navigator.pin != Vector3.ZERO and facing(navigator.pin) > 0.0:
+		PlanetNavigator.draw_pin(marks, to_map(navigator.pin), lerpf(0.6, 1.0, reading()))
 
 
 ## Oyuncu: baktığı yöne dönük kırmızı ok

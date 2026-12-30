@@ -12,7 +12,7 @@ const SCALE := 3.2 # tools/planet/horse.mjs SCALE ile aynı
 const FLOOR := -1.188 # modelin tabanı (m, SCALE ile)
 const SURFACE := preload("res://planet/planet_horse.gdshader")
 # hareket, doğal hızı (m/sn), bu hıza kadar kullanılır
-const GAITS := [["yuruyus", 1.86, 2.6], ["tiris", 3.93, 5.8], ["dortnal", 9.48, INF]]
+const GAITS := [["yuruyus", 1.86, 2.6], ["tiris", 3.93, 6.2], ["dortnal", 9.48, INF]]
 const IDLE := "bekleme"
 const BLEND := 0.25 # bir hareketten ötekine geçiş (sn)
 const SPEED_UP := 5.0 # hızlanma (m/sn, saniyede)

@@ -26,7 +26,7 @@ label_settings = SubResource("Baslik")
 [node name="Liste" type="GridContainer" parent="Duzen"]
 layout_mode = 2
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 9
+theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="Geri" type="Button" parent="Duzen"]

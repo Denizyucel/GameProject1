@@ -1,7 +1,8 @@
 # Kayıt: oyun kendiliğinden kaydedilir, menüde "Devam Et" buradan sürer. Tek kayıt var: user://kayit.json (düz metin; macOS'ta
 # ~/Library/Application Support/Godot/app_userdata/Ruh Kıran/).
 # Ne saklanır: hikâyenin bölümü (planet_world.gd start_act; bir ana görev bitince ilerler: CHAPTERS), oyuncunun yeri, en fazla can ve
-# mana, golem ve ayaktaki iskeletler, Act I'in yan görevleri (isimler, mektup, Şampiyon, Saklanan Anne) ve yolda kalan düşmanlar.
+# mana, golem ve ayaktaki iskeletler, Act I'in yan görevleri (isimler, mektup, Şampiyon, Saklanan Anne), yolda kalan düşmanlar ve
+# haritadaki işaret (rota saklanmaz, yüklenince yeniden aranır).
 # Ne zaman: bu bilgilerden biri değişince (saniyede bir bakılır), WRITE_STEP metre yürüyünce ve oyundan çıkarken. Yarım kalan bir
 # dövüş saklanmaz: bölümün başından ya da son güvenli yerden sürer.
 # Yalnızca menüden başlatılan oyun kaydedilir (recording). Bir sahneyi F6 ile açmak ve denemeler kayda dokunmaz.
@@ -247,6 +248,7 @@ func state() -> Dictionary:
 		"champion": (world.get_node("Sampiyon") as PlanetChampion).progress(),
 		"horse": (world.get_node("BekleyenAt") as PlanetWaitingHorse).done,
 		"quests": side,
+		"pin": (world.get_node("Navigasyon") as PlanetNavigator).progress(),
 	}
 
 
@@ -296,6 +298,7 @@ func restore(data: Dictionary) -> void:
 		(world.get_node("BekleyenAt") as PlanetWaitingHorse).skip()
 	if world.quests.is_done(PlanetLetter.QUEST):
 		(story.get_node("Mektup") as PlanetLetter).skip()
+	(world.get_node("Navigasyon") as PlanetNavigator).restore(data.get("pin", [])) # eski kayıtlarda yok
 	(world.get_node("Perde3") as PlanetActThree).remembered_before = int(data["memories"])
 	if chapter in OPEN_AIR and (chapter != 8 or data["tower"]):
 		act_two().restore(data["gold"], chapter)

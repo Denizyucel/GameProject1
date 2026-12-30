@@ -18,6 +18,10 @@ shader_parameter/light_layer = ExtResource("6_light")
 font_size = 14
 font_color = Color(0.86, 0.78, 0.64, 1)
 
+[sub_resource type="LabelSettings" id="DurumAyari"]
+font_size = 18
+font_color = Color(0.97, 0.9, 0.78, 1)
+
 [sub_resource type="StyleBoxFlat" id="IpucuKutusu"]
 content_margin_left = 16.0
 content_margin_top = 5.0
@@ -65,6 +69,22 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/normal = SubResource("IpucuKutusu")
-text = "Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat"
+text = "Tık: işaret koy, taşı    İşarete tık: kaldır    Tekerlek: yakınlaş    Sürükle: döndür    M / Esc: kapat"
 label_settings = SubResource("IpucuAyari")
+horizontal_alignment = 1
+
+[node name="Durum" type="Label" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -86.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/normal = SubResource("IpucuKutusu")
+label_settings = SubResource("DurumAyari")
 horizontal_alignment = 1
