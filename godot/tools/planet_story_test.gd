@@ -47,7 +47,7 @@ func _initialize() -> void:
 		await walk_to(story.places[PlanetStory.STOPS[s][0]], PlanetStory.STOPS[s][0])
 		await create_timer(0.6).timeout
 		var bad := 0
-		for enemy: PlanetEnemy in scene.get_node("Dusmanlar").get_children():
+		for enemy: PlanetEnemy in scene.get_node("Dusmanlar").get_children().filter(func(node: Node) -> bool: return node is PlanetEnemy): # aralarında parıltı efekti de olabiliyor
 			if scene.objects.blocked_far(enemy.direction) or scene.decor.blocked_far(enemy.direction) or planet.height_at(enemy.direction) < PlanetMove.SEA_LEVEL:
 				bad += 1
 		print("   durak %d, düşman %d (%d kötü yerde), doğuş noktası taşındı mı %s, görevler %s" % [

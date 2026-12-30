@@ -216,6 +216,7 @@ func strike(toward: Vector3, enemy: Node3D = null) -> void:
 
 
 func start(move: Dictionary, toward: Vector3, enemy: Node3D = null, faster := 1.0) -> void:
+	player.sheath.snap(true)
 	player.target = Vector3.ZERO
 	player.path.clear()
 	player.walking = false

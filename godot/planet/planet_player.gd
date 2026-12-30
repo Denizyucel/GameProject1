@@ -21,11 +21,9 @@ signal not_enough_mana
 signal died
 signal respawned
 
-const MOVE_SPEED := 3.0 # m / sn
-# Koşu: modelin "Running"i 5,8 m/sn'ye göre yapılmış, karakter 3 ile gidiyor. Adımı bu hıza kısaltılır (RigAnimations.fit_stride),
-# sonra 3 / RUN_CLIP_SPEED hızında oynar. RUN_CLIP_SPEED büyürse adımlar uzar ve seyrekleşir (3,6: saniyede 2,6 adım)
-const RUN_CLIP_SPEED := 3.6
-const RUN_LIFT := 0.85 # ayağın havada kalkışı (1 = asıl koşudaki kadar)
+const MOVE_SPEED := PlanetGait.RUN # m / sn; yürüme, koşma ve Shift: planet_gait.gd
+const WALK_KEY := KEY_R # yürüme / koşma arasında geçirir
+const STROLL := 2.6 # yakında düşman yokken bundan yakına tıklayınca yürür (m)
 const BOWED_SPEED := 1.6 # başı eğik yürürken (taşlanma sahnesi)
 const TURN_SPEED := 12.0
 const ANIMATION_BLEND := 0.2
@@ -77,8 +75,6 @@ const SPEAR_MANA := 12.0
 
 @export_file("*.fbx", "*.glb") var idle_file := "res://assets/character/idle.fbx"
 @export var idle_name := "mixamo_com"
-@export_file("*.fbx", "*.glb") var walk_file := "res://assets/character/necromancer-kadin.glb"
-@export var walk_name := "Running"
 
 @export var max_health := 100.0
 @export var max_mana := 100.0
@@ -102,7 +98,10 @@ var hold_timer := 0.0
 var pressed_ground := false # zemine basıldı; tık mı, basılı tutma mı, kamera sürüklemesi mi henüz belli değil
 var press_at := Vector2.ZERO
 var press_time := 0.0
-var walk_clip_speed := 0.0
+var gait: PlanetGait # yürüme, koşma
+var sheath: PlanetSheath # kın: kılıcı koyar, çeker
+var walk_mode := false # R: hep yürür
+var stroll := false # yakına tıklandı: oraya yürür
 var move_speed := MOVE_SPEED
 var bowed := false # taşlanma sahnesi (planet_stoning.gd): kılıcı yok, başı eğik ve yavaş yürür, dövüşmez
 var bowed_clip_speed := 0.0
@@ -143,10 +142,7 @@ func _ready() -> void:
 	model_turn = model.quaternion
 	var library := AnimationLibrary.new()
 	library.add_animation("idle", RigAnimations.take(idle_file, idle_name, animation_player, skeleton, true, true))
-	var walk := RigAnimations.take(walk_file, walk_name, animation_player, skeleton)
-	RigAnimations.remove_root_motion(walk)
-	library.add_animation("walk", walk)
-	var slow := RigAnimations.take(walk_file, "Walking", animation_player, skeleton)
+	var slow := RigAnimations.take(PlanetGait.BODY, "Walking", animation_player, skeleton)
 	RigAnimations.remove_root_motion(slow)
 	library.add_animation("egik", slow)
 	for i in range(1, SPELL_COUNT + 1):
@@ -172,10 +168,11 @@ func _ready() -> void:
 		RigAnimations.keep_grounded(library.get_animation("takla"), animation_player, skeleton, "hareket/takla", true)
 	if hurt:
 		RigAnimations.keep_grounded(library.get_animation("olum"), animation_player, skeleton, "hareket/olum")
-	if RigAnimations.fit_stride(walk, animation_player, skeleton, "hareket/walk", RUN_CLIP_SPEED, RUN_LIFT) > 0.0:
-		walk_clip_speed = RUN_CLIP_SPEED
-	else: # basış bulunamadı (başka bir hareket seçildi): eskisi gibi ölç
-		walk_clip_speed = RigAnimations.stride_speed(animation_player, skeleton, "hareket/walk")
+	gait = PlanetGait.new(self)
+	gait.prepare(library)
+	skeleton.add_child(gait)
+	sheath = PlanetSheath.new(self)
+	skeleton.add_child(sheath)
 	bowed_clip_speed = RigAnimations.stride_speed(animation_player, skeleton, "hareket/egik")
 	feet = PlanetFeet.new(self)
 	skeleton.add_child(feet)
@@ -195,18 +192,18 @@ func _ready() -> void:
 			sword.free()
 	combat = PlanetCombat.new(self)
 	combat.prepare(library)
+	sheath.prepare()
 	animation_player.play("hareket/idle")
 
 
-## Başı eğik kip: kılıç gizlenir, yavaş yürür; tık yalnızca yürütür
+## Başı eğik kip: kılıç kınında, yavaş yürür; tık yalnızca yürütür
 func set_bowed(on: bool) -> void:
 	ride.leave_now()
 	bowed = on
 	bow.amount = 1.0 if on else 0.0
 	move_speed = BOWED_SPEED if on else MOVE_SPEED
 	attack_target = null
-	if is_instance_valid(sword):
-		sword.visible = not on
+	sheath.snap(not on)
 	if walking: # yürüyüş animasyonu değişsin
 		walking = false
 		set_walking(true)
@@ -217,8 +214,7 @@ func set_calm(speed: float) -> void:
 	set_bowed(true)
 	bow.amount = 0.35
 	move_speed = speed
-	if is_instance_valid(sword):
-		sword.visible = true
+	sheath.snap(true)
 
 
 ## Karakteri gezegenin bir yönüne koy (doğuş, ışınlanma)
@@ -230,6 +226,7 @@ func place(at_direction: Vector3) -> void:
 	target = Vector3.ZERO
 	path.clear()
 	attack_target = null
+	gait.halt()
 	end_roll()
 	apply_transform()
 
@@ -507,6 +504,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not ride.get_off(): # at üstünde: iner
 			start_roll()
 		return
+	if key and key.pressed and not key.echo and key.physical_keycode == WALK_KEY:
+		walk_mode = not walk_mode
+		return
 	if key and key.pressed and not key.echo and key.physical_keycode == PlanetCombat.PARRY_KEY:
 		combat.start_parry()
 		return
@@ -514,6 +514,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button == null or (button.button_index != MOUSE_BUTTON_LEFT and button.button_index != MOUSE_BUTTON_RIGHT):
 		return
 	var spear_click := button.button_index == MOUSE_BUTTON_RIGHT or button.ctrl_pressed
+	# Shift: yerinde vuruş; ama yolda (yürürken, yakında düşman yokken) Shift hızlı koşmaktır, tık yeni yer gösterir
+	var strike_click := button.shift_pressed and not (walking and sheath.guard <= 0.0 and not combat.active())
 	if button.button_index == MOUSE_BUTTON_LEFT:
 		holding = false
 		if not button.pressed:
@@ -524,21 +526,21 @@ func _unhandled_input(event: InputEvent) -> void:
 					combat.walk_after()
 			pressed_ground = false
 			return
-		pressed_ground = not button.shift_pressed and not spear_click
+		pressed_ground = not strike_click and not spear_click
 		press_at = button.position
 		press_time = 0.0
 	if button.pressed and combat.active() and not spear_click: # vuruş sürüyor: tık zinciri sürdürür
 		var next := enemy_under_cursor(button.position)
-		if next or button.shift_pressed:
+		if next or strike_click:
 			pressed_ground = false
-		combat.click(next, button.shift_pressed, ground_under(button.position) if button.shift_pressed else null)
+		combat.click(next, strike_click, ground_under(button.position) if strike_click else null)
 		return
 	if not button.pressed or is_busy():
 		return # büyü yaparken yeni bir şey başlamaz
-	if bowed and (spear_click or button.shift_pressed):
+	if bowed and (spear_click or strike_click):
 		return
 	var enemy := enemy_under_cursor(button.position) if not bowed else null
-	if ride.riding() and (spear_click or button.shift_pressed):
+	if ride.riding() and (spear_click or strike_click):
 		ride.hurry = true
 		ride.get_off() # at üstünde dövüşmez
 		return
@@ -548,7 +550,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if aim != null:
 			start_spear(aim)
 		return
-	if button.shift_pressed:
+	if strike_click:
 		var point: Variant = ground_under(button.position)
 		if enemy:
 			start_attack(enemy.global_position, enemy)
@@ -570,6 +572,17 @@ func walk_to_click() -> void:
 	attack_target = null
 	follow_with_camera()
 	aim_at_mouse(press_at, true)
+	stroll = sheath.guard <= 0.0 and target != Vector3.ZERO and way_left() < STROLL
+
+
+## Yolun kalanı (m)
+func way_left() -> float:
+	var from := direction
+	var long := 0.0
+	for corner in path:
+		long += from.distance_to(corner) * planet.radius
+		from = corner
+	return long
 
 
 ## Zemine basılı: yeterince uzun ve yerinde kaldıysa farenin peşinden yürümeye başla
@@ -620,6 +633,7 @@ func aim_at_mouse(screen_point: Vector2, ring: bool) -> void:
 ## Hedefe yol bul ve yürümeye başla. holding_mouse: fare basılı tutuluyor (yol sık sık aranmasın, arada son köşe kayar)
 func go_to(at: Vector3, holding_mouse := false) -> void:
 	target = at
+	stroll = false
 	if holding_mouse and plan_timer > 0 and not path.is_empty():
 		path[path.size() - 1] = at
 		return
@@ -721,6 +735,7 @@ func _physics_process(delta: float) -> void:
 	update_press(delta)
 	roll_ready -= delta
 	combat.tick(delta)
+	sheath.update(delta, walking)
 	if ride.update(delta):
 		return # ata biniyor, sürüyor ya da iniyor
 	if roll_time >= 0:
@@ -761,6 +776,8 @@ func _physics_process(delta: float) -> void:
 	var heading := keys if keys != Vector3.ZERO else along_path(CORNER, ARRIVE)
 	var moved := Vector3.ZERO
 	if heading != Vector3.ZERO:
+		if not bowed:
+			move_speed = gait.speed(delta)
 		moved = step(heading, move_speed * delta)
 		if moved == Vector3.ZERO and keys == Vector3.ZERO and not is_target_valid():
 			target = Vector3.ZERO # önü tamamen kapalı: dur
@@ -776,13 +793,16 @@ func _physics_process(delta: float) -> void:
 
 
 func set_walking(on: bool) -> void:
+	if on and not bowed:
+		walking = true
+		gait.stride()
+		return
 	if on == walking:
 		return
 	walking = on
 	if on:
-		var clip_speed := bowed_clip_speed if bowed else walk_clip_speed
-		animation_player.play("hareket/egik" if bowed else "hareket/walk", ANIMATION_BLEND)
-		animation_player.speed_scale = move_speed / clip_speed if clip_speed > 0 else 1.0
+		animation_player.play("hareket/egik", ANIMATION_BLEND)
+		animation_player.speed_scale = move_speed / bowed_clip_speed if bowed_clip_speed > 0 else 1.0
 	else:
-		animation_player.play("hareket/idle", ANIMATION_BLEND)
-		animation_player.speed_scale = 1.0
+		gait.halt()
+		gait.change("hareket/idle", PlanetGait.BLEND["stop"])

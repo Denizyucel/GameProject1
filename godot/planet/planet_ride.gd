@@ -1,9 +1,9 @@
 # Ata binmek, sürmek, inmek. PlanetPlayer'ın çocuğu; at planet_horse.gd, eyerdeki duruş planet_rider.gd.
 # X tuşu açma kapama düğmesi gibi: at ortada yoksa oyuncunun yanında topraktan kalkar, Ruh Kıran biner; at ortadaysa (üstünde ya da yanında) toprağa döner.
-# Baştan oyuncunun: Yanık Kütüphane'nin yanında bekler (planet_waiting_horse.gd). Bazı yerlere giremez (planet_world.gd no_ride_line): sınırında iner.
+# Baştan oyuncunun: Yanık Kütüphane'nin yanında bekler (planet_waiting_horse.gd). Her yerde çağrılır, yol gerekmez; yalnızca bazı yerlere giremez (planet_world.gd no_ride_line): sınırında iner.
 # At üstünde Boşluk, saldırı ya da büyü: iner, at bekler; bekleyen ata tıklayınca yeniden biner.
 # Dövüş başlayınca (yakında kovalayan düşman, alınan hasar) kendiliğinden iner, at toprağa gömülür.
-# Sürerken: tık ve WASD yürüyüşteki gibi; yolda dörtnal, yolun dışında yürüyüş hızı, dik yokuşta yavaş. İskeletler ve golem ata yetişemez:
+# Sürerken: tık ve WASD yürüyüşteki gibi; yolda dörtnal, yolun dışında tırıs, dik yokuşta yavaş. İskeletler ve golem ata yetişemez:
 # binince toprağa çekilirler, inince yanında yeniden kalkarlar.
 # Sürerken oyuncunun yeri (direction) atınkidir, düğümü yerde kalır; yalnızca gövdesi eyerde çizilir.
 
@@ -21,21 +21,21 @@ const BESIDE_REACH := 0.45 # bu kadar yaklaşınca binmeye başlar
 const BESIDE_BACK := 0.1 # eyerin biraz gerisi
 const WALK_LIMIT := 5.0 # ata bu sürede varamazsa vazgeçer (sn; uzaktaki ata yol payı eklenir)
 const PICK := [1.0, 1.25, 0.75] # tıklanan at: gövdesi ortadan öne ve arkaya, yerden yüksekliği, çevresindeki pay (m)
-const RISE_AT := 2.4 # çağrılınca oyuncunun bu kadar yanında kalkar (m)
+const RISE_AT := [2.4, 1.3, 3.6, 5.0, 7.0] # çağrılınca oyuncunun bu kadar yanında kalkar (m); ilki sığmıyorsa sıradaki denenir
 const LEFT_BEHIND := 42.0 # inilen at bundan uzakta kalınca toprağa döner (m)
 const ROAD_SPEED := 8.0 # m/sn
-const OFF_ROAD_SPEED := 3.0 # yolun dışında: yürümekten hızlı değil
+const OFF_ROAD_SPEED := 6.0 # yolun dışında: tırıs, yürümenin iki katı
 const STEEP := [0.2, 0.5, 0.4] # yokuş: [yavaşlamaya başladığı, en yavaş olduğu eğim (radyan), orada hızın oranı]
 const ROAD_TYPES := [4, 5, 6] # planet.gd GROUND: toprak yol, arnavut kaldırımı, taş döşeme
 const ROAD_SIDE := 5.0 # yolun kenarında bu kadar pay (m): düz giden at kıvrılan yolun kenarına taşar
 const OFF_ROAD_WAIT := 0.6 # yoldan bu kadar süre ayrı kalınca yavaşlar (sn)
-const ROAD_NEAR := 9.0 # at yoldan en çok bu kadar uzakta çağrılır (m)
 const DANGER := 13.0 # kovalayan bir düşman bu kadar yakındaysa dövüş başlamıştır (m)
 const CHECK_EVERY := 0.15 # sn
 const CORNER := 1.6 # yolun köşesine bu kadar yaklaşınca sıradakine döner (m; hızla büyür)
+const CORNER_TIGHT := 0.8 # sıradaki köşeyle arası kapalıysa (köşenin içinde ağaç var) önce buna kadar yaklaşır
 const ARRIVE := 1.2
 const DANGER_LINE := "Önce dövüş bitsin."
-const ROAD_LINE := "At yoldan uzağa gelmiyor."
+const NO_ROOM_LINE := "Buraya at sığmaz."
 
 enum { FOOT, WALK, MOUNT, RIDE, DISMOUNT }
 
@@ -82,11 +82,12 @@ func toggle() -> void:
 		var refused: String = world.no_ride_line(player.direction)
 		if refused:
 			world.hud.say(refused)
-		elif not threatened() and not road_at(player.direction, ROAD_NEAR):
-			world.hud.say(ROAD_LINE)
 		elif approach():
-			raise_beside()
-			walk_to_side()
+			if raise_beside():
+				walk_to_side()
+			else:
+				state = FOOT
+				world.hud.say(NO_ROOM_LINE)
 
 
 ## At toprağa döner; üstündeyse Ruh Kıran önce iner
@@ -115,6 +116,7 @@ func approach() -> bool:
 		return false
 	player.attack_target = null
 	player.holding = false
+	player.sheath.put_away() # at kalkarken kılıcını kınına koyar
 	state = WALK
 	walk_time = WALK_LIMIT
 	return true
@@ -132,40 +134,59 @@ func under(screen_point: Vector2) -> bool:
 	return Geometry2D.get_closest_point_to_segment(screen_point, front, back).distance_to(screen_point) <= reach
 
 
-## At oyuncunun yanındaki (önce sağındaki) boş bir yerde, onunla aynı yöne bakarak topraktan kalkar
-func raise_beside() -> void:
+## At oyuncunun yanında topraktan kalkar: sığdığı ve Ruh Kıran'ın dümdüz yürüyüp varabildiği ilk yerde (önce sağında, onunla aynı yöne bakarak).
+## false: sığacak yer yok (iki evin arasındaki dar geçit)
+func raise_beside() -> bool:
 	var up := player.direction
 	var right := player.facing.cross(up)
-	var spot := Vector3.ZERO
-	for way: Vector3 in [right, -right, player.facing, -player.facing]: # sağında: ata solundan binilir
-		var at := (up * player.planet.radius + way * RISE_AT).normalized()
-		if horse.fits(at, player.facing):
-			spot = at
-			break
-	if spot == Vector3.ZERO:
-		spot = world.free_spot((up * player.planet.radius - right * RISE_AT).normalized())
-	horse.rise(spot, player.facing)
+	for reach: float in RISE_AT:
+		for toward: Vector3 in [player.facing, right]:
+			for turn: float in [0.0, PI, PI / 2, -PI / 2, PI / 4, -PI / 4, PI * 0.75, -PI * 0.75]: # sağında: ata solundan binilir
+				var at := (up * player.planet.radius + right.rotated(up, turn) * reach).normalized()
+				if horse.fits(at, toward) and clear(up, side_of(at, toward, facing_side(at, toward, up))):
+					horse.rise(at, toward)
+					return true
+	return false
 
 
 ## Atın hangi yanından (1 solu, -1 sağı): boş ve oyuncuya yakın olan
 func near_side(of: Vector3) -> float:
-	var left := -horse.facing.cross(horse.direction)
-	var nearer := 1.0 if left.dot(of * player.planet.radius - horse.global_position) >= 0.0 else -1.0
+	var nearer := facing_side(horse.direction, horse.facing, of)
 	for side: float in [nearer, -nearer]:
 		if PlanetMove.open_at(player.planet, player.objects, player.decor, beside(side)):
 			return side
 	return nearer
 
 
+## toward'a dönük, at'teki atın of'a bakan yanı (1 solu, -1 sağı)
+func facing_side(at: Vector3, toward: Vector3, of: Vector3) -> float:
+	return 1.0 if toward.cross(at).dot((of - at) * player.planet.radius) <= 0.01 else -1.0
+
+
 ## Atın yanında, binilen / inilen yer (yön)
 func beside(side: float) -> Vector3:
-	var left := -horse.facing.cross(horse.direction)
-	return (horse.direction * player.planet.radius + left * side * BESIDE - horse.facing * BESIDE_BACK).normalized()
+	return side_of(horse.direction, horse.facing, side)
+
+
+## At at'te toward'a dönük dursaydı binilecek yer
+func side_of(at: Vector3, toward: Vector3, side: float) -> Vector3:
+	var ahead := PlanetMove.tangent(at, toward)
+	return (at * player.planet.radius - ahead.cross(at) * side * BESIDE - ahead * BESIDE_BACK).normalized()
+
+
+## Arası açık mı: dümdüz yürünür
+func clear(from: Vector3, to: Vector3) -> bool:
+	return PlanetMove.clear_way(player.planet, player.objects, player.decor, from, to)
 
 
 func walk_to_side() -> void:
 	rider.side = near_side(player.direction)
-	player.go_to(beside(rider.side))
+	var goal := beside(rider.side)
+	player.go_to(goal)
+	if clear(player.direction, goal): # yol bulma engellere ve yamaca pay bırakır: dolaştırır ya da atın yanına varmadan bitirir
+		player.path = PackedVector3Array([goal])
+	elif clear(player.path[-1], goal):
+		player.path.append(goal)
 	walk_time += player.direction.distance_to(horse.direction) * player.planet.radius / 2.0
 
 
@@ -326,6 +347,8 @@ func mount() -> void:
 	player.holding = false
 	player.set_walking(false)
 	player.feet.active = false
+	if player.sheath.sheathing():
+		player.sheath.snap(false)
 	horse.rider = player
 	rider.horse = horse
 	rider.active = true # beklemeden: düğüm bu karede döndü, duruş bir kare geç kalırsa eller zıplıyor
@@ -387,7 +410,10 @@ func update_ride(delta: float) -> void:
 	var limit := (ROAD_SPEED if on_road else OFF_ROAD_SPEED) * lerpf(1.0, STEEP[2], smoothstep(STEEP[0], STEEP[1], absf(horse.tilt)))
 	var heading := keys
 	if heading == Vector3.ZERO:
-		heading = player.along_path(CORNER + horse.speed * 0.25, ARRIVE)
+		var corner := CORNER + horse.speed * 0.25
+		if player.path.size() > 1 and horse.direction.distance_to(player.path[0]) * player.planet.radius < corner and not clear(horse.direction, player.path[1]):
+			corner = CORNER_TIGHT # köşedeki ağacın içine doğru erken dönmesin
+		heading = player.along_path(corner, ARRIVE)
 		if heading != Vector3.ZERO: # hedefe yaklaşınca yavaşla; dönemeyeceği kadar yakındaki noktanın çevresinde daire çizme
 			var left := horse.direction.distance_to(player.path[0]) * player.planet.radius
 			if player.path.size() == 1:

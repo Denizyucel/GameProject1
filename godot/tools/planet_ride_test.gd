@@ -1,7 +1,8 @@
 # Ata binme (planet/planet_ride.gd): binme, sürme, inme ve kuralları.
-#   godot --path godot --resolution 1280x720 --fixed-fps 60 -s tools/planet_ride_test.gd -- <klasör> <kurallar | yol | parkur | hiz> [izo]
+#   godot --path godot --resolution 1280x720 --fixed-fps 60 -s tools/planet_ride_test.gd -- <klasör> <kurallar | heryer | yol | parkur | hiz> [izo]
 # kurallar: gerçek X tuşuyla binip yolda sürer, yoldan çıkar, düşmana yaklaşınca iner; sayıları yazar (başına --headless eklenebilir, ~25 sn).
-# yol: aynı yolda resimler (TPS; izo: izometrik; ~25 sn). parkur: deneme parkurunda binme, WASD ile sürme, duvarda durma.
+# heryer: gezegenin rastgele 60 yerinde (orman, yamaç, sokak arası, kıyı) X ile çağırır, biner, iner; bir de atın sığmadığı dar geçit (--headless; ~35 sn;
+# sonuna bir sayı yazılırsa başka yerler). yol: aynı yolda resimler (TPS; izo: izometrik; ~25 sn). parkur: deneme parkurunda binme, WASD ile sürme, duvarda durma.
 # hiz: dörtnalda kare süreleri, tam ekranda (--fixed-fps yerine --disable-vsync ile, tek başına; ~30 sn; yaya: karşılaştırma için at olmadan).
 
 extends SceneTree
@@ -19,6 +20,8 @@ func _initialize() -> void:
 	GameCamera.third_person = not "izo" in args
 	if "hiz" in args:
 		await speed()
+	elif "heryer" in args:
+		await everywhere()
 	elif "yol" in args:
 		await pictures()
 	elif "parkur" in args:
@@ -140,12 +143,12 @@ func rules() -> void:
 			break
 	player.go_to(far)
 	await until(func() -> bool: return not player.ride.on_road, 400)
-	await frames(60)
+	await frames(20) # yoldaki hızından yavaşlasın; daha geç bakılırsa hedefe varmış olur
 	top = 0.0
-	for i in 60:
+	for i in 40:
 		await process_frame
 		top = maxf(top, horse.speed)
-	check(not player.ride.on_road and top < 3.3, "yolun dışında hızı %.1f m/sn" % top)
+	check(not player.ride.on_road and top > 4.5 and top < 6.3, "yolun dışında hızı %.1f m/sn (yolda 8, yaya 3)" % top)
 	await press(KEY_X)
 	check(await until(func() -> bool: return player.ride.state == PlanetRide.FOOT, 300) >= 0, "X: indi")
 	check(PlanetMove.open_at(scene.planet, scene.objects, scene.decor, player.direction), "indiği yer boş")
@@ -155,7 +158,10 @@ func rules() -> void:
 	check(scene.minions.all(func(m: Node3D) -> bool: return m.alive and m.visible) and scene.golem.alive, "iskeletler ve golem yanında kalktı")
 	player.place(scene.free_spot(road(0.3, 60.0)))
 	await press(KEY_X)
-	check(player.ride.state == PlanetRide.FOOT, "yoldan uzakta gelmiyor")
+	check(await until(func() -> bool: return player.ride.riding(), 600) >= 0 and not player.ride.road_at(player.direction, 9.0), "yoldan uzakta da geldi, bindi")
+	await press(KEY_X)
+	await until(func() -> bool: return player.ride.state == PlanetRide.FOOT, 300)
+	await frames(60)
 	print("Dövüş")
 	player.place(scene.free_spot(road(0.12)))
 	await frames(10)
@@ -219,6 +225,57 @@ func rules() -> void:
 	check(not player.alive and not player.ride.mounted(), "at üstünde ölünce yerde")
 	await frames(280)
 	check(player.alive and player.ride.state == PlanetRide.FOOT, "yeniden kalktı")
+
+
+## Atın çağrılması yola bağlı değil: rastgele yerlerin hepsinde kalkmalı, varılabilir olmalı, inilen yer boş olmalı
+func everywhere() -> void:
+	await open_scene("res://planet/planet_ride.tscn")
+	var story: PlanetStory = scene.get_node("Hikaye")
+	story.set_physics_process(false) # hikâye araya girmesin
+	story.waiting.clear()
+	scene.light.freed = 1.0 # Ravensgate de serbest
+	var last := OS.get_cmdline_user_args()[-1]
+	seed(int(last) if last.is_valid_int() else 1)
+	var tried := 0
+	var far := 0
+	var steepest := 0.0
+	var failed: Array[String] = []
+	while tried < 60:
+		var middle: Vector3 = story.places.values().pick_random()
+		var way := PlanetMove.tangent(middle, Vector3.UP).rotated(middle, randf() * TAU)
+		var at: Vector3 = (middle * scene.planet.radius + way * (randf_range(5, 60) if tried % 2 else randf_range(70, 400))).normalized()
+		if scene.planet.height_at(at) < PlanetPlayer.SEA_LEVEL + 0.1:
+			continue
+		if not horse.buried:
+			horse.sink(true)
+		player.place(scene.free_spot(at))
+		await frames(25) # çevresindeki engeller kurulsun
+		for enemy in get_nodes_in_group("dusman"):
+			enemy.queue_free()
+		if not PlanetMove.open_at(scene.planet, scene.objects, scene.decor, player.direction):
+			continue
+		player.facing = PlanetMove.tangent(player.direction, way)
+		tried += 1
+		far += 0 if player.ride.road_at(player.direction, 9.0) else 1
+		steepest = maxf(steepest, absf(scene.planet.height_at((player.direction * scene.planet.radius + player.facing).normalized()) - scene.planet.height_at(player.direction)))
+		await press(KEY_X)
+		var fit := not horse.buried and horse.fits(horse.direction, horse.facing)
+		var on := await until(func() -> bool: return player.ride.riding() or player.ride.state == PlanetRide.FOOT, 700) >= 0 and player.ride.riding()
+		await press(KEY_X)
+		await until(func() -> bool: return player.ride.state == PlanetRide.FOOT, 300)
+		if not fit or not on or not PlanetMove.open_at(scene.planet, scene.objects, scene.decor, player.direction):
+			failed.append("%s (sığdı %s, bindi %s)" % [player.direction, fit, on])
+	check(failed.is_empty(), "%d yerin %d'inde geldi, bindi (%d'i yoldan uzak, en dik %.0f°)" % [tried, tried - failed.size(), far, rad_to_deg(atan(steepest))])
+	for line in failed:
+		print("    " + line)
+	print("Sığmadığı yer") # Duskmoor'da iki evin arası, 1,2 m
+	if not horse.buried:
+		horse.sink(true)
+	player.place(Vector3(-0.826137, -0.233491, -0.512815).normalized())
+	await frames(25)
+	await press(KEY_X)
+	await frames(5)
+	check(horse.buried and player.ride.state == PlanetRide.FOOT and scene.hud.say_label.text == PlanetRide.NO_ROOM_LINE, "dar geçitte duvara girmiyor: «%s»" % scene.hud.say_label.text)
 
 
 ## Ekranın bu noktasında tıkı tutan bir arayüz parçası var mı

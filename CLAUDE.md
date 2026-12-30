@@ -808,7 +808,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   PlanetRoof'u genişletir: Planet.spiral yerine geçer), düz koşu, keskin dönüş, yokuş, merdiven, hedef kuklaları (planet_dummy.gd), slalom.
   Tuşlar: K kendi koşar, T ağır çekim (HitStop.normal), C yandan / önden kamera, R başa dön, H panel; 1 iskelet, 2 golem sınırsız, X atı çağır / gönder, 4 at kendi koşar. Panel ve test
   characters/motion_meter.gd'yi okur: ayak kayması (m/sn), basan ayağın zeminden uzaklığı, tek karelik sıçrama. Yeni bir harekette önce / sonra
-  sayılarına bak. Şimdiki sayılar: kayma düz koşuda 0,46 m/sn, yokuşta 0,5-0,7, merdivende 0,4 (aşağı) / 1,0 (yukarı); basan ayak zemine batmıyor,
+  sayılarına bak. Şimdiki sayılar: kayma düz koşuda 0,33 m/sn, yokuşta 0,5-0,7, merdivende 0,7 (aşağı) / 0,4 (yukarı); sıçrama en çok 8 cm; basan ayak zemine batmıyor,
   yalnızca merdiven çıkarken basamak değiştirdiği anda ucu bir iki kare 9 cm'e kadar giriyor.
   Ayaklar zemine oturur: planet/planet_feet.gd (PlanetFeet, SkeletonModifier3D; Ruh Kıran'ın iskeletinde "Ayaklar"): animasyondan sonra her ayak
   altındaki zemine taşınır, bacak bükülür (RigAnimations.bend_leg), taban yokuşa yatar; vuruş ve büyüde de zemine girmez. ~0,02 ms. Basamağın
@@ -842,13 +842,26 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   itilir (planet_camera.gd kick); düşmanın bedeni itilir ve titrer (planet_enemy.gd jolt, shiver). Alt sınıfta _process yazarsan super(delta) çağır.
   Ceset modeli bellekte tutulur (minions/corpse.gd keep): her yıkılışta diskten okunup 50 ms durduruyordu. Tam ekranda ortanca 14,3 ms.
   Deneme: tools/planet_fight_test.gd -- <klasör> [resim] [tps] [zincir bitirici sicrama karsila kalabalik | girdi | hiz] (--headless ile ~25 sn).
-  Koşunun adımı: hazır "Running" 5,8 m/sn'ye göre yapılmış, Ruh Kıran 3 ile gidiyor: basan ayak kayıyordu. RigAnimations.fit_stride açılışta
-  (1 ms) adımı kısaltır, basan ayağı zeminde sabit hızda tutar, bacağı yeniden büker (IK). Ayarı planet_player.gd RUN_CLIP_SPEED (büyürse
-  adım uzar, seyrekleşir) ve RUN_LIFT (ayağın havada kalkışı); Ayna Tayfı da kullanır.
+  Koşunun adımı: hazır koşular daha hızlı gitmeye göre yapılmış: basan ayak kayıyordu. RigAnimations.fit_stride açılışta
+  (1 ms) adımı kısaltır, basan ayağı zeminde sabit hızda tutar, bacağı yeniden büker (IK). Ruh Kıran'ınki planet_gait.gd RUN_STRIDE / SPRINT_STRIDE
+  (büyürse adım uzar, seyrekleşir); Ayna Tayfı da kullanır.
+  Yürüme, koşma ve kın (TAMAM; kullanıcı istedi: eski koşu robotikti, hız aynı kalsın, Shift hızlandırsın, koşarken kılıç kınında olsun):
+  planet/planet_gait.gd (PlanetGait, player.gait; hızlar başında): yürüme 1,8, koşu 3, Shift basılıyken 4,2 m/sn. Hız yumuşak artar, hareketi hız seçer
+  (yuru / kos / hizli; kılıç elindeyse sonuna _kilic). Koşu iskeletlerinki (kosu.scn), kılıç kınındayken kolları modelin kendi "Running"inden. R: hep yürür /
+  koşar; 2,6 m'den yakına tıklayınca da yürür (STROLL). Shift + tık yalnızca dururken ya da tehlikede yerinde vuruş; yoldayken yeni yer gösterir.
+  Hareket değiştirmek: gait.change(ad, sn, nereden) (AnimationPlayer'ın kendi geçişine güvenme).
+  planet/planet_sheath.gd (PlanetSheath, player.sheath; kuralları başında): kın sol kalçada, kodla çizilir. Yola çıkınca önce yürüyerek kılıcını kınına koyar,
+  sonra koşar; 9 m içinde (DANGER) canlı düşman varsa ya da yeni vurulduysa kendiliğinden çeker, dövüşte kılıç elinde koşar; vuruş beklemez (snap).
+  Kılıcı sahnede gizlemek: önce player.sheath.snap(true), sonra player.sword.visible = false (yoksa kındaki görünür). At üstünde kılıç kınında, iki el dizginde.
+  Taşlanmada da kınında. Hareketleri assets/animations/sword/kin.scn (Git dışında; klonlayınca `godot --headless --path godot -s tools/strip_motion.gd --
+  res://assets/animations/sword/kin.scn "public/models/Weapons/Lite Sword and Shield Pack/sheath sword 1.fbx" "public/models/Weapons/Lite Sword and Shield
+  Pack/draw sword 1.fbx"`); yoksa kılıç hareketsiz yer değiştirir.
+  Deneme: tools/planet_gait_test.gd -- <klasör> <kurallar | resim [sol | capraz | arka | at]> (~15 sn; kurallar --headless --fixed-fps 60 ile).
   İskelet, golem ve bütün koşan düşmanlarda da var (RigAnimations.prepare_run): ayarları minion.gd / enemy.gd run_stride (boy 1 iken) ve
   run_lift, golemde golem.gd setup (uzun, seyrek adım). Kayma 2-4 m/sn'den 0,2-0,4'e indi. Koşu değişince büyük savaşın kalabalığını yeniden
   kaydet (tools/build_army.gd; koşusu PlanetArmy.RUN hızına göre oynar). stride_speed yalnızca yürüyüşte doğru, koşuda gerçek hızın yarısını söyler.
   Deneme: tools/planet_course_test.gd -- <klasör> <duz|egim|dovus|tuslar> [izo] [yan] (--fixed-fps 60 ile; başına --headless: görüntüsüz, ~12 sn).
+  Denemeleri aynı anda oynatırken pencereleri --position ile yan yana diz: başka pencerenin altında kalan deneme asılı kalıyor.
   Not: miras alınan sahnenin betiği değişince _init'te verilen @export değeri eskisine döner; _enter_tree'de ver.
   KÖZ ATI (TAMAM; kullanıcı istedi: baştan hazır, yanan kütüphanenin yanında bekler; eski kemik atın yerine kullanıcının bulduğu Meshy topluluk modeli). Görmek için planet/planet_ride.tscn açıkken F6 (at baştan onun, Coldharbour'un çıkışındaki yolda; X ile
   gelir) ya da deneme parkuru.
@@ -865,12 +878,12 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   engelin yanından dolanır (open_way), dönerken yana, yokuşta öne arkaya yatar; rise / sink: topraktan kalkar, toprağa döner (buried). "at" grubu (planet_crowd.gd).
   planet/planet_ride.gd (PlanetRide, player.ride: akış ve kuralların hepsi, sayıları başında): X tuşu (kullanıcı seçti; world.give_horse() verdikten sonra) açma kapama düğmesi:
   at ortada yoksa yanında kalkar ve biner, ortadaysa (üstünde ya da yanında) toprağa döner. Boşluk, saldırı ya da büyü yalnızca indirir, at bekler; bekleyen ata
-  tık yeniden bindirir (click). Yolda 8 m/sn, yoldan 5 m'den çok uzaklaşınca 3 m/sn (yürüyüş hızı), dik yokuşta yavaş; yoldan 9 m'den uzakta
-  çağrılmaz. Kovalayan düşman 13 m'ye girince ya da vurulunca kendiliğinden iner, at toprağa döner. İskeletler ve golem binince toprağa çekilir
+  tık yeniden bindirir (click). Yolda 8 m/sn, yoldan 5 m'den çok uzaklaşınca 6 m/sn (tırıs; yürümenin iki katı), dik yokuşta yavaş. Her yerde
+  çağrılır, yol gerekmez (kullanıcı istedi): raise_beside sığdığı ve oyuncunun dümdüz varabildiği ilk yeri seçer (RISE_AT), hiç yoksa "Buraya at sığmaz." Kovalayan düşman 13 m'ye girince ya da vurulunca kendiliğinden iner, at toprağa döner. İskeletler ve golem binince toprağa çekilir
   (planet_minion.gd rest / wake), inince yanında kalkar. Oyuncunun düğümü yerde, atın altında durur (düşman, kamera, eşya bunu okur). Oyuncuyu taşıyan ya da
   sahneye alan yeni kod: player.place ve set_bowed kendisi indirir; konuşma için planet_story.gd converse örneği (get_off, mounted bitene kadar bekle).
   planet/planet_rider.gd (PlanetRider, SkeletonModifier3D "Binici"): eyerdeki duruş kodla: kalça eyerde, ayak üzengide, el dizginde, kılıç dik,
-  etek yana açık. Kamera at üstünde açılır ve öne bakar (planet_camera.gd RIDE_*).
+  etek yana açık (kılıç elindeyken binerse; kınındaysa iki el de dizginde). Kamera at üstünde açılır ve öne bakar (planet_camera.gd RIDE_*).
   Binme ve inme: progress 0 yerde → 1 eyerde, inmek aynı yolun tersi. Bedenin duruşu hazır hareketten (assets/animations/necromancer/binis.scn: "sol" atın solundan,
   "sag" aynası; Git dışında), kalçanın, ellerin ve ayakların ata göre yolu planet_rider.gd'den (HIPS, NEAR, FAR, FRONT_HAND, BACK_HAND: [saat, eyere göre yer]; saat 0..CLOCK).
   Süreleri planet_ride.gd MOUNT_TIME 1,95 / DISMOUNT_TIME 1,5 sn; dövüş yüzünden inerken HURRY kat hızlı. At çağrılınca oyuncunun sağında kalkar: solundan binilir.
@@ -880,7 +893,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Köz kıvılcımları: planet/planet_embers.gd (PlanetEmbers, atın çocuğu; sayıları başında) + planet_embers.gdshader: toynak yere vurdukça saçılır, dörtnalda çok, tırısta az,
   yürürken yok. Uçuşları ekran kartında hesaplanır; at göründüğü sürece çizilir (ilk vuruşta takılmasın).
   Atın bedeli tam ekranda en çok 0,3 ms; dörtnalda 27 ms'den uzun kare yok (orman yolu atsız da 16-16,5 ms).
-  Deneme: tools/planet_ride_test.gd -- <klasör> <kurallar | yol | parkur | hiz> [izo] (kurallar ve parkur --headless ile; ~25 sn).
+  Deneme: tools/planet_ride_test.gd -- <klasör> <kurallar | heryer | yol | parkur | hiz> [izo] (kurallar, heryer ve parkur --headless ile; ~25 sn; heryer: rastgele 60 yerde çağırır).
   Görünüşü planet/planet_horse.gdshader: köz dokuda kırmızıyla boyalı, orası ışır (heat; koşarken harlanır), yele, kuyruk ve örtü rüzgârda oynar (köşe renginin
   kırmızısı = serbestliği). Sayıları planet_horse.gd HEAT, GUST, EMBER_*.
   Model: "Emberbound Warhorse" (Meshy topluluğu, CC0; aslı public/models/Horse/Dark-horse-glb.glb, 7,9 milyon üçgen, 274 MB). Kredi harcanmadı. İki betik, proje kökünden:
@@ -891,7 +904,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   (basan toynağın kayması 0,02-0,08 m/sn). Eski kemik atın oyundaki dosyaları: public/models/Characters/kemik-at/eski-oyundaki.
   Atın hızlı gidebildiği (boyalı yolu olan) yerler: Coldharbour → Sessizlik Manastırı → Son Işık Feneri, Sisli Koy Feneri → Nettlecombe ve Ravensgate. Son iki
   parçanın yolu editörde yoktu: tools/planet/roads.mjs (ROADS; build_planet ve build_decor çağırır; değiştirince ikisi de). Kül Yolu boyasız ama rotanın 24 m
-  çevresi yol sayılır (planet_story.gd on_ash_road, ASH_SIDE): at orada da çağrılır; dik yamaçta 3 m/sn, düzde 8. Köye inen yamaç 45-48° olduğu için planet_horse.gd STEEPEST 50°.
+  çevresi yol sayılır (planet_story.gd on_ash_road, ASH_SIDE): at orada da 8 m/sn gider; dik yamaçta 3 m/sn. Köye inen yamaç 45-48° olduğu için planet_horse.gd STEEPEST 50°.
   Deneme: tools/planet_horse_test.gd -- <klasör> <yol | parkur> (~20 sn).
   AÇILIŞ SAHNESİ (TAMAM; kullanıcı istedi: eski dünyadaki sahne yerine bu dünyada, X tek karakter): planet/planet_opening.gd (PlanetOpening,
   planet_world "Acilis"; 57,3 sn). Menüden Yeni Oyun'da oynar, Devam Et'te oynamaz; Esc / Boşluk / Enter / tık geçer. O sırada kayıt yazılmaz ve

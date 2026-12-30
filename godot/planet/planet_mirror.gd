@@ -86,8 +86,8 @@ func _init() -> void:
 	golem_health = 540.0
 	golem_claw = 12.0
 	fit_animations = true # oyuncunun modeli
-	run_stride = PlanetPlayer.RUN_CLIP_SPEED / float(STYLE["size"]) # adımı oyuncununkiyle aynı: konuşmadan önce onun hareketini aynen yapıyor
-	run_lift = PlanetPlayer.RUN_LIFT
+	run_stride = PlanetGait.RUN_STRIDE / float(STYLE["size"]) # adımı oyuncununkiyle aynı: konuşmadan önce onun hareketini aynen yapıyor
+	run_lift = 1.0
 	sealed = false
 	warning_color = BLUE
 	body_radius = 0.4
@@ -145,6 +145,8 @@ func model_file() -> String:
 
 func animation_list() -> Array:
 	var list := super().filter(func(spec: Array) -> bool: return spec[0] not in ["pence", "gosteri", "olum"]).map(func(spec: Array) -> Array:
+		if spec[0] == "run" and ResourceLoader.exists(PlanetGait.RUN_FILE):
+			return ["run", PlanetGait.RUN_FILE, PlanetGait.RUN_NAME, true]
 		return [spec[0], IDLE, spec[2], true] if (spec[0] as String).begins_with("idle") else spec)
 	list += [["pence", PlanetPlayer.ATTACK_FILES[0], "mixamo_com", false], ["olum", IDLE, "mixamo_com", true],
 		["mizrak", SPELL % 1, "mixamo_com", false], ["cagri", SPELL % 11, "mixamo_com", false]]
@@ -189,7 +191,11 @@ func wait(delta: float) -> void:
 	elif player.roll_time >= 0:
 		play("hareket/takla")
 	else:
-		play("hareket/run" if player.walking else idle_animation)
+		var gait := "run" if player.gait.pace > PlanetGait.RUN_OVER else "walk"
+		play("hareket/" + gait if player.walking else idle_animation)
+		if player.walking:
+			animation_player.speed_scale = player.gait.pace / (float(clip_speeds[gait]) * float(style["size"]))
+			return
 	animation_player.speed_scale = player.animation_player.speed_scale
 
 
