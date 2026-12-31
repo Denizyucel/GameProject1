@@ -126,6 +126,11 @@ func build() -> void:
 				spots[n] = spot
 				var i := spot % row
 				var j := spot / row
+				var across := absf(heights[j * row + mini(i + 1, row - 1)] - heights[j * row + maxi(i - 1, 0)])
+				var along := absf(heights[mini(j + 1, row - 1) * row + i] - heights[maxi(j - 1, 0) * row + i])
+				if Vector2(across, along).length() / (2.0 * planet.cell_m) > PlanetMove.CLIFF:
+					spots[n] = -1 # uçurum
+					continue
 				var at := planet.vertex_dir(f, i, j)
 				if edge:
 					var key := Vector3i((at * 10000.0).round())
@@ -135,8 +140,6 @@ func build() -> void:
 					shared[key] = n
 				if not types[spot] in ROADS and on_ash_road(at):
 					cost /= OFF_ROAD
-				var across := absf(heights[j * row + mini(i + 1, row - 1)] - heights[j * row + maxi(i - 1, 0)])
-				var along := absf(heights[mini(j + 1, row - 1) * row + i] - heights[maxi(j - 1, 0) * row + i])
 				cost *= 1.0 + HILL_COST * maxf(maxf(across, along) / (2.0 * planet.cell_m) - HILL, 0.0)
 				made.add_point(n, at * planet.radius, cost)
 	for f in 6:

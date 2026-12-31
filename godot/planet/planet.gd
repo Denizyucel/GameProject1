@@ -8,6 +8,12 @@
 class_name Planet
 extends Node3D
 
+# Dağ taşının rengi, türüne göre (tools/planet/mountains.mjs STYLES sırası; 0: dağ değil). Yalnızca kaya zemini boyar
+const ROCKS: Array[Color] = [Color(0.86, 0.86, 0.86), Color(0.66, 0.69, 0.74), Color(0.5, 0.52, 0.58), Color(1.0, 0.96, 0.86),
+	Color(0.95, 0.72, 0.54), Color(0.8, 0.82, 0.74), Color(0.72, 0.66, 0.6)] # sivri: gri, testere: koyu arduvaz, iğneler: kireçtaşı, masa: kızıl kumtaşı, kubbe: yosunlu, hilal: kahverengi
+const ROCK := 11 # GROUND'daki sırası
+const HIGHEST := 215.0 # en yüksek zirveden yüksek (m): fare ışını araziyi buradan aşağıda arar
+
 const DATA_PATH := "res://planet/planet_terrain.bin"
 const TILES := 8 # yüz başına karo (bir kenarda)
 const SKIRT := 6.0 # karo kenarlarından aşağı sarkan perde (m): komşu karo farklı ayrıntıda çizilince arada boşluk görünmesin
@@ -61,6 +67,8 @@ var radius := 1250
 var grid := 384
 var heights: Array[PackedFloat32Array] = [] # yüz başına (G+1)^2 yükseklik (m, deniz seviyesi 0)
 var types: Array[PackedByteArray] = [] # yüz başına zemin türü (GROUND sırası)
+var rocks: Array[PackedByteArray] = [] # yüz başına dağın türü (ROCKS sırası)
+var snow: Array[PackedByteArray] = [] # yüz başına kar (0..255)
 var colors: Array[Color] = []
 var ground_material: ShaderMaterial
 var textured := false # zemin dokulu mu (dokular varsa)
@@ -190,6 +198,16 @@ func height_at(direction: Vector3) -> float:
 	return lerpf(lerpf(h[o], h[o + 1], u), lerpf(h[o + gw], h[o + gw + 1], u), v)
 
 
+## Zeminin dikliği (yükselme / yatay), hangi yöne bakılırsa bakılsın en dik yönünde; merdivende ve döşemede 0
+func steepness(direction: Vector3) -> float:
+	var d := direction.normalized()
+	if spiral and spiral.covers(d):
+		return 0.0
+	var side := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized() * (0.5 / radius)
+	var ahead := d.cross(side)
+	return Vector2(height_at(d + side) - height_at(d - side), height_at(d + ahead) - height_at(d - ahead)).length()
+
+
 ## Merdivende görünen basamak: (basamağın üstü yürünen eğimden ne kadar yukarıda, en çok ne kadar olabilir); başka yerde (0, 0)
 func tread(direction: Vector3) -> Vector2:
 	return spiral.tread(direction) if spiral and spiral.covers(direction) else Vector2.ZERO
@@ -211,7 +229,7 @@ func surface_point(direction: Vector3) -> Vector3:
 ## 2 m'lik adımlarla ilerler (nokta zeminin altına geçince son adımı ikiye bölerek daraltır). Deniz de zemin sayılır.
 func raycast(origin: Vector3, ray: Vector3) -> Variant:
 	ray = ray.normalized()
-	var top := radius + 150.0
+	var top := radius + HIGHEST
 	var b := origin.dot(ray)
 	var c := origin.length_squared() - top * top
 	var disc := b * b - c
@@ -270,6 +288,11 @@ func load_data() -> bool:
 	for f in 6:
 		heights.append(file.get_buffer(count * 4).to_float32_array())
 		types.append(file.get_buffer(count))
+	for list: Array[PackedByteArray] in [rocks, snow]: # eski bir dosyada yoksa hepsi 0
+		for f in 6:
+			var bytes := file.get_buffer(count)
+			bytes.resize(count)
+			list.append(bytes)
 	return true
 
 
@@ -370,6 +393,10 @@ func vertex_color(f: int, ix: int) -> Color:
 	# gölgelendiricinin geniş lekeli gürültüsü var)
 	var v := 1.0 if textured else 0.9 + float((ix * 2654435761) % 4294967296 % 1000) / 1000.0 * 0.2
 	c = Color(c.r * v, c.g * v, c.b * v)
+	if textured: # kayanın rengi dağına göre; saydamlık = karsızlık (planet_ground_pbr.gdshader)
+		if types[f][ix] == ROCK:
+			c = ROCKS[rocks[f][ix]]
+		c.a = 1.0 - snow[f][ix] / 255.0
 	if h < 0: # su altı: derinleştikçe koyu yeşil-mavi
 		c = c.lerp(Color(0.04, 0.07, 0.08), clampf(-h / 14.0, 0, 1))
 	return c

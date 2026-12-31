@@ -342,6 +342,8 @@ func everywhere() -> void:
 		var middle: Vector3 = story.places.values().pick_random()
 		var way := PlanetMove.tangent(middle, Vector3.UP).rotated(middle, randf() * TAU)
 		var at: Vector3 = (middle * scene.planet.radius + way * (randf_range(5, 60) if tried % 2 else randf_range(70, 400))).normalized()
+		if scene.planet.steepness(at) > PlanetMove.CLIFF:
+			continue # uçurumun üstü: oyuncu oraya hiç çıkamaz
 		if scene.planet.height_at(at) < PlanetPlayer.SEA_LEVEL + 0.1:
 			continue
 		if not horse.buried:

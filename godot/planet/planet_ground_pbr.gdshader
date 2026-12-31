@@ -14,6 +14,10 @@
 // (patches), taşların arasında yosun (moss) var; çukurlar koyulaşır (cavity).
 shader_type spatial;
 render_mode cull_disabled;
+//WINDOW
+#ifdef WINDOW
+#include "res://planet/planet_hole.gdshaderinc" // karakterin önünü kapatan yamaç noktalı silinir (planet_window.gd)
+#endif
 
 uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normal_layers : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -34,6 +38,8 @@ varying vec4 w0;
 varying vec4 w1;
 varying vec4 w2;
 varying vec3 world_pos;
+varying vec2 facing; // yamacın baktığı yön (UV eksenlerinde); boyu dikliğin sinüsü
+uniform float strata = 0.3; // kayanın yatay katmanlarının gücü
 
 uniform sampler3D noise_cube : filter_linear, repeat_enable; // 32 x 32 x 32 rastgele sayı (PlanetMaterials.noise_cube)
 
@@ -50,9 +56,18 @@ void vertex() {
 	w1 = CUSTOM1;
 	w2 = CUSTOM2;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 up = normalize(VERTEX);
+	vec3 across = normalize(TANGENT - up * dot(TANGENT, up));
+	facing = vec2(dot(NORMAL, across), dot(NORMAL, normalize(BINORMAL - up * dot(BINORMAL, up))));
 }
 
 void fragment() {
+#ifdef WINDOW
+	// Yalnızca karakterin ayağından yüksekte kalan toprak: düz yerde önündeki zemin delinmesin
+	if (in_hole(VERTEX, VIEW_MATRIX, INV_VIEW_MATRIX, FRAGCOORD.xy, length(world_pos) - length(hole_center) + 0.4)) {
+		discard;
+	}
+#endif
 	float w[12] = float[12](w0.x, w0.y, w0.z, w0.w, w1.x, w1.y, w1.z, w1.w, w2.x, w2.y, w2.z, w2.w);
 	// Dallanmanın içinde texture() mipmap seçemez (komşu piksel farklı dala girebilir): türevleri dışarıda al.
 	vec2 dx = dFdx(UV);
@@ -108,12 +123,40 @@ void fragment() {
 				n2 = textureGrad(normal_layers, uvw2, dx2, dy2).rgb * 2.0 - 1.0;
 				n2.xy = n2.xy * turn; // doku gibi geri döndür
 			}
+			// Dik kayada yukarıdan bakan doku aşağı doğru uzar: orada yandan bakan (yatay eksen ve yükseklik) örnek kullanılır
+			float wall = i == 11 ? smoothstep(0.5, 0.72, length(facing)) : 0.0;
+			if (wall > 0.01) {
+				float level = length(world_pos);
+				float turned = smoothstep(-0.12, 0.12, abs(facing.x) - abs(facing.y) + (n_mid - 0.5) * 0.2); // 1: x'e bakan yüz
+				vec2 lx = vec2(dFdx(level), dFdy(level));
+				vec3 wa = vec3(0.0);
+				vec3 wn = vec3(0.0);
+				if (turned > 0.01) {
+					vec3 at = vec3(UV.y * s, -level * s, 11.0);
+					wa += textureGrad(albedo_layers, at, vec2(dx.y, -lx.x) * s, vec2(dy.y, -lx.y) * s).rgb * turned;
+					vec3 n = textureGrad(normal_layers, at, vec2(dx.y, -lx.x) * s, vec2(dy.y, -lx.y) * s).rgb * 2.0 - 1.0;
+					wn += vec3(n.y * sign(facing.x), n.x, n.z) * turned;
+				}
+				if (turned < 0.99) {
+					vec3 at = vec3(UV.x * s, -level * s, 11.0);
+					wa += textureGrad(albedo_layers, at, vec2(dx.x, -lx.x) * s, vec2(dy.x, -lx.y) * s).rgb * (1.0 - turned);
+					vec3 n = textureGrad(normal_layers, at, vec2(dx.x, -lx.x) * s, vec2(dy.x, -lx.y) * s).rgb * 2.0 - 1.0;
+					wn += vec3(n.x, n.y * sign(facing.y), n.z) * (1.0 - turned);
+				}
+				a1 = mix(a1, wa, wall);
+				a2 = mix(a2, wa, wall);
+				n1 = mix(n1, wn, wall);
+				n2 = mix(n2, wn, wall);
+			}
 			// Kontrastı koruyan karışım: iki örneğin ortalaması solgunlaşır, ortalama renk etrafında yeniden açılır
 			vec3 blended = max(avg + (mix(a1, a2, mix2) - avg) * inversesqrt((1.0 - mix2) * (1.0 - mix2) + mix2 * mix2), vec3(0.0));
 			float lum = dot(blended, vec3(0.3, 0.6, 0.1)) / max(dot(avg, vec3(0.3, 0.6, 0.1)), 0.004);
 			float high = clamp(lum * 0.5, 0.0, 1.0); // 0.5 = ortalama
 			if (i == 11) { // kaya: bembeyaz likenler kar gibi duruyordu
 				blended /= 1.0 + max(lum - 1.4, 0.0) * 0.8;
+				// Katmanlar: yüksekliğe göre açık koyu, gürültüyle dalgalı şeritler
+				float level = length(world_pos) + n_big * 5.0 + n_mid * 1.6;
+				blended *= 1.0 + strata * ((vn(vec3(level * 0.42, 3.0, 9.0)) - 0.5) * 1.6 + (vn(vec3(level * 1.7, 17.0, 5.0)) - 0.5));
 			}
 			vec3 col = blended * mix(vec3(1.0), palette[i] / max(avg, vec3(0.005)), tint[i]);
 			col *= mix(1.0, smoothstep(0.0, 0.42, high), cavity);
@@ -134,4 +177,7 @@ void fragment() {
 	NORMAL_MAP = normalize(nrm / total) * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = normal_strength;
 	ROUGHNESS = rough / total;
+	// Kar (köşe renginin saydamlığı = karsızlık): çukurlara ve düz yerlere tutunur
+	float snow = smoothstep(0.35, 0.65, (1.0 - COLOR.a) * 1.25 - 0.25 + (n_mid - 0.5) * 0.7 + (n_small - 0.5) * 0.5) * step(0.02, 1.0 - COLOR.a);
+	ALBEDO = mix(ALBEDO, vec3(0.5, 0.53, 0.56) * (0.85 + 0.3 * n_fine), snow * 0.85);
 }

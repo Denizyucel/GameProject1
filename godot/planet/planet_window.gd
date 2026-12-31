@@ -1,5 +1,5 @@
 # Görüş penceresi: izometrikte bir ev karakterin önüne girince, karakterin çevresinde noktalı silinir (kütüphanedekinin bütün
-# yapılar için olanı; planet_hole.gdshaderinc). TPS'te gerekmez: orada kamera duvara gelince yaklaşır.
+# yapılar için olanı; planet_hole.gdshaderinc). Karakterin önünü bir yamaç kapatınca aynı pencere zeminde açılır (ground_strength). TPS'te gerekmez: orada kamera duvara gelince yaklaşır.
 # Pahalı olan silme kodu yalnızca pencere açıkken takılır: kaplamalar (planet_surface.gdshader) pencereli haline döner, düz
 # malzemeler (cam, lamba...) sade bir kopyayla değişir; kapanınca hepsi eski haline. planet_world.gd "Pencere" diye ekler.
 # Ağaçların penceresi ayrı ve hep açık (aim_trees): karakterin üstündeki dallar iki kamerada da silinir; TPS'te kameranın dibindekiler de.
@@ -13,6 +13,10 @@ const OPEN_SPEED := 4.0
 const CHECK_EVERY := 0.12 # sn
 const LOOK := 20.0 # önünde ev var mı: kameraya doğru bu kadar bakılır (yatay, m)
 const LOOK_STEP := 1.5
+const SLOPE_LOOK := 104.0 # önünde yamaç var mı: kameraya kadar
+const SLOPE_STEP := 2.0
+const BACK_MOST := 240.0 # kamera en çok bu kadar geri çekilir (m)
+const BACK_STEP := 15.0
 const PLAIN := preload("res://planet/planet_hole_plain.gdshader")
 const SKIP := ["library", "bridge", "gate", "lamp", "bench", "fence"] # kütüphanenin penceresi kendinde (planet_library.gd)
 const TALL := {"fountain": 7.0, "angel": 4.0} # ince ama uzun: karakterin bu kadar önündeyken (m) onu bütünüyle örtebilir
@@ -26,6 +30,10 @@ var own_holes: Array[ShaderMaterial] = [] # kapı fenerleri, güller, çeşmenin
 var strength := 0.0
 var covered := false
 var check_left := 0.0
+var ground: ShaderMaterial # zemin (planet.gd); dokusuz zeminde yok
+var ground_shaders: Array[Shader] = [] # [asıl, pencereli]
+var ground_strength := 0.0
+var behind_slope := false
 var warming := false
 
 
@@ -38,6 +46,11 @@ func _ready() -> void:
 		for mesh: Mesh in objects.meshes[k] + objects.far_meshes[k]:
 			if mesh:
 				collect(mesh, copies)
+	if world.planet.textured:
+		ground = world.planet.ground_material
+		var open := Shader.new()
+		open.code = ground.shader.code.replace("//WINDOW", "#define WINDOW")
+		ground_shaders = [ground.shader, open]
 	warm_up()
 
 
@@ -46,11 +59,14 @@ func _ready() -> void:
 func warm_up() -> void:
 	warming = true
 	swap(true)
+	swap_ground(true)
 	for i in 3:
 		await get_tree().process_frame
 	warming = false
 	if strength == 0.0:
 		swap(false)
+	if ground_strength == 0.0:
+		swap_ground(false)
 
 
 func collect(mesh: Mesh, copies: Dictionary) -> void:
@@ -100,6 +116,67 @@ func is_covered() -> bool:
 	return false
 
 
+## Göğsünden kameraya giden çizgi bir yamacın içinden geçiyor mu
+func is_behind_slope() -> bool:
+	var planet: Planet = world.planet
+	if planet.spiral: # kulenin içi, zirve: orada yamaç yok
+		return false
+	var way: Vector3 = world.camera.global_basis.z
+	var from: Vector3 = world.player.global_position + world.player.direction * CHEST
+	var s := SLOPE_STEP
+	while s <= SLOPE_LOOK:
+		var at := from + way * s
+		var height := at.length() - planet.radius
+		if height > planet.HIGHEST:
+			return false
+		if planet.height_at(at.normalized()) > height:
+			return true
+		s += SLOPE_STEP
+	return false
+
+
+## İzometrik kamera karakterden 104 m uzakta: daha yüksek bir dağ kameraya kadar uzanır, önden kesilmiş ve içi boş görünürdü. O zaman kamera
+## dağın dışına kadar geri çekilir. Ortografik kamerada uzaklık görüntüyü değiştirmez; gölgenin uzaklığı burada, sis planet_light.gd'de ona uyar.
+func step_back() -> void:
+	var camera: PlanetCamera = world.camera
+	var planet: Planet = world.planet
+	var back := 0.0
+	if not camera.third_person and camera.current and not planet.spiral:
+		var z := camera.global_basis.z
+		var near := camera.global_position - z * camera.farther * sqrt(3.0)
+		var tall := camera.size * 0.5
+		var wide := tall * camera.get_viewport().get_visible_rect().size.aspect()
+		for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			for y: float in [-1.0, 0.0, 1.0]:
+				var from := near + camera.global_basis.x * x * wide + camera.global_basis.y * y * tall
+				while back < BACK_MOST:
+					var at := from + z * back
+					if planet.height_at(at.normalized()) + 3.0 < at.length() - planet.radius:
+						break
+					back += BACK_STEP
+	var farther := back / sqrt(3.0)
+	if camera.farther != farther:
+		world.sun.directional_shadow_max_distance += back - camera.farther * sqrt(3.0)
+		camera.farther = farther
+
+
+func open_ground(delta: float) -> void:
+	if ground == null:
+		return
+	var before := ground_strength
+	ground_strength = move_toward(ground_strength, 1.0 if behind_slope else 0.0, OPEN_SPEED * delta)
+	if (ground_strength > 0.0) != (before > 0.0) and not warming:
+		swap_ground(ground_strength > 0.0)
+	if ground_strength > 0.0:
+		aim(ground, world.player.global_position + world.player.direction * CHEST, ground_strength)
+		ground.set_shader_parameter("hole_faded", 0.95) # yamacın iki yüzü üst üste: noktalar daha seyrek
+
+
+func swap_ground(open: bool) -> void:
+	if ground:
+		ground.shader = ground_shaders[1 if open else 0]
+
+
 ## Karakterle kamera arasındaki dallar (sürgünler ve gövdeler; planet_materials.gd tree_materials)
 func aim_trees() -> void:
 	var kind := 1 if world.camera.third_person else 0
@@ -118,6 +195,9 @@ func _process(delta: float) -> void:
 	if check_left <= 0.0:
 		check_left = CHECK_EVERY
 		covered = not world.camera.third_person and is_covered()
+		behind_slope = not world.camera.third_person and is_behind_slope()
+		step_back()
+	open_ground(delta)
 	var before := strength
 	strength = move_toward(strength, 1.0 if covered else 0.0, OPEN_SPEED * delta)
 	if (strength > 0.0) != (before > 0.0):
@@ -138,8 +218,8 @@ func _process(delta: float) -> void:
 			aim(entry[3], center)
 
 
-func aim(material: ShaderMaterial, center: Vector3) -> void:
-	material.set_shader_parameter("hole_strength", strength)
+func aim(material: ShaderMaterial, center: Vector3, open := strength) -> void:
+	material.set_shader_parameter("hole_strength", open)
 	material.set_shader_parameter("hole_center", center)
 	material.set_shader_parameter("hole_radius", RADIUS)
 	material.set_shader_parameter("camera_back", world.camera.global_basis.z)

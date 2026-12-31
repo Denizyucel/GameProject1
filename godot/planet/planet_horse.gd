@@ -184,7 +184,8 @@ func apply_transform() -> void:
 ## at'ten way yönünde reach metre ötesi atın gidebileceği yer mi
 func open_to(at: Vector3, way: Vector3, reach: float) -> bool:
 	var there := (at * planet.radius + way * reach).normalized()
-	return absf(ground(there) - ground(at)) / reach < STEEPEST and PlanetMove.open_at(planet, objects, decor, there)
+	return absf(ground(there) - ground(at)) / reach < STEEPEST and PlanetMove.open_at(planet, objects, decor, there) \
+			and not PlanetMove.cliff(planet, at, there)
 
 
 ## Burada toward'a dönük durabilir mi: ortası, burnu ve sağrısı boş

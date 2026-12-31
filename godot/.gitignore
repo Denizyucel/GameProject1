@@ -9,6 +9,7 @@ assets/
 #   node tools/planet/build_planet.mjs && node tools/planet/build_decor.mjs && node tools/planet/build_buildings.mjs
 planet/*.bin
 planet/planet_regions.json
+planet/planet_mountains.json
 planet/decor/
 planet/buildings/
 

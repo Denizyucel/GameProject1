@@ -5,12 +5,13 @@
 // Çıktılar:
 // 1) godot/planet/planet_terrain.bin
 //    "NGP1" | int32 tohum | int32 R | int32 G | int32 zemin türü sayısı | her yüz için (6): G+1 x G+1 float32 yükseklik,
-//    sonra G+1 x G+1 uint8 zemin türü. Köşe (i, j) yüzün ix = j*(G+1)+i'inci elemanı; yönü cubeDir(f, -1+2i/G, -1+2j/G).
+//    sonra G+1 x G+1 uint8 zemin türü; en sonda her yüz için dağ türü (uint8, 0: dağ değil; mountains.mjs STYLE_NAMES) ve kar (uint8). Köşe (i, j) yüzün ix = j*(G+1)+i'inci elemanı; yönü cubeDir(f, -1+2i/G, -1+2j/G).
 // 2) godot/planet/planet_objects.bin: yerleşimlerin yapıları ve eşyaları (editörün recs listesi)
 //    "NGO1" | int32 tür sayısı | her tür: uint8 ad uzunluğu, ad, uint8 çeşit sayısı, uint8 bayrak (1: model decor/
 //    klasöründe, 2: yürümeyi engeller, 4: uzak sürümü var) | int32 parça boyu CH | 6 x (G/CH)^2 parça (f, cj, ci):
 //    int32 nesne sayısı | her nesne: uint8 tür, uint8 çeşit, 12 float32 (editörün recMatrix'i: x, y, z sütunları, konum),
 //    8 float32 engel kutusu (x ekseni, z ekseni, yarı genişlik hx, yarı derinlik hz; editörün _x, _z, _hx, _hz'si).
+// 4) godot/planet/planet_mountains.json: dağların yeri, türü, zirvesi (tools/planet/check_mountains.mjs okur).
 // 3) godot/planet/planet_regions.json: yerleşimlerin adı, türü ve merkez yönü (editörün "Bölgeye git" listesi).
 import {writeFileSync, mkdirSync} from 'node:fs';
 import {R, G, GV, GT, H, Ty, genTerrain, genSettlements, recs, regions, gridPos, vsc} from './planet_core.mjs';
@@ -20,6 +21,7 @@ import {placeVault} from './vault.mjs';
 import {placeCitadel, citadelDetails} from './citadel.mjs';
 import {placeForest} from './forest.mjs';
 import {placeRoads} from './roads.mjs';
+import {raiseMountains, STYLE, SNOWY} from './mountains.mjs';
 
 const seed = Number(process.argv[2] ?? 1837);
 const t0 = Date.now();
@@ -30,6 +32,7 @@ placeVault(); // Hafıza Mahzeni'nin zemini
 placeCitadel(); // Ebediyet Kulesi'nin meydanı ve yolu
 placeForest(); // Sisli Orman: Coldharbour ile Sessizlik Manastırı arası
 placeRoads(); // Son Işık Feneri'ne ve Sisli Koy'dan çıkan yol
+const mountains = raiseMountains(seed); // dağların biçimi ve erozyon (en son: yolları ve yerleşimleri korur)
 mkdirSync('godot/planet/buildings', {recursive: true});
 writeFileSync('godot/planet/buildings/citadel.json', JSON.stringify(citadelDetails(), null, 1)); // yeri yerleşimlere bağlı: burada yazılır
 
@@ -45,6 +48,7 @@ for (let f = 0; f < 6; f++) {
 	parts.push(Buffer.from(H[f].buffer, H[f].byteOffset, H[f].byteLength));
 	parts.push(Buffer.from(Ty[f].buffer, Ty[f].byteOffset, Ty[f].byteLength));
 }
+for (const list of [STYLE, SNOWY]) for (let f = 0; f < 6; f++) parts.push(Buffer.from(list[f]));
 writeFileSync('godot/planet/planet_terrain.bin', Buffer.concat(parts));
 
 // --- 2) yapılar
@@ -85,6 +89,8 @@ writeFileSync('godot/planet/planet_objects.bin', Buffer.concat([...head, ...body
 // --- 3) bölgeler
 writeFileSync('godot/planet/planet_regions.json', JSON.stringify(regions, null, 1));
 
+writeFileSync('godot/planet/planet_mountains.json', JSON.stringify(mountains));
+
 // Özet: zemin türlerinin payı, yükseklik aralığı, yerleşimler
 const count = new Array(GT.length).fill(0);
 let lo = 1e9, hi = -1e9;
@@ -92,6 +98,7 @@ for (let f = 0; f < 6; f++) for (let i = 0; i < GV * GV; i++) { count[Ty[f][i]]+
 const total = 6 * GV * GV;
 console.log(`tohum ${seed}, ${Date.now() - t0} ms, yükseklik ${lo.toFixed(1)} .. ${hi.toFixed(1)} m`);
 GT.forEach((g, i) => console.log(`  ${g.k} ${g.n.padEnd(18)} %${(100 * count[i] / total).toFixed(1)}`));
+console.log(`${mountains.length} dağ: ` + Object.entries(Object.groupBy(mountains, m => m.style)).map(([k, l]) => `${k} ${l.length} (${Math.min(...l.map(m => m.height))}-${Math.max(...l.map(m => m.height))} m)`).join(', '));
 console.log(`${result.chosen} yerleşim, ${result.roads} yol, ${recs.length} nesne (${types.length} tür)`);
 
 function int32(n) { const b = Buffer.alloc(4); b.writeInt32LE(n); return b; }

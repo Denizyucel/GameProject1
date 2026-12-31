@@ -242,7 +242,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   +Y varsayar, küre için ayrı çözüm gerekir) 3) yapı üreticileri (konak, kilise, katedral, sıra ev, ağaçlar...) 4) yerleşimler
   ve yollar (genSettlements) 5) dövüş/görev/düşmanları yeni haritaya taşıma, Hikaye.md'yi güncelleme (hepsi TAMAM; eski bölgeler eski-harita/ klasöründe).
   Arazi: tools/planet/planet_core.mjs editörün çekirdeğinin KELİMESİ KELİMESİNE kopyası (değiştirme; editörle aynı çıksın; sonuna yalnızca export satırı eklendi).
-  `node tools/planet/build_planet.mjs [tohum]` (proje kökünden, 0.3 sn) → godot/planet/planet_terrain.bin (başlık + yüz başına
+  `node tools/planet/build_planet.mjs [tohum]` (proje kökünden, ~11 sn; çoğu dağların aşınması) → godot/planet/planet_terrain.bin (başlık + yüz başına
   385 x 385 float32 yükseklik ve uint8 zemin türü). godot/planet/planet.gd (class_name Planet): veriyi okur, küp-küreyi
   6 yüz x 8 x 8 karo (MeshInstance3D) olarak çizer (step 2: her ikinci köşe; kenarlarda 6 m perde), deniz = yarı saydam
   küre (R - 0.25). planet/planet.tscn: uzay sahnesi (ışık, kamera). Kurulma ~1.2 sn. Projenin başlangıç sahnesi ana menü
@@ -253,8 +253,22 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   tools/planet/build_buildings.mjs && node tools/textures/make_leaves.mjs && node tools/textures/make_grass.mjs &&
   node tools/textures/make_water.mjs && node tools/textures/make_books.mjs && node tools/textures/make_graves.mjs && node tools/textures/make_fire.mjs`, sonra `godot --headless --path godot --import`, en son
   `godot --headless --path godot -s tools/build_army.gd` (~5 sn; planet/army/: hafif iskelet, ceset ve savaş kalabalığı).
+  DAĞLAR (TAMAM; kullanıcı istedi: hidrolik erozyonla, farklı görünüşlerde, bazılarına çıkılır, bazılarının etrafından dolaşılır): tools/planet/mountains.mjs
+  (raiseMountains; build_planet yolları ve yerleşimleri kurduktan sonra çağırır). 94 dağ, 6 tür (STYLES): sivri, testere, igneler çıkılmaz (kapalı bir uçurum kuşağı,
+  BELT); masa, kubbe, hilal çıkılır (masa ve hilalde oyulmuş patika). Zirveler 66-183 m (eskiden hepsi ~100), en yükseklerinde kar (SNOW). Her dağ kendi düz ızgarasında (2,5 m)
+  biçimlenir, damla damla su akıtılıp aşındırılır, sonra küreye yazılır; tırmanılıp tırmanılmadığı üretilirken sınanır, yanlışsa başka tohum / türle yeniden denenir.
+  Yol, tarla, yapı, yerleşim ve hikâye yollarının çevresine dokunmaz (ROUTES, TOWN): yeni bir görev yeri o şeritlerin dışındaysa oraya yaz.
+  Yürüme kuralı planet_move.gd CLIFF (50°): zeminin kendisi bundan dikse hiçbir yöne çıkılmaz (eskiden yalnızca yürünen yönün eğimine bakılıyordu, çapraz gidip her yere
+  çıkılabiliyordu); inmek serbest. Oyuncu, düşman, at (planet_horse.gd), yol bulma (planet_path.gd) ve GPS (planet_route.gd) aynı kurala bakar.
+  Görünüşü: taşın tonu türe göre planet.gd ROCKS; planet_ground_pbr.gdshader'da yatay katmanlar (strata), kar (köşe renginin alfası) ve dik kayada yandan bakan doku (wall:
+  yoksa doku aşağı doğru uzuyordu). Tür ve kar planet_terrain.bin'in sonunda; dağların listesi planet_mountains.json (Git dışında).
+  İzometrikte dağ karakteri örtünce zeminde görüş penceresi açılır (planet_window.gd is_behind_slope), dağ kameraya kadar uzanıyorsa kamera dağın dışına çekilir (step_back,
+  planet_camera.gd farther; sis ve gölge uzaklığı uyar). Pencerenin kenarında, dağın içine denk gelen küçük bir yer açık renk görünebilir.
+  Dağ, yol, orman ya da yerleşim değişince sırayla: build_planet, build_decor (araziyi .bin'den okur), make_map, --import.
+  Deneme: `node tools/planet/check_mountains.mjs [eski planet_terrain.bin]` (~8 sn: çıkılır / çıkılmaz doğru mu, yerleşimler birbirine bağlı mı, yollar ne kadar uzadı);
+  tools/planet_mountains_test.gd (türlerin resmi; ekleri yuru, zirve, hiz, arka). Uçurumların dibinde tam ekranda 12-14 ms.
   Planet sorguları (editördeki gridPos/sampleH/sampleT): height_at(yön), type_at(yön), surface_point(yön),
-  raycast(başlangıç, ışın) (R + 150 m küreye girer, 2 m adım + ikiye bölme; deniz de zemin), find_spawn(). Planet.active.
+  raycast(başlangıç, ışın) (R + HIGHEST = 215 m'lik küreye girer, 2 m adım + ikiye bölme; deniz de zemin), find_spawn(). Planet.active.
   Ayrıntı: focus (oyuncu) 260 m içindeki karolar her köşeyle (step 1, ~5 m), uzaktakiler step 2; 0.4 sn'de bir bakılır,
   karede en fazla 2 karo yeniden kurulur; refine_now() hemen.
   Yürüme (aşama 2, temel hali TAMAM): planet/planet_walk.tscn (+ planet_world.gd): Arazi, Ortam (gündüz rengi, uzaklık
@@ -1062,6 +1076,8 @@ Sıradaki: birlikte kararlaştırılacak.
 Ayrıntılı plan: Necromancer-Baslangic-Plani.md
 
 ## Sonra
+- Çıkılan zirvelere bir sebep: türbe, sandık, isim sayfası ya da işaret ateşi; yanından geçilen dağlara ad (dünya haritasında da)
+- Dağların yakından ayrıntısı: arazi 5 m'lik üçgenlerden, uçurumlara ayrı kaya modelleri konabilir
 - Dünya haritasında görev hedefi ("gorev_hedefi" grubu; küçük haritada var) ve yalnızca keşfedilen yerlerin adı
 - Oyunun İngilizce adı (kullanıcı sonra düşünecek; şimdilik iki dilde de "Ruh Kıran"). Adaylar: The Gilded Grave (öneri), One More Name, No One Weeps, The Gilded Dead, Gildbreaker (Godbreakers ile karışır). Soulbreaker olmaz: aynı türde oyun var, yalnızca karakterin adı. Değiştirmek: metinler.csv'nin ilk satırı
 - İlk açılışı daha da kısaltmak: Xcode'un "Metal Toolchain" parçası (`xcodebuild -downloadComponent MetalToolchain`) kurulursa shader_baker derlemenin ikinci yarısını da pakette yapabilir; en düşük macOS sürümünü 13'ten 14'e çıkarmak da gerekebilir

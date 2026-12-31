@@ -78,6 +78,7 @@ var forest_to := Vector3.UP
 var vault := false # oyuncu mahzende (planet_act3.gd verir)
 var vault_shown := false
 var mist_third_person := false
+var mist_farther := 0.0 # sis hangi kamera uzaklığına göre ayarlı (planet_camera.gd farther)
 var golden := -1.0
 var freed := 0.0 # Altın Engizisyoncu'nun mührü kırılınca 1'e gider: altın söner, gri sonbahar döner (planet_inquisition.gd)
 var tower := 0.0 # kule ayakta mı (0..1)
@@ -150,7 +151,7 @@ func update() -> void:
 		mist_kind = MIST
 	var same := absf(now - golden) < STEP and not (now != golden and now in [0.0, 1.0])
 	var same_mist: bool = absf(fog - mist_shown) < STEP * 0.5 and not (fog != mist_shown and fog in [0.0, 1.0]) \
-			and (fog == 0.0 or mist_third_person == world.camera.third_person)
+			and (fog == 0.0 or mist_third_person == world.camera.third_person) and mist_farther == world.camera.farther
 	var same_night := absf(night - night_shown) < STEP and not (night != night_shown and night in [0.0, 1.0])
 	if same and same_mist and same_night:
 		return
@@ -193,8 +194,10 @@ func forest_at(at: Vector3) -> float:
 func apply_mist(amount: float) -> void:
 	mist_shown = amount
 	mist_third_person = world.camera.third_person
+	mist_farther = world.camera.farther
+	var away: float = mist_farther * sqrt(3.0) # kamera dağın dışına çekildiyse aradaki hava sisi koyulaştırmasın
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL if amount < MIST_SWITCH else Environment.FOG_MODE_DEPTH
-	env.fog_density = lerpf(base["fog_density"], ENV["fog_density"], maxf(golden, 0.0)) # Godot, sisin türü değişince yoğunluğu 0.01 yapıyor
+	env.fog_density = lerpf(base["fog_density"], ENV["fog_density"], maxf(golden, 0.0)) * 104.0 / (104.0 + away) # Godot, sisin türü değişince yoğunluğu 0.01 yapıyor
 	env.fog_sky_affect = 0.0
 	if amount == 0.0:
 		return
@@ -204,8 +207,8 @@ func apply_mist(amount: float) -> void:
 		var thick := (amount - MIST_SWITCH) / (1.0 - MIST_SWITCH)
 		var kind := 1 if mist_third_person else 0
 		env.fog_density = thick * float(mist_kind["amount"][kind])
-		env.fog_depth_begin = mist_kind["near"][kind]
-		env.fog_depth_end = mist_kind["far"][kind]
+		env.fog_depth_begin = mist_kind["near"][kind] + away
+		env.fog_depth_end = mist_kind["far"][kind] + away
 		env.fog_depth_curve = 1.0
 		env.fog_light_color = mist_kind["color"]
 		env.fog_sky_affect = thick * float(mist_kind["sky"])

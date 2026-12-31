@@ -63,6 +63,7 @@ const CLOSE_PITCH := 0.45 # aşağı bakışın azalması (oran)
 static var active: PlanetCamera
 
 var focus := Vector3.ZERO
+var farther := 0.0 # izometrikte, her eksende (m): yüksek bir dağ kameraya kadar uzanınca kamera onun dışına çekilir (planet_window.gd step_back)
 var north := Vector3.FORWARD # ekranın "yukarı-sol" köşegenine denk gelen yüzey yönü (teğet)
 var turn := 0.0 # Q / E ile istenen dönüş (radyan), north'a yavaşça aktarılır
 var zoom := 1.0
@@ -340,7 +341,7 @@ func update_camera() -> void:
 	north = n.normalized()
 	var right := north.cross(up) # kuzeye bakınca sağ
 	# Düz haritada kamera (+x, +y, +z) köşesindeydi ve -z'ye "ileri" diyorduk: ileri = north, geri = -north
-	global_position = focus + (right + up - north) * OFFSET
+	global_position = focus + (right + up - north) * (OFFSET + farther)
 	look_at(focus, up)
 	size = VIEW_HEIGHT * (1.0 + RIDE_WIDE * rush) * (1.0 - PUNCH_ZOOM * punched) * (1.0 - CLOSE_ZOOM * closing) / zoom
 	if trauma > 0:

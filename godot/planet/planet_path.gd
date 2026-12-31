@@ -202,6 +202,7 @@ func mark_terrain() -> void:
 			var h01 := heights[(b + 1) * nx + a]
 			var h11 := heights[(b + 1) * nx + a + 1]
 			var steep := maxf(maxf(absf(h10 - h00), absf(h01 - h00)), maxf(absf(h11 - h10), absf(h11 - h01))) / gap > MAX_SLOPE
+			steep = steep or Vector2(h10 + h11 - h00 - h01, h01 + h11 - h00 - h10).length() / (2.0 * gap) > PlanetMove.CLIFF
 			var wet := minf(minf(h00, h10), minf(h01, h11)) < SEA_LEVEL
 			if steep or wet:
 				fill(a * per, b * per, per, per)

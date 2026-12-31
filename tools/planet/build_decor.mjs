@@ -21,6 +21,7 @@ import {rock} from './rocks.mjs';
 import {bush} from './bushes.mjs';
 import {placeForest, keepOpen, forestFloor} from './forest.mjs';
 import {placeRoads, onRoad} from './roads.mjs';
+import {loadTerrain} from './mountains.mjs';
 
 const seed = Number(process.argv[2] ?? 1837);
 const PL = {seed};
@@ -32,6 +33,7 @@ placeVault();
 placeCitadel();
 placeForest(); // Sisli Orman'ın zemini ve patikası
 placeRoads();
+loadTerrain(seed); // dağların erozyonu (mountains.mjs): build_planet'in yazdığı araziden
 
 // --- editörden (DECOR, decorMatrix, buildDecor) kelimesi kelimesine; sahneye koymak yerine listeye yazar, karo boyu (TC) parametre
 const DECOR=[];
