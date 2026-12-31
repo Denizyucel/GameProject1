@@ -966,7 +966,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Sisli Orman Mistwood, Son Işık Feneri Last Light Beacon, Hafıza Mahzeni Vault of Memory; tırnak “ ”, kesme ’. Seçim menu/language.gd (iki menüde düğme; user://ayarlar.cfg;
   hiç seçilmediyse Mac Türkçeyse ya da bölgesi Türkiye'yse Türkçe, değilse İngilizce). project.godot fallback = "tr": boş kalırsa Türkçede İngilizce çıkar.
   Uzunluk: görev satırı ~45 harf, konuşma kutusu ~110 harf (2 satır); alt yazı iki kürenin arasında kalır, sığmazsa yukarı doğru iki satır olur.
-  MAC UYGULAMASI (TAMAM; ~840 MB): `godot/tools/package.sh` (~2,5 dk; küçük bir Godot penceresi açılır) → surumler/Ruh Kıran.app ve göndermek için ruh-kiran-mac.zip; denetler,
+  MAC UYGULAMASI (TAMAM; ~840 MB): `godot/tools/package.sh` (~3 dk; Godot'yu kendisi bulur, yeni dosyaları içe aktarır; küçük bir Godot penceresi açılır) → surumler/Ruh Kıran.app ve göndermek için ruh-kiran-mac.zip; denetler,
   olmazsa eskisine dokunmaz. Gölgelendiriciler bu sırada derlenir (shader_baker): --headless ile çıkarılırsa Godot bunu sessizce atlar (ilk açılış uzar), editördeki
   Project → Export aynı işi ~12 dk'da yapar. Ayarı godot/export_presets.cfg: *.json ve *.bin ayrıca eklenir (yoksa gezegenin verisi pakete girmez), tools/ ve deneme parkuru girmez; yeni türde bir
   ham dosya (FileAccess ile okunan) eklenirse include_filter'a yaz. surumler/ Git dışında. Şablon (Godot 4.7.2 macos.zip, 123 MB):
