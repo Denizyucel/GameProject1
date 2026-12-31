@@ -647,11 +647,16 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   binen karakterler ağırlığa göre birbirini iter, kimse duvarın / gövdenin içine itilmez, köylü kıpırdamaz. İki yarıçapın
   toplamı vuruş menzilinden (1.6 m) küçük kalmalı (Yüzbaşı 0.65, golem 0.85 m). Deneme: tools/planet_crowd_test.gd (ek "yok":
   itişmesiz karşılaştırma).
-  ACT II (plan onaylandı): tekne + altın ışık (TAMAM) → Nettlecombe dövüşü ve yeni düşman Kutsayan (TAMAM) → taşlanma sahnesi (TAMAM) → Ravensgate (TAMAM) →
+  ACT II (plan onaylandı): kayıkçı + altın ışık (TAMAM) → Nettlecombe dövüşü ve yeni düşman Kutsayan (TAMAM) → taşlanma sahnesi (TAMAM) → Ravensgate (TAMAM) →
   Altın Engizisyoncu (TAMAM). Act II bitti; Act III aşağıda.
-  Tekne: planet/planet_act2.gd (PlanetActTwo, "Perde2"; kıyılar SHORES: Son Işık Feneri ↔ Sisli Koy Feneri): Yüzbaşı'nın mührü
-  kırılınca görev açılır, tekneye tıkla ya da yaklaş; geri de dönülür, iskeletler ve golem de geçer. planet/planet_boat.gd
-  (PlanetBoat): model dosyası yok, gövdesi kodla. Varınca Nettlecombe'a yürüme görevi.
+  Kayıkçı (deniz geçişi; kullanıcı seçti): planet/planet_act2.gd (PlanetActTwo, "Perde2"; kıyılar SHORES: Son Işık Feneri ↔ Sisli Koy Feneri): Yüzbaşı'nın mührü
+  kırılınca görev açılır. Kıyıda kayık durmaz: Beth suya 5 m yaklaşınca (BOARD_RANGE; oraya tıklamak da götürür) büyü yapıp çağırır (call_ferryman), kayık açıkta denizin
+  içinden yükselir, yan yanaşır, Beth kıçından biner; indirince kayık suya gömülür (send_off). İki yöne de geçilir, iskeletler ve golem de geçer. Varınca Nettlecombe'a
+  yürüme görevi. planet/planet_boat.gd (PlanetBoat: come, glide, leave; DECK yolcunun yeri) + planet_ferry.gdshader (model tek parça, iskeletsiz: kayıkçının sallanması,
+  başının dönüşü ve fenerin kayığa düşen ışığı burada). Denizde kayığın içi çizilmez, köpüğü gövdesine göre (planet_sea.gdshader boat_*, inside).
+  Model: Meshy topluluğundan "The Ferryman" (tjcraft41, CC0; kredi harcanmadı; aslı public/models/Kayak/Kayak-glb.glb, 3,1 milyon üçgen) → `node --max-old-space-size=6000
+  tools/planet/ferry.mjs` (~5 sn; ölçek ve su çizgisi başında) → godot/assets/npc/kayikci.glb + dokuları (45 bin üçgen, 5,6 m); sonra --import. Tam ekranda bedeli
+  1-1,5 ms (TPS'te 13,5-15,6 ms); fenerine gölge verme, altın kıyıda kare 17 ms'ye çıkıyor.
   Nettlecombe dövüşü (planet_act2.gd place_enemies): yolda 2 devriye, girişte 3 nöbetçi, meydanda Kutsayan + 5; yerler
   town_spot((sağ, ileri)): kasabanın ortasından, tekneden gelen rotaya göre m (sokak sola kıvrılır: girişte x ~11, meydanda ~-5).
   Görev "act2-muhurler" (9 mühür); sonunda FREED_LINE, 4 sn sonra taşlanma.
@@ -970,7 +975,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   seçimi, user://ayarlar.cfg), menu_theme.tres (ortak görünüş). Arka plan resmi oyundan: tools/menu_picture.gd. Sahne değiştirmek: PlanetSave.play /
   leave (swap: eski sahne hemen silinir, yarım kalan await'ler hata vermesin).
   Deneme: tools/planet_save_test.gd -- <klasör> <act1 | menu | 1,2,3,4 ...> (kaydet, menüye dön, yükle, karşılaştır; bölüm başına ~15 sn).
-  Act II'den başlamak: planet_walk.tscn kökünde start_act = 2 (Inspector); 3: taşlanma bitmiş, Ravensgate yolunun başı; 4: Ravensgate temizlenmiş, Altın Engizisyoncu'nun önü; 5: o da yenilmiş, Act III'ün başı; 6: Hafıza Mahzeni'nin kapağının önü; 7: üç anı bitmiş, Ayna Tayfı'nın önü; 8: kule yükselmiş, Act IV'ün başı; 9: büyük savaşın başı; 10: kapı açılmış, tırmanışın başı; 11: zirvede, Işık Tiranı'nın önü; 12: Kırılan Mühür'ün başı; 13: epilog. Deneme: tools/planet_boat_test.gd (ek: izo).
+  Act II'den başlamak: planet_walk.tscn kökünde start_act = 2 (Inspector); 3: taşlanma bitmiş, Ravensgate yolunun başı; 4: Ravensgate temizlenmiş, Altın Engizisyoncu'nun önü; 5: o da yenilmiş, Act III'ün başı; 6: Hafıza Mahzeni'nin kapağının önü; 7: üç anı bitmiş, Ayna Tayfı'nın önü; 8: kule yükselmiş, Act IV'ün başı; 9: büyük savaşın başı; 10: kapı açılmış, tırmanışın başı; 11: zirvede, Işık Tiranı'nın önü; 12: Kırılan Mühür'ün başı; 13: epilog. Deneme (kayıkçı): tools/planet_boat_test.gd -- <klasör> [gidis | yol | donus | tekrar | hiz] [izo] (bölümler yan yana çalışır; 1280x720 pencere ister).
   DİL (TAMAM; kullanıcı istedi: Türkçe + İngilizce): kodda ve sahnelerde yazılar Türkçe durur; İngilizceleri godot/ceviri/metinler.csv'de (keys = Türkçesi, birebir;
   en = İngilizcesi; _nerede = yalnızca not). Değiştirince --import. Etikete verilen düz yazıyı Godot kendisi çevirir (HUD.say, whisper, talk, show_title, show_note, görevler,
   Label3D, düğmeler: tr() yazma); yalnızca parçalardan kurulan yazıda ("%s · %d dk") her parça tr() ister, static fonksiyonda Language.of(). Görevler kayıtta Türkçe anahtarıyla durur.

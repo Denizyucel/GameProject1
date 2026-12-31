@@ -20,6 +20,7 @@ uniform float strength = 0.34; // dalgaların dikliği
 uniform vec3 boat_at = vec3(0.0); // teknenin yeri (m, gezegenin merkezinden)
 uniform vec3 boat_way = vec3(0.0, 0.0, 1.0); // pruvası
 uniform float boat_speed = 0.0; // m/sn
+uniform float boat_lift = 0.0; // 1: yüzüyor, 0: suyun altında
 varying vec3 at;
 
 // planet.gd grid_pos'un aynısı: yön → (yüz, sütun, satır)
@@ -99,6 +100,7 @@ void fragment() {
 		foam = lip * smoothstep(0.08, 0.55, net + lace * 0.4) + roll * smoothstep(0.2, 0.75, net + lace * 0.6) * 0.8;
 	}
 
+	float inside = 0.0; // kayığın içi: deniz orada çizilmez, yoksa tabanını su basmış görünür
 	// Teknenin izi: gövdenin çevresinde köpük, arkasında açılan iki kol ve çalkantı
 	vec3 to_boat = at - boat_at;
 	if (dot(to_boat, to_boat) < 900.0) {
@@ -115,7 +117,8 @@ void fragment() {
 		float arm = abs(abs(side) - 0.45 - behind * 0.3);
 		float trail = (1.0 - smoothstep(0.1, 0.35 + behind * 0.05, arm)) * fade;
 		float churn = (1.0 - smoothstep(0.1, 0.75 + behind * 0.1, abs(side))) * fade * (1.0 - smoothstep(2.0, 11.0, behind));
-		foam += ring * (0.2 + 0.6 * speed) * smoothstep(0.0, 0.7, net + 0.1) + (trail * 0.7 + churn * 0.75) * smoothstep(0.05, 0.75, net);
+		inside = (1.0 - smoothstep(0.8, 0.86, hull)) * smoothstep(0.93, 1.0, boat_lift);
+		foam += ring * smoothstep(0.55, 0.9, boat_lift) * (0.2 + 0.6 * speed) * smoothstep(0.0, 0.7, net + 0.1) + (trail * 0.7 + churn * 0.75) * smoothstep(0.05, 0.75, net);
 	}
 	foam = clamp(foam, 0.0, 1.0);
 
@@ -133,7 +136,7 @@ void fragment() {
 	water += shallow * smoothstep(0.52, 0.8, crest) * 0.3 * shoal; // tepelerin içinden geçen ışık
 	ALBEDO = mix(water, vec3(0.74, 0.75, 0.72), foam);
 	float wet = smoothstep(-0.02, 0.12, shore); // suyun ucu
-	ALPHA = max(max(murk * 0.97, glance * 0.9), foam * 0.85) * wet * smoothstep(0.0, 0.08, depth);
+	ALPHA = max(max(murk * 0.97, glance * 0.9), foam * 0.85) * wet * smoothstep(0.0, 0.08, depth) * (1.0 - inside);
 	ROUGHNESS = mix(mix(0.07, 0.24, smoothstep(15.0, 160.0, away)), 0.8, foam); // uzakta dalgalar piksele sığmaz: pürüz sayılır
 	METALLIC = 0.0;
 	SPECULAR = 0.5 * (1.0 - foam);

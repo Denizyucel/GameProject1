@@ -1,10 +1,11 @@
-# Act II: Altın Prangalar (Hikaye.md). Yüzbaşı'dan sonra Son Işık Feneri'nin kıyısındaki tekneyle Sisli Koy'a geçilir, oradan
+# Act II: Altın Prangalar (Hikaye.md). Yüzbaşı'dan sonra Son Işık Feneri'nin kıyısından kayıkçıyla Sisli Koy'a geçilir, oradan
 # sınır kasabası Nettlecombe'a yürünür. Kasaba dövüşü: yolda devriye, girişte nöbetçiler, meydanda Kutsayan (planet_blesser.gd)
 # ve kutsadıkları; hepsinin mührü kırılınca görev biter. Son mühürden
 # sonra taşlanma sahnesi (planet_stoning.gd), başkent Ravensgate (planet_capital.gd) ve boss Altın Engizisyoncu (planet_inquisition.gd).
-# Tekneye yaklaşınca (BOARD_RANGE) kendiliğinden binilir; Yüzbaşı'nın mührü kırılmadan binilmez. Geri de dönülebilir (Act I'de
-# yarım kalan görevler için): tekne hep oyuncunun en son indiği kıyıda. İndikten sonra REARM kadar uzaklaşmadan yeniden binilmez.
-# Yolculuk: kıyıdan tekneye adım, açılma, kararma, öteki kıyıya yanaşma, karaya adım. İskeletler ve golem de geçer.
+# Kıyıya yaklaşınca (BOARD_RANGE) Ruh Kıran kayıkçıyı kendiliğinden çağırır; Yüzbaşı'nın mührü kırılmadan çağırmaz. Kayıkçı iki kıyıya
+# da gelir: geri dönülebilir (Act I'de yarım kalan görevler için). İndikten sonra REARM kadar uzaklaşmadan yeniden çağrılmaz.
+# Yolculuk (sail): çağrı, kayığın denizden yükselip yanaşması, biniş, açılma, kararma, öteki kıyı, karaya adım; kayık suya gömülür.
+# İskeletler ve golem de geçer.
 
 class_name PlanetActTwo
 extends Node3D
@@ -13,19 +14,28 @@ const HOME := 0
 const GOLD := 1
 # Kıyılar: [fener, fenerden bakılan yer, kıyının o yöne göre açısı (derece)]. Açılar ölçülerek seçildi: en yakın, yolu açık kıyı
 const SHORES := [["Son Işık Feneri", "Sessizlik Manastırı", 300.0], ["Sisli Koy Feneri", "Nettlecombe", 165.0]]
-const BOAT_OUT := 2.3 # teknenin ortası su çizgisinden bu kadar açıkta (m)
+const BOAT_OUT := 1.9 # kayığın ortası su çizgisinden bu kadar açıkta (m)
 const LAND_IN := 1.2 # inilen yer su çizgisinin bu kadar içinde (m)
-const BOARD_RANGE := 4.2 # tekneye binilen uzaklık (m)
+const BOARD_RANGE := 5.0 # kayığın yanaştığı yere bu kadar yaklaşınca çağırır (m; kıyıya tıklayan bazen 4 m kala duruyor)
 const REARM := 7.0
 const GET_OFF := 3.0 # atın üstündeyse tekneye bu kadar daha uzakta iner (m), kalanını yürür
 const PICK := 1.6 # teknenin ortasına bu kadar yakın tık (ekranda, m) tekneye gider: kıyıdaki tümsek tıkı önüne düşürüyordu
 const ENEMY_NEAR := 14.0 # bu kadar yakında kovalayan düşman varken binilmez (m)
 const SAIL := 26.0 # görünen yolculuk, her kıyıda (m)
 const SAIL_TIME := 5.0
-const HOP_TIME := 1.0 # kıyıyla tekne arasındaki adım (sn)
+const TURN_AFTER := 1.8 # yanaşırken bu kadar sonra yan dönmeye başlar (sn)
+const HOP_TIME := 1.2 # kıyıyla kayık arasındaki adım en az bu kadar sürer (sn)
+const HOP_SPEED := 2.4 # uzaktaysa bu hızla (m/sn)
+const CALL_OUT := 21.0 # kayıkçı kıyının bu kadar açığında denizden yükselir (m)
+const CALL_OUT_ISO := 12.0 # izometrikte ekran daha yakını gösterir
+const CALL_TIME := 6.0 # oradan kıyıya gelişi (sn)
+const CALL_AT := 0.45 # büyü hareketinin bu anında (0..1) deniz karşılık verir
+const LEAVE_OUT := 16.0
+const LEAVE_TIME := 5.5
 const BOAT_QUEST := "tekne"
-const BOAT_TITLE := "Son Işık Feneri'nin kıyısındaki tekneye bin"
-const BOAT_LINE := "Kıyıda bir tekne var. X bu denizin öte yakasında."
+const BOAT_TITLE := "Son Işık Feneri'nin kıyısından kayıkçıyı çağır"
+const BOAT_LINE := "X bu denizin öte yakasında. Kıyıya inmeliyim… Kayıkçı sesimi tanır."
+const CALL_LINE := "Kayıkçı! Sana çok ruh getirdim. Bu kez yolcu benim." # yalnızca ilk çağrıda
 const BOAT_WAIT := 9.0 # Yüzbaşı'dan sonra görevin açılması (sn): son sözler bitsin
 const LOCKED_LINE := "Yüzbaşı'yı burada böyle bırakamam."
 const TITLE := ["Act II", "Altın Prangalar"]
@@ -56,11 +66,14 @@ const TITLE_COLOR := Color(1.0, 0.82, 0.48)
 var world: Node3D # planet_world.gd
 var story: PlanetStory
 var boat := PlanetBoat.new()
-var shores: Array = [] # kıyı başına {"land": inilen yön, "sea": teknenin yönü, "out": denize doğru (teğet)}
-var side := HOME # teknenin olduğu kıyı
+# Kıyı başına {"land": inilen yön, "sea": onun açığı, "out": denize doğru (teğet), "berth": kayığın ortası, "along": yanaşınca pruvası}:
+# kayık kıyıya yan durur, kıçı (yolcunun yeri) inilen yerin karşısına gelir
+var shores: Array = []
+var side := HOME # oyuncunun olduğu kıyı: kayıkçı buraya gelir
 var sailing := false
 var on_the_way := false # tekneye binmek için attan iniyor
 var armed := true
+var called := false # CALL_LINE söylendi mi
 var told := false # "bırakamam" bu gelişte söylendi mi
 var free_time := 0.0 # Yüzbaşı'nın mührü kırılalı kaç saniye oldu
 var titled := false
@@ -105,7 +118,12 @@ static func find_shore(planet: Planet, places: Dictionary, shore: Array) -> Dict
 	while s < 150.0 and planet.height_at((tower * planet.radius + way * s).normalized()) >= PlanetMove.SEA_LEVEL:
 		s += 0.25
 	var land := (tower * planet.radius + way * (s - LAND_IN)).normalized()
-	return {"land": land, "sea": (tower * planet.radius + way * (s + BOAT_OUT)).normalized(), "out": PlanetMove.tangent(land, way)}
+	var out := PlanetMove.tangent(land, way)
+	var sea := (tower * planet.radius + way * (s + BOAT_OUT)).normalized()
+	var along := out.cross(land) # iki yandan suyu derin olan
+	if planet.height_at((sea * planet.radius - along * 4.5).normalized()) < planet.height_at((sea * planet.radius + along * 4.5).normalized()):
+		along = -along
+	return {"land": land, "sea": sea, "out": out, "berth": (sea * planet.radius - along * PlanetBoat.DECK.z).normalized(), "along": along}
 
 
 ## Nettlecombe bitmiş gibi: taşlanmanın bittiği yerden Ravensgate'e (planet_world.gd start_act = 3; 4 ise başkent de bitmiş)
@@ -137,10 +155,12 @@ func restore(on_gold: bool, chapter: int) -> void:
 		QuestLog.active.start(TOWN_QUEST, TOWN_TITLE)
 
 
-## Tekneyi bulunduğu kıyıya, burnu karaya dönük bağla
+## Kayık görünmeden bu kıyının önünde bekler (görev hedefi ve tık orayı gösterir)
 func moor() -> void:
 	var shore: Dictionary = shores[side]
-	boat.place(shore["sea"], -shore["out"])
+	boat.stop()
+	boat.set_lift(0.0)
+	boat.place(shore["berth"], shore["along"])
 
 
 func _physics_process(delta: float) -> void:
@@ -158,7 +178,7 @@ func _physics_process(delta: float) -> void:
 	place_enemies()
 	if is_instance_valid(blesser):
 		story.set_target(blesser, blesser.alive and QuestLog.active.is_open(SEAL_QUEST))
-	var distance: float = player.direction.distance_to(boat.direction) * world.planet.radius
+	var distance: float = player.direction.distance_to(shores[side]["sea"]) * world.planet.radius
 	if distance > REARM:
 		armed = true
 		told = false
@@ -174,18 +194,18 @@ func _physics_process(delta: float) -> void:
 			world.hud.say(LOCKED_LINE)
 	elif riding:
 		on_the_way = true
-		player.ride.send_away() # at tekneye binmez: öteki kıyıda yeniden çağrılır
+		player.ride.send_away() # at kayığa binmez: öteki kıyıda yeniden çağrılır
 	elif not enemy_near():
 		sail()
 
 
-## Tekneye tık: kıyısına yürü (oyuncunun kendi tıklamasından önce çalışır)
+## Kayığın geleceği yere tık: kıyısına yürü (oyuncunun kendi tıklamasından önce çalışır)
 func _unhandled_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if sailing or not click or click.button_index != MOUSE_BUTTON_LEFT or not click.pressed or click.shift_pressed or click.ctrl_pressed:
 		return
 	var camera: Camera3D = world.camera
-	var at := boat.global_position + boat.direction * 0.5
+	var at := shore_height(shores[side]["sea"]) + boat.direction * 0.5
 	var player: PlanetPlayer = world.player
 	if not player.alive or at.distance_to(player.global_position) > 60.0 or camera.is_position_behind(at):
 		return
@@ -274,12 +294,14 @@ func sail() -> void:
 	sailing = true
 	var player: PlanetPlayer = world.player
 	control(false)
-	player.set_walking(true)
 	QuestLog.active.start(BOAT_QUEST, BOAT_TITLE)
 	QuestLog.active.finish(BOAT_QUEST)
+	await call_ferryman()
 	var ground := player.global_position
+	player.set_walking(true)
 	await hop(func(t: float) -> Vector3: return ground.lerp(boat.deck(), t))
 	player.set_walking(false)
+	boat.watch = null
 	# Açıl
 	var out: Vector3 = shores[side]["out"]
 	carry(true)
@@ -289,7 +311,8 @@ func sail() -> void:
 	# Karanlıkta öteki kıyının açığına geç
 	side = GOLD if side == HOME else HOME
 	var shore: Dictionary = shores[side]
-	var from: Vector3 = (shore["sea"] * world.planet.radius + shore["out"] * SAIL).normalized()
+	boat.stop()
+	var from: Vector3 = (shore["berth"] * world.planet.radius + shore["out"] * SAIL).normalized()
 	boat.place(from, -shore["out"])
 	ride()
 	world.camera.ahead = boat.facing
@@ -302,8 +325,9 @@ func sail() -> void:
 	if side == GOLD and not titled:
 		titled = true
 		show_title(world.hud, TITLE, TITLE_COLOR)
-	await boat.glide(-shore["out"], SAIL, SAIL_TIME, Tween.EASE_OUT, -shore["out"])
+	await boat.glide(-shore["out"], SAIL, SAIL_TIME, Tween.EASE_OUT, shore["along"], TURN_AFTER)
 	# Karaya adım
+	boat.watch = player
 	carry(false)
 	player.direction = shore["land"]
 	player.set_walking(true)
@@ -315,10 +339,44 @@ func sail() -> void:
 	control(true)
 	armed = false
 	sailing = false
+	send_off(shore["out"])
 	if side == GOLD:
 		QuestLog.active.start(TOWN_QUEST, TOWN_TITLE)
 		if not QuestLog.active.is_done(TOWN_QUEST):
 			world.hud.say(ARRIVAL_LINE)
+
+
+## Ruh Kıran denize döner, elini kaldırır; kayıkçı açıkta denizden yükselir, yanaşır, yolcusuna bakar
+func call_ferryman() -> void:
+	var player: PlanetPlayer = world.player
+	var shore: Dictionary = shores[side]
+	if GameCamera.third_person:
+		var from: Vector3 = world.camera.ahead
+		var angle := PlanetMove.tangent(player.direction, from).signed_angle_to(shore["out"], player.direction)
+		create_tween().tween_method(func(turned: float) -> void: world.camera.ahead = from.rotated(player.direction, turned),
+				0.0, angle, 1.4).set_trans(Tween.TRANS_SINE)
+	else:
+		world.camera.face_ahead(shore["out"])
+	if not called:
+		called = true
+		world.hud.say(CALL_LINE)
+	var time := player.start_cast(player.global_position + shore["out"] * 10.0)
+	await get_tree().create_timer(time * CALL_AT).timeout
+	boat.watch = player
+	var arrived := boat.come(shore["berth"], shore["out"], CALL_OUT if GameCamera.third_person else CALL_OUT_ISO, CALL_TIME, shore["along"])
+	get_tree().create_timer(time * (1.0 - CALL_AT)).timeout.connect(func() -> void: # büyüyü normalde oyuncunun kendi adımı bitirir, o şimdi durdurulmuş
+		player.cast_time = -1.0
+		player.animation_player.play("hareket/idle", 0.4)
+		player.animation_player.speed_scale = 1.0)
+	await arrived
+
+
+## Kayıkçı yolcusunu bıraktı: açılır, suya gömülür; sonra bu kıyıda yeniden çağrılabilir
+func send_off(out: Vector3) -> void:
+	get_tree().create_timer(1.5).timeout.connect(func() -> void: boat.watch = null)
+	await boat.leave(out, LEAVE_OUT, LEAVE_TIME)
+	if not sailing:
+		moor()
 
 
 func shore_height(at: Vector3) -> Vector3:
@@ -334,11 +392,11 @@ func hop(at: Callable) -> void:
 	tween.tween_method(func(t: float) -> void:
 		var spot: Vector3 = at.call(t)
 		player.global_position = spot + spot.normalized() * sin(t * PI) * 0.25
-		player.global_basis = PlanetMove.surface_basis(spot.normalized(), player.facing), 0.0, 1.0, HOP_TIME)
+		player.global_basis = PlanetMove.surface_basis(spot.normalized(), player.facing), 0.0, 1.0, maxf(HOP_TIME, way.length() / HOP_SPEED))
 	await tween.finished
 
 
-## Oyuncu tekneyle birlikte gider
+## Oyuncu kayıkla birlikte gider
 func carry(on: bool) -> void:
 	set_process(on)
 
@@ -350,10 +408,10 @@ func _process(_delta: float) -> void:
 
 func ride() -> void:
 	var player: PlanetPlayer = world.player
-	player.direction = boat.direction
-	player.facing = boat.facing
 	player.global_position = boat.deck()
-	player.global_basis = PlanetMove.surface_basis(boat.direction, boat.facing)
+	player.direction = player.global_position.normalized()
+	player.facing = PlanetMove.tangent(player.direction, boat.facing)
+	player.global_basis = PlanetMove.surface_basis(player.direction, player.facing)
 
 
 ## Yolculukta oyuncunun elinden kontrolü al, iskeletleri beklet; on = true geri verir
