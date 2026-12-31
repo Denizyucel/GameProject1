@@ -63,7 +63,7 @@ func course() -> void:
 	scene.add_child(eye)
 	scene.hud.visible = false
 	scene.panel.visible = false
-	for level: int in [1, 2, 3]:
+	for level: int in [1, 2, 3, 4]:
 		for pressed: bool in [true, false]: # gerçek 4 tuşu
 			var key := InputEventKey.new()
 			key.physical_keycode = KEY_4

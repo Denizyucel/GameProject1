@@ -3,7 +3,7 @@
 # Baştan oyuncunun: Yanık Kütüphane'nin yanında bekler (planet_waiting_horse.gd). Her yerde çağrılır, yol gerekmez; yalnızca bazı yerlere giremez (planet_world.gd no_ride_line): sınırında iner.
 # At üstünde Boşluk, saldırı ya da büyü: iner, at bekler; bekleyen ata tıklayınca yeniden biner.
 # Dövüş başlayınca (yakında kovalayan düşman, alınan hasar) kendiliğinden iner, at toprağa gömülür.
-# Sürerken: tık ve WASD yürüyüşteki gibi; yolda dörtnal, yolun dışında tırıs, dik yokuşta yavaş. İskeletler ve golem ata yetişemez:
+# Sürerken: tık ve WASD yürüyüşteki gibi; yolda dörtnal, yolun dışında tırıs, dik yokuşta yavaş; Shift basılıyken depar. İskeletler ve golem ata yetişemez:
 # binince toprağa çekilirler, inince yanında yeniden kalkarlar.
 # Sürerken oyuncunun yeri (direction) atınkidir, düğümü yerde kalır; yalnızca gövdesi eyerde çizilir.
 
@@ -25,6 +25,7 @@ const RISE_AT := [2.4, 1.3, 3.6, 5.0, 7.0] # çağrılınca oyuncunun bu kadar y
 const LEFT_BEHIND := 42.0 # inilen at bundan uzakta kalınca toprağa döner (m)
 const ROAD_SPEED := 8.0 # m/sn
 const OFF_ROAD_SPEED := 6.0 # yolun dışında: tırıs, yürümenin iki katı
+const DASH_OFF_ROAD := 9.0 # Shift basılıyken yolun dışında (yolda PlanetHorse.DASH_SPEED)
 const STEEP := [0.2, 0.5, 0.4] # yokuş: [yavaşlamaya başladığı, en yavaş olduğu eğim (radyan), orada hızın oranı]
 const ROAD_TYPES := [4, 5, 6] # planet.gd GROUND: toprak yol, arnavut kaldırımı, taş döşeme
 const ROAD_SIDE := 5.0 # yolun kenarında bu kadar pay (m): düz giden at kıvrılan yolun kenarına taşar
@@ -407,7 +408,10 @@ func update_ride(delta: float) -> void:
 		player.holding = false
 	elif player.holding:
 		player.follow_mouse(delta)
-	var limit := (ROAD_SPEED if on_road else OFF_ROAD_SPEED) * lerpf(1.0, STEEP[2], smoothstep(STEEP[0], STEEP[1], absf(horse.tilt)))
+	var limit := ROAD_SPEED if on_road else OFF_ROAD_SPEED
+	if Input.is_key_pressed(KEY_SHIFT):
+		limit = PlanetHorse.DASH_SPEED if on_road else DASH_OFF_ROAD
+	limit *= lerpf(1.0, STEEP[2], smoothstep(STEEP[0], STEEP[1], absf(horse.tilt)))
 	var heading := keys
 	if heading == Vector3.ZERO:
 		var corner := CORNER + horse.speed * 0.25

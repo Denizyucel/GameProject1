@@ -12,6 +12,9 @@ const HIP_UP := 0.18 # kalça kemiğinin eyerin çukurundan yüksekliği
 const HIP_BACK := 0.0
 const FOLLOW_TILT := 0.55 # gövde atın eğiminin bu kadarına uyar: gerisini binici dengeler
 const LEAN := 0.3 # dörtnalda öne eğilme (radyan)
+const DASH_LEAN := 0.92 # deparda: atın boynuna doğru
+const DASH_HIPS := Vector3(0, 0.1, -0.02) # deparda eyerden kalkar, ağırlığı üzengide (m)
+const DASH_HANDS := Vector3(0, -0.05, 0.2) # dizgini atın uzanan boynuna doğru verir (m)
 const SIT := -0.06 # dururken: hafifçe geriye, dik
 const STIRRUP := Vector3(0.35, -0.67, 0.2) # ayak bileği (sol; sağ için x eksi)
 const KNEE := Vector3(0.9, 0.2, 1.0) # dizin baktığı yön
@@ -69,7 +72,7 @@ func _process(delta: float) -> void:
 		wind += delta * (2.0 + horse.speed * 1.3)
 		var time := progress * CLOCK
 		horse.pull = -side * TUG * smoothstep(0.85, 1.25, time) * (1.0 - smoothstep(1.5, 2.1, time))
-		lean = lerpf(lean, lerpf(SIT, LEAN, smoothstep(3.0, PlanetHorse.FULL_SPEED, horse.speed)), 1.0 - exp(-4.0 * delta))
+		lean = lerpf(lean, lerpf(lerpf(SIT, LEAN, smoothstep(3.0, PlanetHorse.FULL_SPEED, horse.speed)), DASH_LEAN, horse.dash), 1.0 - exp(-4.0 * delta))
 
 
 ## Şu anki duruşu saklar: binme hareketi buradan başlar
@@ -113,7 +116,7 @@ func _process_modification() -> void:
 	for key: Array in HIPS:
 		way.append([key[0], key[1] * Vector3(side, 1, 1) + Vector3(0, stand.y, 0)])
 	add_keys(way, HIPS_UP)
-	way.append([CLOCK, Vector3(0, HIP_UP, HIP_BACK)])
+	way.append([CLOCK, Vector3(0, HIP_UP, HIP_BACK) + DASH_HIPS * horse.dash])
 	var at := (out * hips.origin).lerp(along(way, time), smoothstep(0.0, 0.45, time))
 	var turn := Quaternion.IDENTITY.slerp((body.basis.orthonormalized().inverse() * seated.basis).get_rotation_quaternion(), upright)
 	var ahead := Basis(turn) * Vector3.RIGHT
@@ -146,7 +149,7 @@ func _process_modification() -> void:
 		skeleton.set_bone_global_pose(skeleton.find_bone("mixamorig_%sFoot" % name), sole)
 		way = []
 		add_keys(way, FRONT_HAND if near else BACK_HAND)
-		way.append([2.24, REINS if x > 0 else SWORD_HAND if armed else FREE_HAND])
+		way.append([2.24, (REINS if x > 0 else SWORD_HAND if armed else FREE_HAND) + DASH_HANDS * horse.dash])
 		var grip: Array = GRIP[0 if near else 1]
 		var hand := pose(skeleton, name + "Hand").origin
 		limb(skeleton, [name + "Arm", name + "ForeArm", name + "Hand"], hand.lerp(into * along(way, time), smoothstep(grip[0], grip[1], time)), into.basis * (ELBOW[name] as Vector3), Vector3.FORWARD, sit)

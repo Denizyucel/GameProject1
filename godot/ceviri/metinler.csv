@@ -56,7 +56,7 @@ Sol tık (basılı),,Left click (hold),Kontroller
 Farenin peşinden koş,,Follow the mouse,Kontroller
 Koş,,Run,Kontroller
 Shift (basılı),,Shift (hold),Kontroller
-Daha hızlı koş,,Run faster,Kontroller
+Daha hızlı koş · at depar atar,,Run faster · sprint on horseback,Kontroller
 Yürümeye · koşmaya geç,,Switch walking · running,Kontroller
 Boşluk,,Space,Kontroller
 Art arda tık,,Keep clicking,Kontroller
@@ -64,7 +64,7 @@ Vuruş zinciri: üçüncüsü yere serer,,Combo: the third blow knocks them down
 Darbeyi karşıla (pençe parlayınca),,Parry (when the claw flashes),Kontroller
 "Takla at, darbeden kaç · attan in",,Roll out of harm’s way · dismount,Kontroller
 Shift + sol tık,,Shift + left click,Kontroller
-Dururken yerinde kılıç vuruşu,,Swing your sword while standing still,Kontroller
+Düşman yakındayken yerinde vuruş,,Strike in place when an enemy is near,Kontroller
 Sağ tık,,Right click,Kontroller
 Kemik mızrağı,,Bone spear,Kontroller
 Yakındaki cesetten iskelet kaldır,,Raise a skeleton from a nearby corpse,Kontroller
@@ -406,7 +406,7 @@ Buraya at sığmaz.,,There’s no room for the horse here.,At
 Altın At,,Golden Horse,Altın at (düşman barı)
 "Yüzbaşı'nın atı bu. Ateşten geçmiş, yine de beklemiş.",,"This is the Captain’s horse. It walked through the fire, and still it waited.",Köz atı: oyunun başında
 Ata bin: X tuşu ya da tık,,Mount the horse: X key or click,İpucu
-"X: atı gönder, geri çağır · Boşluk: in",,X: dismiss or call the horse · Space: dismount,İpucu
+"Shift: depar · X: atı gönder, çağır · Boşluk: in",,Shift: sprint · X: dismiss or call the horse · Space: dismount,İpucu
 Toynak sesi bütün şehri uyandırır. Yürüyeceğim.,,Hoofbeats would wake the whole city. I’ll walk.,At Ravensgate'e girmez
 Bu merdivenlerden o inemez.,,It can’t take these stairs.,At mahzene inmez
 Buradan sonrasını yürüyeceğim.,,I’ll walk from here.,At kulenin avlusuna girmez

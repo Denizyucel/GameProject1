@@ -862,10 +862,12 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   (1 ms) adımı kısaltır, basan ayağı zeminde sabit hızda tutar, bacağı yeniden büker (IK). Ruh Kıran'ınki planet_gait.gd RUN_STRIDE / SPRINT_STRIDE
   (büyürse adım uzar, seyrekleşir); Ayna Tayfı da kullanır.
   Yürüme, koşma ve kın (TAMAM; kullanıcı istedi: eski koşu robotikti, hız aynı kalsın, Shift hızlandırsın, koşarken kılıç kınında olsun):
-  planet/planet_gait.gd (PlanetGait, player.gait; hızlar başında): yürüme 1,8, koşu 3, Shift basılıyken 4,2 m/sn. Hız yumuşak artar, hareketi hız seçer
+  planet/planet_gait.gd (PlanetGait, player.gait; hızlar başında): yürüme 1,8, koşu 3, Shift basılıyken 5 m/sn. Hız yumuşak artar, hareketi hız seçer
   (yuru / kos / hizli; kılıç elindeyse sonuna _kilic). Koşu iskeletlerinki (kosu.scn), kılıç kınındayken kolları modelin kendi "Running"inden. R: hep yürür /
-  koşar; 2,6 m'den yakına tıklayınca da yürür (STROLL). Shift + tık yalnızca dururken ya da tehlikede yerinde vuruş; yoldayken yeni yer gösterir.
-  Hareket değiştirmek: gait.change(ad, sn, nereden) (AnimationPlayer'ın kendi geçişine güvenme).
+  koşar; 2,6 m'den yakına tıklayınca da yürür (STROLL). Shift + tık yalnızca tehlikede yerinde vuruş (player.shift_strikes); yakında düşman
+  yoksa, dururken de, tıklanan yere hızlı koşar.
+  Shift'li koşu ayrı bir dosya değil: planet_gait.gd press_on aynı koşudan türetir (sırt eğimi, omuz dönüşü, yükselen diz, savrulan kollar; ayarları SPRINT_*).
+  Hareket değiştirmek: gait.change(ad, sn, nereden) (AnimationPlayer'ın kendi geçişine güvenme); koşular arasında eski hareket adımını sürdürerek söner (leaving).
   planet/planet_sheath.gd (PlanetSheath, player.sheath; kuralları başında): kın sol kalçada, kodla çizilir. Yola çıkınca önce yürüyerek kılıcını kınına koyar,
   sonra koşar; 9 m içinde (DANGER) canlı düşman varsa ya da yeni vurulduysa kendiliğinden çeker, dövüşte kılıç elinde koşar; vuruş beklemez (snap).
   Kılıcı sahnede gizlemek: önce player.sheath.snap(true), sonra player.sword.visible = false (yoksa kındaki görünür). At üstünde kılıç kınında, iki el dizginde.
@@ -890,11 +892,11 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Atın giremediği yerler: planet_world.gd no_ride_line (kurtarılana kadar Ravensgate, Hafıza Mahzeni, kulenin avlusu): sınırında kendiliğinden iner, sözü yazar.
   Tekneye ve mahzene binmeden önce de iner. Yeni bir kapalı yer eklenince oraya yaz.
   Deneme: tools/planet_waiting_horse_test.gd -- <klasör> <sahne | yol | yasak | fener> [izo] (~10-25 sn; --headless ile de).
-  planet/planet_horse.gd + .tscn (PlanetHorse): want / want_speed her karede verilir (verilmezse durur), hızına göre yürür, tırıs ya da dörtnal gider (GAITS),
+  planet/planet_horse.gd + .tscn (PlanetHorse): want / want_speed her karede verilir (verilmezse durur), hızına göre yürür, tırıs, dörtnal gider ya da depar atar (GAITS),
   engelin yanından dolanır (open_way), dönerken yana, yokuşta öne arkaya yatar; rise / sink: topraktan kalkar, toprağa döner (buried). "at" grubu (planet_crowd.gd).
   planet/planet_ride.gd (PlanetRide, player.ride: akış ve kuralların hepsi, sayıları başında): X tuşu (kullanıcı seçti; world.give_horse() verdikten sonra) açma kapama düğmesi:
   at ortada yoksa yanında kalkar ve biner, ortadaysa (üstünde ya da yanında) toprağa döner. Boşluk, saldırı ya da büyü yalnızca indirir, at bekler; bekleyen ata
-  tık yeniden bindirir (click). Yolda 8 m/sn, yoldan 5 m'den çok uzaklaşınca 6 m/sn (tırıs; yürümenin iki katı), dik yokuşta yavaş. Her yerde
+  tık yeniden bindirir (click). Yolda 8 m/sn, yoldan 5 m'den çok uzaklaşınca 6 m/sn (tırıs; yürümenin iki katı), dik yokuşta yavaş. Shift basılıyken depar: yolda 11 (PlanetHorse.DASH_SPEED), dışında 9 m/sn; at üstünde Shift + tık vuruş değildir. Her yerde
   çağrılır, yol gerekmez (kullanıcı istedi): raise_beside sığdığı ve oyuncunun dümdüz varabildiği ilk yeri seçer (RISE_AT), hiç yoksa "Buraya at sığmaz." Kovalayan düşman 13 m'ye girince ya da vurulunca kendiliğinden iner, at toprağa döner. İskeletler ve golem binince toprağa çekilir
   (planet_minion.gd rest / wake), inince yanında kalkar. Oyuncunun düğümü yerde, atın altında durur (düşman, kamera, eşya bunu okur). Oyuncuyu taşıyan ya da
   sahneye alan yeni kod: player.place ve set_bowed kendisi indirir; konuşma için planet_story.gd converse örneği (get_off, mounted bitene kadar bekle).
@@ -909,15 +911,15 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Köz kıvılcımları: planet/planet_embers.gd (PlanetEmbers, atın çocuğu; sayıları başında) + planet_embers.gdshader: toynak yere vurdukça saçılır, dörtnalda çok, tırısta az,
   yürürken yok. Uçuşları ekran kartında hesaplanır; at göründüğü sürece çizilir (ilk vuruşta takılmasın).
   Atın bedeli tam ekranda en çok 0,3 ms; dörtnalda 27 ms'den uzun kare yok (orman yolu atsız da 16-16,5 ms).
-  Deneme: tools/planet_ride_test.gd -- <klasör> <kurallar | heryer | yol | parkur | hiz> [izo] (kurallar, heryer ve parkur --headless ile; ~25 sn; heryer: rastgele 60 yerde çağırır).
+  Deneme: tools/planet_ride_test.gd -- <klasör> <kurallar | depar | heryer | yol | parkur | hiz> [izo] (kurallar, depar, heryer ve parkur --headless ile; ~25 sn; heryer: rastgele 60 yerde çağırır).
   Görünüşü planet/planet_horse.gdshader: köz dokuda kırmızıyla boyalı, orası ışır (heat; koşarken harlanır), yele, kuyruk ve örtü rüzgârda oynar (köşe renginin
   kırmızısı = serbestliği). Sayıları planet_horse.gd HEAT, GUST, EMBER_*.
   Model: "Emberbound Warhorse" (Meshy topluluğu, CC0; aslı public/models/Horse/Dark-horse-glb.glb, 7,9 milyon üçgen, 274 MB). Kredi harcanmadı. İki betik, proje kökünden:
   1) `node --max-old-space-size=8000 tools/planet/ember_horse.mjs` (~50 sn; ffmpeg ister) → public/models/Horse/koz-at.glb: 44 bin üçgene indirir, dokusunu yeniden dizer (4096),
   eski kemik atın iskeletine bağlar (ağırlıklar: LEG, NECK, TAIL, cloth; denemek için ATLAS=1024 AT_OUT=...). 2) `node tools/planet/horse.mjs` (~1 sn) → godot/assets/horse/koz-at.glb: dört
   hareketi (asılları public/models/Characters/kemik-at; Meshy'nin "Running"i dörtnal, "Canter"ı aslında tırıs) birleştirir, toynakların yolunu, ön bacağı ve kuyruğu yeniden çizer, koşarken başın sallanmasını azaltır (NOD: boynun dibinde ve boğumlarında kalan pay, başın ters dönüşü)
-  (CLIPS; yazdığı doğal hızlar planet_horse.gd GAITS'e). Sonra --import. koz-at.glb.import'ta animation/fps=120, resimlerinin .import'unda compress/mode=2 olmalı
-  (basan toynağın kayması 0,02-0,08 m/sn). Eski kemik atın oyundaki dosyaları: public/models/Characters/kemik-at/eski-oyundaki.
+  (CLIPS; yazdığı doğal hızlar planet_horse.gd GAITS'e; yazdığı "yolundan en çok … cm ayrıldı" 1-2 cm'yi geçmesin). Depar da dörtnalın hareketinden: ayak sırası ve süresi aynı kalmalı, planet_horse.gd change_gallop ikisi arasında adımı bozmadan geçer. Sonra --import. koz-at.glb.import'ta animation/fps=120, resimlerinin .import'unda compress/mode=2 olmalı
+  (basan toynağın kayması 0,01-0,09 m/sn); AnimationPlayer'ında optimizer/enabled = false (_subresources; açıkken Godot tek tük kareleri siliyor, toynak sıçrıyordu). Eski kemik atın oyundaki dosyaları: public/models/Characters/kemik-at/eski-oyundaki.
   Atın hızlı gidebildiği (boyalı yolu olan) yerler: Coldharbour → Sessizlik Manastırı → Son Işık Feneri, Sisli Koy Feneri → Nettlecombe ve Ravensgate. Son iki
   parçanın yolu editörde yoktu: tools/planet/roads.mjs (ROADS; build_planet ve build_decor çağırır; değiştirince ikisi de). Kül Yolu boyasız ama rotanın 24 m
   çevresi yol sayılır (planet_story.gd on_ash_road, ASH_SIDE): at orada da 8 m/sn gider; dik yamaçta 3 m/sn. Köye inen yamaç 45-48° olduğu için planet_horse.gd STEEPEST 50°.

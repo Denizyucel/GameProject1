@@ -1,4 +1,4 @@
-# Köz atı (Ruh Kıran'ın bineği; kara postunun çatlaklarında köz yanar): verilen yöne (want) istenen hızla (want_speed) gider, hızına göre yürür / tırıs / dörtnal koşar, dönerken yana
+# Köz atı (Ruh Kıran'ın bineği; kara postunun çatlaklarında köz yanar): verilen yöne (want) istenen hızla (want_speed) gider, hızına göre yürür / tırıs / dörtnal koşar / depar atar, dönerken yana
 # yatar, yokuşta gövdesi eğilir. want her karede yeniden verilir; verilmezse durur. Önünde engel varsa yanından dolanır (open_way), dolanamazsa durur.
 # Çağrılınca topraktan kalkar (rise), işi bitince toprağa döner (sink; buried). Binmek planet_ride.gd'de; denemek için planet/planet_ride.tscn
 # (oyunun yolunda) ya da planet/planet_course.tscn (deneme parkuru).
@@ -12,14 +12,18 @@ const SCALE := 3.2 # tools/planet/horse.mjs SCALE ile aynı
 const FLOOR := -1.188 # modelin tabanı (m, SCALE ile)
 const SURFACE := preload("res://planet/planet_horse.gdshader")
 # hareket, doğal hızı (m/sn), bu hıza kadar kullanılır
-const GAITS := [["yuruyus", 1.86, 2.6], ["tiris", 3.93, 6.2], ["dortnal", 9.48, INF]]
+const GAITS := [["yuruyus", 1.86, 2.6], ["tiris", 3.93, 6.2], ["dortnal", 9.48, 8.4], ["depar", 12.09, INF]]
+const GALLOPS := ["dortnal", "depar"] # ayak sırası ve süresi aynı: birinden ötekine adımı bozmadan geçer (change_gallop)
+const MELT := 0.4 # o geçiş (sn)
 const IDLE := "bekleme"
 const BLEND := 0.25 # bir hareketten ötekine geçiş (sn)
 const SPEED_UP := 5.0 # hızlanma (m/sn, saniyede)
+const DASH_UP := 7.0 # depara kalkarken
 const SPEED_DOWN := 8.0
 const BRAKE := 14.0 # binici inmek istiyor
 const TURN := [3.2, 1.7] # dönüş (radyan/sn): dururken, tam hızda (daha geniş kavis)
 const FULL_SPEED := 8.0
+const DASH_SPEED := 11.0 # Shift'li depar (planet_ride.gd)
 const NOSE := 1.3 # gövdenin ortasından önüne bu kadar yer ister (m)
 const LOOK := 0.55 # hızının bu kadar saniyelik yolunda engel arar
 const WAYS := [0.0, 0.3, -0.3, 0.65, -0.65, 1.05, -1.05, 1.6, -1.6] # önü kapalıysa denenen sapmalar (radyan)
@@ -40,7 +44,9 @@ const EMBER_AT := Vector3(0, -0.12, 0.05) # közünün yere vuran ışığı: ka
 const EMBER_LIGHT := 0.55
 const EMBER_RANGE := 2.6
 const HEAT := [0.8, 1.5, 4.0] # közü: dururken, dörtnalda (harlanır), topraktan kalkarken
+const DASH_HEAT := 2.3 # deparda
 const GUST := [0.35, 1.6] # yelenin, kuyruğun ve örtünün dalgası: dururken, dörtnalda
+const DASH_GUST := 2.2
 
 var planet: Planet
 var objects: PlanetObjects
@@ -50,6 +56,10 @@ var facing := Vector3.FORWARD
 var speed := 0.0
 var want := Vector3.ZERO # gitmek istediği yön (yere paralel); ZERO: durur
 var want_speed := 0.0
+var dash := 0.0 # ne kadar deparda (0..1): köz, rüzgâr, binicinin eğilmesi buna bakar
+var leaving := "" # dörtnal ile depar arasında: sönmekte olan
+var fading := 0.0 # ondan ne kadar kaldı (1 → 0)
+var gait_time := 0.0 # şimdiki hareket ne kadardır oynuyor (sn)
 var tilt := 0.0 # yokuşun eğimi (radyan; burnu yukarı +)
 var alive := true
 var rider: PlanetPlayer # binen; yoksa null
@@ -92,6 +102,7 @@ func _ready() -> void:
 	light.position = EMBER_AT - rest_of("chest")
 	burn(0.0)
 	add_child(PlanetEmbers.new(self)) # toynaklarından savrulan közler
+	player.mixer_applied.connect(blend_gallops)
 	player.play(IDLE)
 	player.seek(randf() * player.current_animation_length)
 
@@ -115,10 +126,10 @@ func dress(from: BaseMaterial3D) -> void:
 func burn(delta: float) -> void:
 	var run := smoothstep(1.0, FULL_SPEED, speed)
 	wind += delta * (1.2 + speed * 1.1)
-	var now: float = lerpf(HEAT[0], HEAT[1], run) * heat
+	var now: float = lerpf(lerpf(HEAT[0], HEAT[1], run), DASH_HEAT, dash) * heat
 	look.set_shader_parameter("heat", lerpf(HEAT[2], now, out) if heat > 0.0 else 0.0)
 	look.set_shader_parameter("wind", wind)
-	look.set_shader_parameter("gust", lerpf(GUST[0], GUST[1], run))
+	look.set_shader_parameter("gust", lerpf(lerpf(GUST[0], GUST[1], run), DASH_GUST, dash))
 	light.light_energy = EMBER_LIGHT * now * out
 
 
@@ -251,7 +262,7 @@ func _physics_process(delta: float) -> void:
 		var most := lerpf(TURN[0], TURN[1], clampf(speed / FULL_SPEED, 0.0, 1.0)) * delta
 		turned = clampf(turn, -most, most)
 		facing = facing.rotated(direction, turned)
-	speed = move_toward(speed, goal, (SPEED_UP if goal > speed else (BRAKE if braking else SPEED_DOWN)) * delta)
+	speed = move_toward(speed, goal, ((DASH_UP if goal > FULL_SPEED else SPEED_UP) if goal > speed else (BRAKE if braking else SPEED_DOWN)) * delta)
 	if speed > 0.01:
 		if open_to(direction, facing, NOSE):
 			direction = (direction * planet.radius + facing * speed * delta).normalized()
@@ -263,17 +274,69 @@ func _physics_process(delta: float) -> void:
 	tilt = lerpf(tilt, slope(), 1.0 - exp(-TILT_RATE * delta))
 	bank = lerpf(bank, -turned / delta * speed * BANK / 1.7, 1.0 - exp(-5.0 * delta))
 	apply_transform()
-	update_gait()
+	update_gait(delta)
 
 
 ## Hıza uyan hareket; oynatma hızı toynak yerde kaymayacak kadar
-func update_gait() -> void:
+func update_gait(delta: float) -> void:
+	gait_time += delta
+	fading = move_toward(fading, 0.0, delta / MELT)
+	dash = move_toward(dash, 1.0 if player.current_animation == GALLOPS[1] else 0.0, delta / MELT)
 	if speed < 0.15:
-		player.play(IDLE, BLEND)
+		start_gait(IDLE)
 		player.speed_scale = 1.0
 		return
 	for gait: Array in GAITS:
-		if speed <= gait[2]:
-			player.play(gait[0], BLEND)
-			player.speed_scale = speed / gait[1]
-			return
+		if speed > gait[2]:
+			continue
+		var title: String = gait[0]
+		if title in GALLOPS and player.current_animation in GALLOPS and title != player.current_animation:
+			if gait_time < BLEND: # tırıstan yeni çıktı: önce o geçiş bitsin
+				return
+			change_gallop(title)
+		start_gait(title)
+		player.speed_scale = speed / lerpf(gait[1], natural_speed(leaving), smoothstep(0.0, 1.0, fading))
+		return
+
+
+func start_gait(title: String) -> void:
+	if player.current_animation == title:
+		return
+	gait_time = 0.0
+	fading = 0.0
+	player.play(title, BLEND)
+
+
+func natural_speed(title: String) -> float:
+	for gait: Array in GAITS:
+		if gait[0] == title:
+			return gait[1]
+	return 1.0
+
+
+## Dörtnal ↔ depar: yeni hareket adımın aynı anından başlar, eskisi de adımını sürdürerek söner (blend_gallops). AnimationPlayer'ın kendi geçişi yenisini
+## baştan başlatıyor, toynaklar şaşıyordu
+func change_gallop(title: String) -> void:
+	leaving = player.current_animation
+	fading = 1.0 - fading
+	var at := player.current_animation_position
+	player.play(title, 0.0)
+	player.seek(at, true)
+
+
+## Animasyondan hemen sonra: sönen hareketin aynı andaki duruşunu, kalan payı kadar karıştırır
+func blend_gallops() -> void:
+	if fading <= 0.0 or not player.current_animation in GALLOPS:
+		return
+	var old := player.get_animation(leaving)
+	var at := player.current_animation_position
+	var share := smoothstep(0.0, 1.0, fading)
+	for track in old.get_track_count():
+		var bone_id := skeleton.find_bone(old.track_get_path(track).get_concatenated_subnames())
+		if bone_id == -1:
+			continue
+		match old.track_get_type(track):
+			Animation.TYPE_ROTATION_3D:
+				skeleton.set_bone_pose_rotation(bone_id, skeleton.get_bone_pose_rotation(bone_id).slerp(old.rotation_track_interpolate(track, at), share))
+			Animation.TYPE_POSITION_3D:
+				skeleton.set_bone_pose_position(bone_id, skeleton.get_bone_pose_position(bone_id).lerp(old.position_track_interpolate(track, at), share))

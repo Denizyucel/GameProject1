@@ -1,4 +1,4 @@
-# Köz atının toynaklarından savrulan kıvılcımlar: toynak yere her vurduğunda birkaç köz saçılır; dörtnalda çok, tırısta az, yürürken hiç.
+# Köz atının toynaklarından savrulan kıvılcımlar: toynak yere her vurduğunda birkaç köz saçılır; dörtnalda çok, tırısta az, yürürken hiç; deparda en çok.
 # Tek MultiMesh: her kopya bir kıvılcım, uçuşu ekran kartında hesaplanır (planet_embers.gdshader). Burada yalnızca vuruş anı bulunur ve o vuruşun
 # kıvılcımları yazılır (en eskilerin üstüne). Atın çocuğu (planet_horse.gd) ama yerinde durur: at uzaklaşınca arkasında sönerler.
 
@@ -7,9 +7,10 @@ extends MultiMeshInstance3D
 
 const SURFACE := preload("res://planet/planet_embers.gdshader")
 const HOOVES := ["frontToe.L", "frontToe.R", "rearToe.L", "rearToe.R"]
-const COUNT := 160 # aynı anda en çok
+const COUNT := 260 # aynı anda en çok
 const SPEEDS := [3.2, 8.0] # bu hızda başlar, bu hızda en çok (m/sn)
 const MOST := 15 # dörtnalda bir vuruşta
+const DASH_MOST := 24 # deparda
 const LIFT := [0.05, 0.02] # toynak bu kadar kalkmışsa havada, bu kadar inince yere vurdu (m)
 const UP := [0.9, 3.9] # yukarı, yana, arkaya fırlama (m/sn)
 const SIDE := 2.3
@@ -73,7 +74,7 @@ func strike(at: Vector3) -> void:
 	var up := horse.direction
 	var ahead := horse.facing
 	var side := ahead.cross(up)
-	for i in ceili(MOST * smoothstep(SPEEDS[0], SPEEDS[1], horse.speed) * randf_range(0.6, 1.0)):
+	for i in ceili(lerpf(MOST, DASH_MOST, horse.dash) * smoothstep(SPEEDS[0], SPEEDS[1], horse.speed) * randf_range(0.6, 1.0)):
 		var throw := up * randf_range(UP[0], UP[1]) + side * randf_range(-SIDE, SIDE) + ahead * (horse.speed * CARRY - randf_range(BACK[0], BACK[1]))
 		multimesh.set_instance_transform(next, Transform3D(throw, up, Vector3(now, randf_range(LIFE[0], LIFE[1]), randf_range(0.6, 1.4)), at + side * randf_range(-0.06, 0.06)))
 		next = (next + 1) % COUNT

@@ -5,7 +5,7 @@
 # küreye oturtulur (PlanetMove). Tıklanan yere yol bulunur (PlanetPath: yere yatırılmış ızgarada A*; binalar, gövdeler,
 # deniz, dik yamaç kapalı) ve köşeleri sırayla izlenir. Fare yerinde basılı tutulunca (HOLD_START) farenin peşinden yürür;
 # basıp sürüklemek yürütmez, kamerayı döndürür (planet_camera.gd): bu yüzden zemine tık, tuş bırakılınca yürütür. WASD ekrana göre.
-# Dövüş: Shift + tık olduğu yerde o yöne kılıç sallar; düşmana tık onu kovalar, yetişince ölene kadar vurur. Vuruşların kendisi (zincir, sıçrama,
+# Dövüş: düşman yakındayken Shift + tık olduğu yerde o yöne kılıç sallar (yakında düşman yoksa Shift hızlı koşmaktır); düşmana tık onu kovalar, yetişince ölene kadar vurur. Vuruşların kendisi (zincir, sıçrama,
 # bitirici, F ile karşılama) planet_combat.gd'de; burada yalnızca girdi, kovalama ve sıra var.
 # Sağ tık (Mac'te Ctrl + tık da): kemik mızrağı (planet/planet_spear.gd), düşmanın üstüne tıklandıysa ona; 12 mana, 0.8 sn bekleme.
 # X: atı çağır / gönder, bekleyen ata tık: bin (planet_ride.gd). At üstündeyken yürüme girdileri atı sürer; saldırı ve büyü tuşları indirir.
@@ -514,8 +514,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button == null or (button.button_index != MOUSE_BUTTON_LEFT and button.button_index != MOUSE_BUTTON_RIGHT):
 		return
 	var spear_click := button.button_index == MOUSE_BUTTON_RIGHT or button.ctrl_pressed
-	# Shift: yerinde vuruş; ama yolda (yürürken, yakında düşman yokken) Shift hızlı koşmaktır, tık yeni yer gösterir
-	var strike_click := button.shift_pressed and not (walking and sheath.guard <= 0.0 and not combat.active())
+	var strike_click := button.shift_pressed and shift_strikes()
 	if button.button_index == MOUSE_BUTTON_LEFT:
 		holding = false
 		if not button.pressed:
@@ -565,6 +564,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not bowed and ride.click(button.position):
 		pressed_ground = false
 		follow_with_camera()
+
+
+## Shift + tık yerinde vuruş mu? Yalnızca düşman yakındayken; değilse Shift hızlı koşmaktır, tık gidilecek yeri gösterir.
+## At üstünde hep depardır (düşmana tık, sağ tık ve Boşluk indirir)
+func shift_strikes() -> bool:
+	return not ride.mounted() and (sheath.guard > 0.0 or combat.active())
 
 
 ## Zemine tık: saldırıyı bırak, basılan yere yürü

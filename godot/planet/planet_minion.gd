@@ -10,7 +10,7 @@ extends "res://minions/minion.gd"
 
 const ARRIVE := 0.3
 const LEAD := 0.5 # peşinden giderken efendisinin bu kadar sonra olacağı yere bakar; kalan yolu da bu sürede almak ister (sn)
-const SPRINT := 1.4 # geride kalınca en çok move_speed'in bu katı
+const SPRINT := 1.65 # geride kalınca en çok move_speed'in bu katı (Beth'in Shift'li koşusuna, PlanetGait.SPRINT, yetişsin)
 const GATHER := 9.0 # hızlanma ve yavaşlama (m/sn²)
 const WALK_UNDER := 1.5 # bundan yavaşsa yürür (m/sn); koşuya WALK_UNDER + 0.5'te geçer
 const CORNER := 0.5 # dolanma yolunun ara köşesine bu kadar yaklaşınca sıradakine geçer (m)

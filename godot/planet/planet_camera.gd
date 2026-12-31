@@ -149,8 +149,9 @@ func _input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button and button.button_index == MOUSE_BUTTON_LEFT:
 		dragged = false if button.pressed else dragged
-		# Shift / Ctrl + tık vuruş ve mızrak; arayüz düğmesinin üstünde başlayan basış da sayılmaz
-		pressing = button.pressed and not button.shift_pressed and not button.ctrl_pressed and get_viewport().gui_get_hovered_control() == null
+		# Ctrl + tık mızrak, Shift + tık düşman yakındayken vuruş; arayüz düğmesinin üstünde başlayan basış da sayılmaz
+		var strike: bool = button.shift_pressed and target and target.has_method("shift_strikes") and target.call("shift_strikes")
+		pressing = button.pressed and not strike and not button.ctrl_pressed and get_viewport().gui_get_hovered_control() == null
 		press_at = button.position
 	var motion := event as InputEventMouseMotion
 	if motion == null or not pressing or not current:
@@ -219,7 +220,7 @@ func update_ride(delta: float) -> void:
 	var on := ride != null and ride.mounted()
 	var smooth := 1.0 - exp(-RIDE_SMOOTH * delta)
 	saddled = lerpf(saddled, 1.0 if on else 0.0, smooth)
-	rush = lerpf(rush, clampf(ride.horse.speed / PlanetHorse.FULL_SPEED, 0.0, 1.0) if on else 0.0, smooth)
+	rush = lerpf(rush, clampf(ride.horse.speed / PlanetHorse.FULL_SPEED, 0.0, PlanetHorse.DASH_SPEED / PlanetHorse.FULL_SPEED) if on else 0.0, smooth) # deparda 1'i geçer: kamera daha da açılır
 
 
 func _process(delta: float) -> void:

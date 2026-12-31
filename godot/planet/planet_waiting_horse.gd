@@ -13,7 +13,7 @@ const HINT_TIME := 5.0
 
 const SEEN_LINE := "Yüzbaşı'nın atı bu. Ateşten geçmiş, yine de beklemiş."
 const MOUNT_HINT := "Ata bin: X tuşu ya da tık"
-const RIDE_HINT := "X: atı gönder, geri çağır · Boşluk: in"
+const RIDE_HINT := "Shift: depar · X: atı gönder, çağır · Boşluk: in"
 
 var world: Node3D # planet_world.gd
 var story: PlanetStory

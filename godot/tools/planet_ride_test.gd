@@ -1,6 +1,7 @@
 # Ata binme (planet/planet_ride.gd): binme, sürme, inme ve kuralları.
-#   godot --path godot --resolution 1280x720 --fixed-fps 60 -s tools/planet_ride_test.gd -- <klasör> <kurallar | heryer | yol | parkur | hiz> [izo]
+#   godot --path godot --resolution 1280x720 --fixed-fps 60 -s tools/planet_ride_test.gd -- <klasör> <kurallar | depar | heryer | yol | parkur | hiz> [izo]
 # kurallar: gerçek X tuşuyla binip yolda sürer, yoldan çıkar, düşmana yaklaşınca iner; sayıları yazar (başına --headless eklenebilir, ~25 sn).
+# depar: gerçek Shift tuşuyla yolda ve yolun dışında depar, bırakınca dörtnal, düşmanın yanından geçerken Shift + tık, deparda inmek (--headless; ~20 sn).
 # heryer: gezegenin rastgele 60 yerinde (orman, yamaç, sokak arası, kıyı) X ile çağırır, biner, iner; bir de atın sığmadığı dar geçit (--headless; ~35 sn;
 # sonuna bir sayı yazılırsa başka yerler). yol: aynı yolda resimler (TPS; izo: izometrik; ~25 sn). parkur: deneme parkurunda binme, WASD ile sürme, duvarda durma.
 # hiz: dörtnalda kare süreleri, tam ekranda (--fixed-fps yerine --disable-vsync ile, tek başına; ~30 sn; yaya: karşılaştırma için at olmadan).
@@ -20,6 +21,8 @@ func _initialize() -> void:
 	GameCamera.third_person = not "izo" in args
 	if "hiz" in args:
 		await speed()
+	elif "depar" in args:
+		await dash()
 	elif "heryer" in args:
 		await everywhere()
 	elif "yol" in args:
@@ -225,6 +228,101 @@ func rules() -> void:
 	check(not player.alive and not player.ride.mounted(), "at üstünde ölünce yerde")
 	await frames(280)
 	check(player.alive and player.ride.state == PlanetRide.FOOT, "yeniden kalktı")
+
+
+func shift(down: bool) -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_SHIFT
+	key.physical_keycode = KEY_SHIFT
+	key.pressed = down
+	Input.parse_input_event(key)
+	await process_frame
+
+
+## count kare sür; [en düşük hız, en yüksek hız, oynayan hareketler]
+func ride_on(count: int) -> Array:
+	var slow := INF
+	var fast := 0.0
+	var gaits := {}
+	for i in count:
+		await process_frame
+		slow = minf(slow, horse.speed)
+		fast = maxf(fast, horse.speed)
+		gaits[String(horse.player.current_animation)] = true
+	return [slow, fast, gaits.keys()]
+
+
+func dash() -> void:
+	await open_scene("res://planet/planet_ride.tscn")
+	var story: PlanetStory = scene.get_node("Hikaye")
+	story.waiting.clear()
+	for enemy in get_nodes_in_group("dusman"):
+		enemy.queue_free()
+	await frames(60)
+	await press(KEY_X)
+	check(await until(func() -> bool: return player.ride.riding(), 600) >= 0, "X: at geldi, bindi")
+	print("Yolda")
+	player.go_to(road(0.3))
+	await frames(150)
+	var seen := await ride_on(30)
+	check(seen[1] < 8.1 and seen[2] == ["dortnal"], "Shift'siz %.1f m/sn, %s" % [seen[1], seen[2]])
+	await shift(true)
+	await frames(60)
+	seen = await ride_on(60)
+	check(seen[1] > 10.9 and seen[1] < 11.1 and seen[2] == ["depar"] and horse.dash == 1.0, "Shift: %.1f m/sn, %s" % [seen[1], seen[2]])
+	await shift(false)
+	await frames(50)
+	seen = await ride_on(30)
+	check(seen[1] < 8.1 and seen[2] == ["dortnal"] and horse.dash == 0.0, "bırakınca %.1f m/sn, %s" % [seen[1], seen[2]])
+	await shift(true)
+	var there := await until(func() -> bool: return player.target == Vector3.ZERO, 1200)
+	await frames(60)
+	check(there >= 0 and horse.speed < 0.1 and meters(horse.direction, road(0.3)) < 3.0, "deparla gidince de hedefte durdu (%.1f m yakınında)" % meters(horse.direction, road(0.3)))
+	print("Düşmanın yanından")
+	player.go_to(road(0.55))
+	await frames(100)
+	var enemy: PlanetEnemy = scene.add_enemy(scene.free_spot((horse.global_position + horse.facing * 9.0 + horse.facing.cross(horse.direction) * 7.0).normalized()))
+	enemy.wait_time = INF
+	enemy.set_physics_process(false) # fark etmesin: yalnızca yakında duran bir düşman
+	await frames(25)
+	var near := meters(horse.direction, enemy.direction)
+	check(player.sheath.guard > 0.0, "düşman yakında (%.1f m), Beth tetikte" % near)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.shift_pressed = true
+	event.position = root.get_final_transform() * (root.get_visible_rect().size * Vector2(0.5, 0.42))
+	event.global_position = event.position
+	for down: bool in [true, false]:
+		event.pressed = down
+		Input.parse_input_event(event.duplicate())
+		await frames(3)
+	await frames(20)
+	check(player.ride.riding() and not player.ride.want_off, "Shift + tık indirmedi: at üstünde Shift depardır")
+	enemy.queue_free()
+	print("Yolun dışında")
+	var far := Vector3.ZERO
+	for side: float in [40.0, -40.0, 60.0, -60.0]:
+		for t: float in [0.5, 0.45, 0.55]:
+			var at := road(t, side)
+			if far == Vector3.ZERO and not player.ride.road_at(at, 9.0) and horse.fits(at, horse.facing):
+				far = at
+	player.go_to(far)
+	await until(func() -> bool: return not player.ride.on_road, 600)
+	await frames(30)
+	var top := 0.0
+	for i in 60:
+		await process_frame
+		if absf(horse.tilt) < 0.2 and player.target != Vector3.ZERO:
+			top = maxf(top, horse.speed)
+	check(top < 9.1, "yolun dışında Shift: en çok %.1f m/sn" % top)
+	print("Deparda inmek")
+	await shift(true)
+	player.go_to(road(0.35))
+	check(await until(func() -> bool: return horse.speed > 10.5, 900) >= 0, "yeniden depar")
+	var from := horse.direction
+	await press(KEY_SPACE)
+	check(await until(func() -> bool: return player.ride.state == PlanetRide.FOOT, 300) >= 0, "Boşluk: %.1f m'de durdu, indi" % meters(from, horse.direction))
+	await shift(false)
 
 
 ## Atın çağrılması yola bağlı değil: rastgele yerlerin hepsinde kalkmalı, varılabilir olmalı, inilen yer boş olmalı

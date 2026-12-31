@@ -1,11 +1,11 @@
 # İskeletler ve golem oyuncunun peşinden düzgün koşuyor mu: oyuncu 8 sn düz gider, 1 sn durur, dönüp 4 sn daha gider. Yazılan: dur-kalk (hareketin
 # kaç kez değiştiği), hızın bir karedeki en büyük sıçraması, geride kalma, düz koşarken ayak kayması (basan ayağın yerdeki hızı).
 # Bir klasör verilirse (pencereli çalıştır) koşarken yandan kareler de kaydeder.
-# Çalıştırma:  godot --headless --path godot --fixed-fps 60 -s tools/planet_minion_run_test.gd [-- <klasör>]     (~15 sn)
+# Çalıştırma:  godot --headless --path godot --fixed-fps 60 -s tools/planet_minion_run_test.gd [-- <klasör> | hizli]     (~15 sn; hizli: oyuncu Shift'li koşuda)
 
 extends SceneTree
 
-const SPEED := 3.0
+var pace := PlanetGait.RUN
 
 
 func _initialize() -> void:
@@ -71,6 +71,9 @@ func _initialize() -> void:
 	var was := team.map(func(m: PlanetMinion) -> Vector3: return m.global_position)
 	var frame := 0
 	var out := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else ""
+	if out == "hizli":
+		pace = PlanetGait.SPRINT
+		out = ""
 	var view := Camera3D.new()
 	view.fov = 32.0
 	if out != "":
@@ -80,7 +83,7 @@ func _initialize() -> void:
 		way = way.rotated(player.direction, part[2])
 		for i in int(part[0] * 60):
 			if part[1] > 0.0:
-				player.direction = (player.direction * planet.radius + PlanetMove.tangent(player.direction, way) * SPEED / 60.0).normalized()
+				player.direction = (player.direction * planet.radius + PlanetMove.tangent(player.direction, way) * pace / 60.0).normalized()
 				player.facing = PlanetMove.tangent(player.direction, way)
 				player.apply_transform()
 			await physics_frame
@@ -112,7 +115,7 @@ func _initialize() -> void:
 					if s["feet"].has(side):
 						slowest = minf(slowest, spot.distance_to(s["feet"][side]) * 60.0)
 					s["feet"][side] = spot
-				if m.current == "hareket/run" and absf(speed - SPEED) < 0.4: # düz koşarken
+				if m.current == "hareket/run" and absf(speed - pace) < 0.4: # düz koşarken
 					s["slide"] += slowest
 					s["n"] += 1
 	for k in team.size():

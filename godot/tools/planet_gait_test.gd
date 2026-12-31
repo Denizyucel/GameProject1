@@ -58,8 +58,28 @@ func tap(code: Key) -> void:
 	key(code, false)
 
 
-## Oyuncunun ekranda ilerisindeki (ileri m, sağa m) yere tık
-func click(ahead: float, right: float, shift := false) -> void:
+## Sol tuşla 60 piksel sürükle; kamera döndü mü?
+func drag(shift: bool) -> bool:
+	var before: Vector3 = scene.camera.ahead
+	var at := root.get_visible_rect().size * Vector2(0.5, 0.7)
+	for i in 8:
+		var event: InputEventMouse = InputEventMouseMotion.new() if i in range(1, 7) else InputEventMouseButton.new()
+		event.shift_pressed = shift
+		event.position = root.get_final_transform() * (at + Vector2(10.0 * i, 0))
+		event.global_position = event.position
+		if event is InputEventMouseButton:
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = i == 0
+		else:
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT
+			event.relative = root.get_final_transform().basis_xform(Vector2(10, 0))
+		Input.parse_input_event(event)
+		await process_frame
+	return before.angle_to(scene.camera.ahead) > 0.05
+
+
+## Oyuncunun ekranda ilerisindeki (ileri m, sağa m) yere tık; held: kaç kare basılı
+func click(ahead: float, right: float, shift := false, held := 2) -> void:
 	var up := player.direction
 	var forward := PlanetMove.tangent(up, -root.get_viewport().get_camera_3d().global_basis.z)
 	var at := player.global_position + forward * ahead + forward.cross(up) * right
@@ -71,7 +91,7 @@ func click(ahead: float, right: float, shift := false) -> void:
 		event.position = root.get_final_transform() * root.get_viewport().get_camera_3d().unproject_position(at) # --headless iken pencere 64 piksel
 		event.global_position = event.position
 		Input.parse_input_event(event)
-		await frames(2)
+		await frames(held if down else 2)
 
 
 func playing() -> String:
@@ -120,10 +140,20 @@ func rules() -> void:
 	await frames(6)
 	check(player.walking and player.attack.is_empty(), "yoldayken: vurmadı, yeni yere gidiyor")
 	await frames(150)
-	await click(1.5, 0.0, true)
-	await frames(4)
-	check(not player.attack.is_empty() and sheath.in_hand() and player.sword.visible and not sheath.belt_sword.visible, "dururken: vuruyor, kılıç elinde")
-	await frames(100)
+	check(not player.walking, "vardı, duruyor")
+	key(KEY_SHIFT, true)
+	await click(7.0, 0.0, true)
+	await frames(40)
+	check(playing() == "hizli" and player.attack.is_empty(), "dururken önce Shift, sonra tık: hızlı koşuyor (%s)" % playing())
+	key(KEY_SHIFT, false)
+	await frames(170)
+	key(KEY_SHIFT, true)
+	click(6.0, 0.0, true, 60) # beklemeden: tuş basılıyken bakılır
+	await frames(50)
+	check(playing() == "hizli" and player.holding, "Shift ile basılı tutma: farenin peşinden hızlı koşuyor (%s)" % playing())
+	key(KEY_SHIFT, false)
+	await frames(170)
+	check(await drag(true), "Shift basılıyken sürükleme: kamera dönüyor")
 	print("Düşman yaklaşınca")
 	key(KEY_W, true)
 	await frames(60)
@@ -134,6 +164,12 @@ func rules() -> void:
 	enemy.set_physics_process(false)
 	await frames(45)
 	check(sheath.in_hand() and player.sword.visible, "7 m'de düşman: kılıcını çekti")
+	await click(1.5, 0.0, true)
+	await frames(4)
+	check(not player.attack.is_empty() and not player.walking, "Shift + tık: yerinde vuruyor")
+	await frames(100)
+	check(not await drag(true), "düşman yakınken Shift + sürükleme kamerayı döndürmüyor")
+	await frames(100)
 	key(KEY_S, true)
 	await frames(20)
 	check(playing() == "kos_kilic", "dövüşte kılıç elinde koşuyor (%s)" % playing())
