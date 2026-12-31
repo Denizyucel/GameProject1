@@ -44,8 +44,8 @@ func gather() -> Array[Dictionary]:
 		for node: Node3D in get_tree().get_nodes_in_group(group):
 			if not node.alive or node.global_position.distance_to(world.player.global_position) > RANGE:
 				continue # ölüler ve topraktan henüz çıkmamış iskeletler engel değil
-			if node == world.player and (node.roll_time >= 0 or node.ride.mounted()):
-				continue # takla atarken düşmanların arasından geçer; at üstünde yeri atındır
+			if node == world.player and (node.roll_time >= 0 or node.ride.mounted() or (node.sail and node.sail.aboard())):
+				continue # takla atarken düşmanların arasından geçer; atta ve kayıkta yeri onlarındır
 			if node is PlanetEnemy and node.reaction.is_down():
 				continue # yerde yatıyor: yanına, üstüne basılabilir
 			var radius: float = BODIES[group][0]

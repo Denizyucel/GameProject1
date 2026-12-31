@@ -107,6 +107,7 @@ var bowed := false # taşlanma sahnesi (planet_stoning.gd): kılıcı yok, baş�
 var bowed_clip_speed := 0.0
 var bow := PlanetBow.new()
 var feet: PlanetFeet
+var sail: PlanetSail # kayık (B tuşu; planet_sail.gd); deneme alanında null
 var ride: PlanetRide # at (X tuşu)
 var flinch: PlanetFlinch # vurulunca sarsılma; hareket dosyası yoksa null
 var health := max_health
@@ -199,6 +200,8 @@ func _ready() -> void:
 ## Başı eğik kip: kılıç kınında, yavaş yürür; tık yalnızca yürütür
 func set_bowed(on: bool) -> void:
 	ride.leave_now()
+	if sail:
+		sail.leave_now()
 	bowed = on
 	bow.amount = 1.0 if on else 0.0
 	move_speed = BOWED_SPEED if on else MOVE_SPEED
@@ -220,6 +223,8 @@ func set_calm(speed: float) -> void:
 ## Karakteri gezegenin bir yönüne koy (doğuş, ışınlanma)
 func place(at_direction: Vector3) -> void:
 	ride.leave_now()
+	if sail:
+		sail.leave_now()
 	direction = at_direction.normalized()
 	spawn_direction = direction
 	facing = tangent(facing if facing != Vector3.ZERO else Vector3.FORWARD)
@@ -309,6 +314,8 @@ func regenerate(delta: float) -> void:
 func die() -> void:
 	alive = false
 	ride.leave_now()
+	if sail:
+		sail.leave_now()
 	target = Vector3.ZERO
 	path.clear()
 	holding = false
@@ -356,7 +363,7 @@ func respawn() -> void:
 
 ## Ölüyken, vururken ya da büyü yaparken yeni bir şey başlamaz
 func is_busy() -> bool:
-	return not alive or not attack.is_empty() or cast_time >= 0 or not spear.is_empty() or roll_time >= 0 or (ride.mounted() and not ride.riding())
+	return not alive or not attack.is_empty() or cast_time >= 0 or not spear.is_empty() or roll_time >= 0 or (ride.mounted() and not ride.riding()) or (sail != null and sail.aboard())
 
 
 ## Takla: basılı yön tuşlarına, yoksa fareye doğru yuvarlan. Süren vuruşu ya da büyüyü yarıda keser (kaçmak için beklenmez).

@@ -165,6 +165,10 @@ func _ready() -> void:
 	act_two.world = self
 	act_two.story = story
 	add_child(act_two)
+	var sail := PlanetSail.new()
+	sail.name = "Kayik"
+	sail.world = self
+	add_child(sail)
 	var names := PlanetNames.new()
 	names.name = "IsimSayfalari"
 	names.world = self

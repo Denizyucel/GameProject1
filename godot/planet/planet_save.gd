@@ -194,7 +194,7 @@ func is_free() -> bool:
 		3: walking = not act_two().capital.arrived
 		5: walking = not world.quests.is_done(PlanetActThree.QUEST)
 		8: walking = world.quests.is_open(PlanetActFour.QUEST)
-	if not walking or not player.alive or player.bowed or act_two().sailing or world.get_node("Hikaye").talking or get_tree().paused:
+	if not walking or not player.alive or player.bowed or act_two().sailing or player.sail.aboard() or world.get_node("Hikaye").talking or get_tree().paused:
 		return false
 	for enemy: Node3D in get_tree().get_nodes_in_group("dusman"):
 		if enemy.alive and enemy.global_position.distance_to(player.global_position) < SAFE:

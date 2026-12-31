@@ -641,7 +641,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   haritada kalan yol yazar, işaret dışarıdaysa kenarda kırmızı ok. planet/planet_route.gd (PlanetRoute): gezegen boyunda yol bulma: arazinin her ikinci
   köşesi bir nokta (~88 bin, ~70 MB), AStar3D; yol ucuz, ev / duvar / yamaç pahalı, deniz ve 45°'den dik yer kapalı, tekne (PlanetActTwo.shores) ucuz bir bağ. Ağ ilk
   işarette arka planda kurulur (0,5-0,9 sn, oyun durmaz), sonraki aramalar 1-80 ms. Ağ 10 m'lik: şerit yerleşimlerde bir evin köşesinden geçebilir.
-  Başka adada "Oraya karadan yol yok": işaret kalır, şerit çizilmez. Mahzende ve kulenin içinde (indoors) gizli. Kayıtta "pin". Şeridin bedeli kare başına 0,03 ms.
+  Yüzbaşı'dan önce başka adada "Oraya karadan yol yok": işaret kalır, şerit çizilmez (sonra denizden rota: KAYIĞI SÜRMEK). Mahzende ve kulenin içinde (indoors) gizli. Kayıtta "pin". Şeridin bedeli kare başına 0,03 ms.
   Deneme: tools/planet_pin_test.gd -- <klasör> <kurallar | resim> (kurallar --headless ile; ~10 / ~20 sn).
   İtişme (TAMAM): planet/planet_crowd.gd (PlanetCrowd, planet_world "Kalabalik"): characters/crowd.gd'nin küre hali; üst üste
   binen karakterler ağırlığa göre birbirini iter, kimse duvarın / gövdenin içine itilmez, köylü kıpırdamaz. İki yarıçapın
@@ -651,12 +651,21 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Altın Engizisyoncu (TAMAM). Act II bitti; Act III aşağıda.
   Kayıkçı (deniz geçişi; kullanıcı seçti): planet/planet_act2.gd (PlanetActTwo, "Perde2"; kıyılar SHORES: Son Işık Feneri ↔ Sisli Koy Feneri): Yüzbaşı'nın mührü
   kırılınca görev açılır. Kıyıda kayık durmaz: Beth suya 5 m yaklaşınca (BOARD_RANGE; oraya tıklamak da götürür) büyü yapıp çağırır (call_ferryman), kayık açıkta denizin
-  içinden yükselir, yan yanaşır, Beth kıçından biner; indirince kayık suya gömülür (send_off). İki yöne de geçilir, iskeletler ve golem de geçer. Varınca Nettlecombe'a
-  yürüme görevi. planet/planet_boat.gd (PlanetBoat: come, glide, leave; DECK yolcunun yeri) + planet_ferry.gdshader (model tek parça, iskeletsiz: kayıkçının sallanması,
+  içinden yükselir, yan yanaşır, Beth kıçından biner; indirince kayık suya gömülür (send_off). İskeletler ve golem de geçer. Varınca Nettlecombe'a
+  yürüme görevi. Bu sahne yalnızca ilk geçişte oynar; sonrası planet_sail.gd (KAYIĞI SÜRMEK). planet/planet_boat.gd (PlanetBoat: come, glide, leave; DECK yolcunun yeri) + planet_ferry.gdshader (model tek parça, iskeletsiz: kayıkçının sallanması,
   başının dönüşü ve fenerin kayığa düşen ışığı burada). Denizde kayığın içi çizilmez, köpüğü gövdesine göre (planet_sea.gdshader boat_*, inside).
   Model: Meshy topluluğundan "The Ferryman" (tjcraft41, CC0; kredi harcanmadı; aslı public/models/Kayak/Kayak-glb.glb, 3,1 milyon üçgen) → `node --max-old-space-size=6000
   tools/planet/ferry.mjs` (~5 sn; ölçek ve su çizgisi başında) → godot/assets/npc/kayikci.glb + dokuları (45 bin üçgen, 5,6 m); sonra --import. Tam ekranda bedeli
   1-1,5 ms (TPS'te 13,5-15,6 ms); fenerine gölge verme, altın kıyıda kare 17 ms'ye çıkıyor.
+  KAYIĞI SÜRMEK (TAMAM; kullanıcı istedi: her kıyıdan çağrılsın, denizden istediği yere sürebilsin): planet/planet_sail.gd (PlanetSail, "Kayik", player.sail; akış, kurallar ve
+  sayıları başında). Yüzbaşı yenilince açılır. B: en yakın yanaşılır kıyıya (shores_near, berth_at; 40 m içinde) yürür, kayıkçıyı çağırır, biner. Denizde tık / basılı tutma / WASD
+  sürer, Shift hızlı (10 / 14 m/sn); kıyıya tık, B ya da Boşluk yanaştırıp indirir. Sığ suya girmez (NAV); 16 m'den geniş sığlığa yanaşmaz (SHALLOW; arayı Beth suda yürür). Denizdeyken oyuncunun
+  ve dünyanın tuşları kapalı (hold), kayıt yer yazmaz; iskeletler toprağa çekilir, inince kalkar. Dövüşte ve no_ride_line yerlerinde çağrılmaz. Oyuncuyu ışınlayan / sahneye alan
+  kod: player.place, set_bowed ve die kendisi indirir. Altın kıyıya kendi sürerek varırsa Act II yine başlar (planet_act2.gd landed). Yol bulma: planet/planet_sea_path.gd (3 m'lik ızgara, 120 m).
+  Kamera: planet_camera.gd SAIL_BACK, SAIL_WIDE. Haritadaki rota (planet_route.gd add_sea) Yüzbaşı'dan sonra denizi de kullanır: ~20 m'lik deniz noktaları, ~2200 yanaşılır kıyı; bir rotada birden çok
+  biniş olabilir (navigator.wet: noktadan sonrakine tekneyle). 51 yerin hepsine rota var. İki ayrı deniz var: iki fenerin arasındaki iç deniz (49 ha) ve okyanus; aralarında ~860 m kara.
+  Boğaz: iç denizde 1 m'ye daralan geçidi tools/planet/strait.mjs genişletir (build_planet çağırır; yalnızca 266 köşe). Sürerken tam ekranda TPS 14,7, izometrik 13,8 ms.
+  Deneme: tools/planet_sail_test.gd -- <klasör> <kurallar | heryer [sayı] | gecis | rota | resim | hiz> [izo] (ilk dördü --headless --fixed-fps 60 ile; ~20-60 sn).
   Nettlecombe dövüşü (planet_act2.gd place_enemies): yolda 2 devriye, girişte 3 nöbetçi, meydanda Kutsayan + 5; yerler
   town_spot((sağ, ileri)): kasabanın ortasından, tekneden gelen rotaya göre m (sokak sola kıvrılır: girişte x ~11, meydanda ~-5).
   Görev "act2-muhurler" (9 mühür); sonunda FREED_LINE, 4 sn sonra taşlanma.
@@ -971,7 +980,7 @@ genişletir: "main.gd" geçen yerde planet/planet_world.gd, "player.gd" geçen y
   Yeni bir ilerleme ekleyince: PlanetSave.state() ve restore()'a yaz (story, names, champion, hidden_mother'da progress / restore örnekleri var); yeni
   bölüm eklenince CHAPTERS, place_name, is_free. Kaydın biçimi değişirse VERSION artır (eski kayıt yok sayılır).
   Menüler menu/: main_menu.tscn (başlangıç sahnesi), pause_menu.tscn (Esc; planet_world ekler; paused + oyun hızı 0, çünkü create_timer beklemeleri
-  yalnızca paused iken sürüyor; konuşma ve mektupta Esc onların), controls.gd KEYS (tuş listesi: yeni tuş eklenince buraya da), screen.gd (tam ekran
+  yalnızca paused iken sürüyor; konuşma ve mektupta Esc onların), controls.gd KEYS (tuş listesi: yeni tuş eklenince buraya da; panel 19 satırla ekranı doldurdu, bir satır daha sığmaz), screen.gd (tam ekran
   seçimi, user://ayarlar.cfg), menu_theme.tres (ortak görünüş). Arka plan resmi oyundan: tools/menu_picture.gd. Sahne değiştirmek: PlanetSave.play /
   leave (swap: eski sahne hemen silinir, yarım kalan await'ler hata vermesin).
   Deneme: tools/planet_save_test.gd -- <klasör> <act1 | menu | 1,2,3,4 ...> (kaydet, menüye dön, yükle, karşılaştır; bölüm başına ~15 sn).

@@ -71,7 +71,8 @@ Mevcut taş avlu + gotik yapı (envoirement.glb) 1. ve 2. bölgenin birleşimi o
 - **Act I bossu:** Yüzbaşı'nın mührü kırılınca oyuncu ilk trajik özgürleştirmeyi yaşar.
 - **Kayıkçı (Act I'den Act II'ye):** Ölülerin kayıkçısı. Ruh Kıran yıllarca ruhlara öteye kadar yol gösterdi; kayıkçı onu
   oradan tanır. Kıyıda beklemez: Ruh Kıran çağırınca kayığıyla denizin içinden yükselir, bu kez ruhları değil onu götürür,
-  sonra yine suya gömülür. Hiç konuşmaz. Kafatası ve köz: oyuncunun tarafından.
+  sonra yine suya gömülür. Hiç konuşmaz. Kafatası ve köz: oyuncunun tarafından. İlk geçişten sonra Ruh Kıran onu her
+  kıyıdan çağırabilir ve kayığın yönünü kendisi verir.
 - **Sınır kasabası (Act II):** Büyük savaştan sonra ödül beklenirken halk taşlar: "Bizi hastalıklara
   geri mahkûm ettin!" Ruh Kıran başı eğik yürür, karşılık vermez. Oyunun ikonik sahnesi.
 - **Hafıza Mahzeni (Act III):** Yol, ikizlerin çocukluk evinden (Sis Kulübesi, Ravensgate'in yanı) iner. Üç donmuş anı:

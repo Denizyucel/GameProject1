@@ -2,7 +2,7 @@
 #   gidis: kıyılar uygun mu, Yüzbaşı'dan önce çağrılmıyor mu, gerçek tıkla kıyıya gidiş, çağrı, kayığın denizden çıkışı, biniş, geçiş, iskelet
 #          ve golem de geçti mi, kayıkçı gidip suya gömüldü mü, görevler (~40 sn)
 #   yol:   inilen kıyıdan Nettlecombe'a yürüyüş (~20 sn)
-#   donus: geri çağırma ve dönüş, hemen yeniden çağrılmıyor mu (~35 sn)
+#   donus: altın kıyıdan geri dönüş: kendiliğinden çağrılmaz, oyuncu çağırıp sürer (~35 sn)
 #   tekrar: kayıkçı daha giderken yeniden çağırma (~15 sn)
 #   hiz:   tam ekranda yanaşma, biniş ve yolculukta kare süresi (~30 sn; --disable-vsync ile)
 # Bölümler birbirine bağlı değil: aynı anda çalıştırılabilir (pencereleri --position ile ayır; pencere 1280x720 olmalı, yoksa tık kayar).
@@ -155,25 +155,31 @@ func yol() -> void: # hızlı: 4 kat; yoldaki düşmanlar öldürmesin
 	player.health = health
 
 
-func donus() -> void:
+func donus() -> void: # ilk geçişten sonra kayığı oyuncu çağırır ve sürer (ayrıntısı: planet_sail_test.gd)
 	await ashore(10.0)
 	act.called = true
 	player.go_to(act.shores[1]["land"])
-	await until(func() -> bool: return act.sailing, 10.0)
-	check("altın kıyıda da çağırdı", act.sailing)
-	await until(func() -> bool: return act.boat.lift >= 1.0, 8.0)
+	await until(func() -> bool: return player.target == Vector3.ZERO, 10.0)
+	await create_timer(1.0).timeout
+	check("altın kıyıda kendiliğinden çağrılmadı", not act.sailing)
+	player.sail.call_boat()
+	await until(func() -> bool: return act.boat.lift >= 1.0, 12.0)
 	await create_timer(1.5).timeout
 	await shot("altin-kiyi")
-	await until(func() -> bool: return not act.sailing, 30.0)
+	await until(func() -> bool: return player.sail.driving(), 20.0)
+	act.boat.direction = (act.shores[0]["berth"] * 1250.0 + act.shores[0]["out"] * 45.0).normalized() # yolun ortasını atla
 	await create_timer(0.5).timeout
-	check("döndü: kıyı %d, Son Işık'a %.0f m, altın oranı %.2f, hemen yeniden çağırmadı" % [act.side, player.global_position.distance_to(player.planet.surface_point(scene.get_node("Hikaye").places["Son Işık Feneri"])), scene.light.golden],
-		act.side == PlanetActTwo.HOME and scene.light.golden < 0.01 and not act.sailing)
+	player.sail.land_near(act.shores[0]["land"], 20.0)
+	await until(func() -> bool: return not player.sail.aboard(), 30.0)
+	await create_timer(0.5).timeout
+	check("döndü: kıyı %d, Son Işık'a %.0f m, altın oranı %.2f, yeniden çağrılmadı" % [act.side, player.global_position.distance_to(player.planet.surface_point(scene.get_node("Hikaye").places["Son Işık Feneri"])), scene.light.golden],
+		act.side == PlanetActTwo.HOME and scene.light.golden < 0.01 and not act.sailing and not player.sail.aboard())
 
 
 func tekrar() -> void: # kayıkçı daha giderken dönüp yeniden çağırırsa
 	player.place((act.shores[0]["land"] * 1250.0 - act.shores[0]["out"] * 1.3).normalized()) # kıyıya varan oyuncu bazen bu kadar geride durur
 	act.armed = false
-	act.send_off(act.shores[0]["out"])
+	act.send_off(act.shores[0]["out"], PlanetActTwo.LEAVE_OUT)
 	act.boat.set_lift(1.0)
 	await create_timer(2.0).timeout
 	check("kayıkçı gidiyor: kıyıdan %.1f m" % (act.boat.direction.distance_to(act.shores[0]["berth"]) * 1250.0), act.boat.hull.visible and not act.sailing)

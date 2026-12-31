@@ -30,6 +30,7 @@ var speed := 0.0 # m/sn (sudaki iz için)
 var lift := 0.0 # 0: suyun altında, görünmez .. 1: yüzüyor
 var watch: Node3D # kayıkçının baktığı kişi (yoksa önüne bakar)
 var look := 0.0
+var lean := 0.0 # dönerken yana yatışı (radyan; planet_sail.gd)
 var moves: Array[Tween] = []
 
 
@@ -91,7 +92,7 @@ func _process(delta: float) -> void:
 	sea.set_shader_parameter("boat_speed", speed)
 	sea.set_shader_parameter("boat_lift", lift)
 	var t := Time.get_ticks_msec() / 1000.0
-	hull.rotation = Vector3(sin(t * 0.9) * 0.016 - (1.0 - lift) * 0.3, 0, sin(t * 1.3 + 0.7) * 0.024) # yükselirken önce pruvası çıkar
+	hull.rotation = Vector3(sin(t * 0.9) * 0.016 - (1.0 - lift) * 0.3, 0, sin(t * 1.3 + 0.7) * 0.024 + lean) # yükselirken önce pruvası çıkar
 	hull.position.y = sin(t * 1.1) * 0.03 - (1.0 - lift) * DEPTH
 	var want := 0.0
 	if is_instance_valid(watch):
@@ -104,6 +105,7 @@ func _process(delta: float) -> void:
 ## Denizin length metre açığından yükselip at'e gelir, orada yan döner (side_way): yolcu kıçından biner
 func come(at: Vector3, out: Vector3, length: float, time: float, side_way: Vector3) -> Signal:
 	stop()
+	lean = 0.0
 	place((at * planet.radius + out * length).normalized(), -out)
 	last = global_position
 	rise(1.0, RISE_TIME, Tween.EASE_OUT)

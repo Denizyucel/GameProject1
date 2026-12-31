@@ -451,3 +451,10 @@ Gece Şapeli,,Night Chapel,Dünya haritası
 Bekçi Türbesi,,Warden’s Tomb,Dünya haritası
 Kayıp Ruhlar Şapeli,,Chapel of Lost Souls,Dünya haritası
 Bozkır Türbesi,,Moorland Tomb,Dünya haritası
+Kıyıda kayıkçıyı çağır · kayıktan in,,At the shore: call the ferryman · leave the boat,Kontroller
+Denize tık: oraya sür · Kıyıya tık ya da B: in,,Click the sea: sail there · Click the shore or B: land,Kayık
+B: kayıkçıyı istediğin kıyıdan çağır,,B: call the ferryman from any shore,Kayık
+Kayıkçının zamanı değil. Önce Son Işık Feneri'ne varmalıyım.,,It is not the ferryman’s time. First I must reach the Last Light Beacon.,Kayık
+Beni duyması için su kenarında olmalıyım.,,I must stand by the water for him to hear me.,Kayık
+"Su burada çok sığ, kayık yanaşamaz.",,The water is too shallow here for the boat.,Kayık
+Kıyı uzak. Biraz daha yaklaşmalıyız.,,The shore is far. We must get closer.,Kayık

@@ -21,6 +21,7 @@ import {placeVault} from './vault.mjs';
 import {placeCitadel, citadelDetails} from './citadel.mjs';
 import {placeForest} from './forest.mjs';
 import {placeRoads} from './roads.mjs';
+import {openStrait} from './strait.mjs';
 import {raiseMountains, STYLE, SNOWY} from './mountains.mjs';
 
 const seed = Number(process.argv[2] ?? 1837);
@@ -33,6 +34,7 @@ placeCitadel(); // Ebediyet Kulesi'nin meydanı ve yolu
 placeForest(); // Sisli Orman: Coldharbour ile Sessizlik Manastırı arası
 placeRoads(); // Son Işık Feneri'ne ve Sisli Koy'dan çıkan yol
 const mountains = raiseMountains(seed); // dağların biçimi ve erozyon (en son: yolları ve yerleşimleri korur)
+openStrait(); // iki fenerin arasındaki dar geçit: kayık geçsin
 mkdirSync('godot/planet/buildings', {recursive: true});
 writeFileSync('godot/planet/buildings/citadel.json', JSON.stringify(citadelDetails(), null, 1)); // yeri yerleşimlere bağlı: burada yazılır
 

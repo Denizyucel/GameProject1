@@ -10,6 +10,7 @@ extends Node
 const ARRIVED := 12.0 # işarete bu kadar kalınca varılmış sayılır (m)
 const END_REACH := 5.0 # işaret bir yapının içindeyse: rotanın yürünebilen son noktasına bu kadar kalınca
 const OFF_ROUTE := 16.0 # rotadan bu kadar uzaklaşınca yeniden aranır (m)
+const OFF_SEA := 40.0 # denizde sapma payı
 const RETRY_STEP := 40.0 # yol bulunamadıysa oyuncu bu kadar yer değiştirince yeniden denenir (m)
 const SEARCH_GAP := 1000 # iki arama arasında en az (ms, gerçek saat)
 const LOOK_EVERY := 150 # rota bu sıklıkta oyuncuya göre kısaltılır (ms)
@@ -26,8 +27,10 @@ var world: Node3D # planet_world.gd
 var pin := Vector3.ZERO # işaretin yönü (gezegenin merkezinden); ZERO: işaret yok
 var state := NONE
 var points := PackedVector3Array() # oyuncudan işarete rotanın kalanı (yönler)
-var sea := -1 # points'in bu sırasından sonrakine tekneyle geçilir; -1: tekne yok
-var left := 0.0 # yürünecek yol (m)
+var wet := PackedByteArray() # points ile aynı boyda: 1 ise sonraki noktaya tekneyle geçilir
+var sea := -1 # tekneyle geçilen ilk parçanın sırası; -1: tekne yok
+var driven := false # denizi oyuncu kendisi sürerek geçer (planet_sail.gd): yolu da sayılır
+var left := 0.0 # gidilecek yol (m)
 var route: PlanetRoute
 var task := -1 # süren arama; -1: yok
 var found := {} # aramanın sonucu (arka plan yazar, bitince okunur)
@@ -65,6 +68,7 @@ func clear_pin() -> void:
 
 func forget_route() -> void:
 	points = PackedVector3Array()
+	wet = PackedByteArray()
 	sea = -1
 	left = 0.0
 
@@ -89,7 +93,7 @@ func _process(_delta: float) -> void:
 			world.hud.whisper(ARRIVED_LINE)
 			clear_pin()
 			return
-		if state == READY and follow(here) > OFF_ROUTE:
+		if state == READY and follow(here) > (OFF_SEA if afloat() else OFF_ROUTE):
 			state = SEARCHING # eski şerit yenisi gelene kadar durur
 		elif state == NO_WAY and metres(here, asked_from) > RETRY_STEP:
 			state = SEARCHING
@@ -99,6 +103,11 @@ func _process(_delta: float) -> void:
 
 func sailing() -> bool:
 	return world.has_node("Perde2") and (world.get_node("Perde2") as PlanetActTwo).sailing
+
+
+## Oyuncu kayığı sürüyor
+func afloat() -> bool:
+	return world.player.sail != null and world.player.sail.driving()
 
 
 func has_arrived(here: Vector3) -> bool:
@@ -118,7 +127,10 @@ func search(from: Vector3) -> void:
 	asked_at = Time.get_ticks_msec()
 	var to := pin
 	var ferry := ferry_way()
-	task = WorkerThreadPool.add_task(func() -> void: found = route.find(from, to, ferry), true, "rota")
+	var on_sea := afloat()
+	driven = world.player.sail != null and world.player.sail.unlocked()
+	var free := driven
+	task = WorkerThreadPool.add_task(func() -> void: found = route.find(from, to, ferry, free, on_sea), true, "rota")
 
 
 ## Teknenin bağlı olduğu kıyıdan ötekine: [binilen yer, inilen yer]
@@ -133,7 +145,8 @@ func take_result() -> void:
 	if asked != pin: # arama sürerken işaret taşındı ya da kalktı
 		return
 	points = found["points"]
-	sea = found["sea"]
+	wet = found["wet"]
+	sea = wet.find(1)
 	state = READY if points else NO_WAY
 	if state == READY:
 		measure()
@@ -148,14 +161,15 @@ func follow(here: Vector3) -> float:
 		if off < best - 0.01:
 			best = off
 			at = i
-	if best > OFF_ROUTE:
+	if best > (OFF_SEA if afloat() else OFF_ROUTE):
 		return best
 	# at: oyuncunun yanındaki parça. Parçanın sonu ona parçanın kendisinden yakınsa o da geride kalmış sayılır
 	while at < points.size() - 2 and metres(here, points[at + 1]) < best + 1.0:
 		at += 1
 	points = points.slice(at)
 	points[0] = here
-	sea = sea - at if sea >= at else -1
+	wet = wet.slice(at)
+	sea = wet.find(1)
 	measure()
 	return best
 
@@ -163,19 +177,23 @@ func follow(here: Vector3) -> float:
 func measure() -> void:
 	left = 0.0
 	for i in points.size() - 1:
-		if i != sea:
+		if driven or not wet[i]:
 			left += metres(points[i], points[i + 1])
 
 
-## Rota çizilecek parçalar halinde: [[noktalar, denizde mi], ...]. Deniz parçası küreye oturan ara noktalarla gelir
+## Rota çizilecek parçalar halinde: [[noktalar, denizde mi], ...]. Uzun deniz parçası küreye oturan ara noktalarla gelir
 func strips() -> Array:
-	if sea < 0:
-		return [[points, false]] if points else []
-	var crossing := PackedVector3Array()
-	var steps := maxi(ceili(metres(points[sea], points[sea + 1]) / 20.0), 1)
-	for i in steps + 1:
-		crossing.append(points[sea].slerp(points[sea + 1], float(i) / steps))
-	return [[points.slice(0, sea + 1), false], [crossing, true], [points.slice(sea + 1), false]]
+	var list := []
+	for i in points.size() - 1:
+		var at_sea := wet[i] == 1
+		if list.is_empty() or list[-1][1] != at_sea:
+			list.append([PackedVector3Array([points[i]]), at_sea])
+		var line: PackedVector3Array = list[-1][0]
+		var steps := maxi(ceili(metres(points[i], points[i + 1]) / 20.0), 1) if at_sea else 1
+		for k in range(1, steps + 1):
+			line.append(points[i].slerp(points[i + 1], float(k) / steps) if k < steps else points[i + 1])
+		list[-1][0] = line
+	return list
 
 
 ## Harita iğnesi: sivri ucu at'te duran damla (iki harita da bunu çizer)

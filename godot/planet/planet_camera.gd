@@ -45,6 +45,8 @@ const RIDE_LEAD := 0.45 # bakılan nokta atın bu kadar saniye önünde
 const RIDE_SMOOTH := 1.8
 const RIDE_BACK := 0.05 # TPS'te at üstünde uzaklaşma (oran)
 const RIDE_HIGH := 0.85 # TPS'te bakılan noktanın yükselmesi (m)
+const SAIL_BACK := 0.6 # kayıkta TPS'te uzaklaşma (oran): 5,6 m'lik kayığın bütünü görünsün
+const SAIL_WIDE := 0.3 # kayıkta izometrik görüşün genişlemesi (oran): uzak denize de tıklanabilsin
 const RIDE_FOV := 8.0 # dörtnalda TPS görüş açısının açılması (derece)
 const TPS_BACK_OFF := 3.0 # duvar bitince geri açılma sıkılığı
 # Dövüş: ağır darbede görüntü bir an içeri atılır (punch), bitirici vuruşta kamera yaklaşıp alçalır (planet_combat.gd closeness)
@@ -76,6 +78,7 @@ var kick_speed := Vector2.ZERO
 var closing := 0.0 # bitirici vuruş yakınlığı (0..1, yumuşak)
 var look_up := 0.0 # TPS'te başını kaldırır (0..1): Ebediyet Kulesi'nin boyu görünsün (planet_tower.gd verir)
 var saddled := 0.0 # at üstünde mi (0..1, yumuşak)
+var boated := 0.0 # kayıkta mı (0..1, yumuşak)
 var rush := 0.0 # hızı (0..1: dörtnal)
 var tps_reach := TPS_DISTANCE # karaktere şimdiki uzaklık (duvar varsa kısalır)
 var ahead := Vector3.FORWARD # TPS'te bakış yönü (yüzeye teğet)
@@ -219,9 +222,16 @@ func face_ahead(way: Vector3) -> void:
 func update_ride(delta: float) -> void:
 	var ride: PlanetRide = target.get("ride") if target else null
 	var on := ride != null and ride.mounted()
+	var sail: PlanetSail = target.get("sail") if target else null # kayıkta da at üstündeki gibi: açılır, burnuna döner
+	var fast := ride.horse.speed if on else 0.0
+	var afloat := sail != null and (sail.driving() or sail.state == PlanetSail.ASHORE)
+	if afloat:
+		on = true
+		fast = sail.speed
 	var smooth := 1.0 - exp(-RIDE_SMOOTH * delta)
+	boated = lerpf(boated, 1.0 if afloat else 0.0, smooth)
 	saddled = lerpf(saddled, 1.0 if on else 0.0, smooth)
-	rush = lerpf(rush, clampf(ride.horse.speed / PlanetHorse.FULL_SPEED, 0.0, PlanetHorse.DASH_SPEED / PlanetHorse.FULL_SPEED) if on else 0.0, smooth) # deparda 1'i geçer: kamera daha da açılır
+	rush = lerpf(rush, clampf(fast / PlanetHorse.FULL_SPEED, 0.0, PlanetHorse.DASH_SPEED / PlanetHorse.FULL_SPEED) if on else 0.0, smooth) # deparda 1'i geçer: kamera daha da açılır
 
 
 func _process(delta: float) -> void:
@@ -266,7 +276,7 @@ func update_third_person(delta: float) -> void:
 		ahead = ahead.rotated(up, ahead.signed_angle_to(want, up) * (1.0 - exp(-TPS_FOLLOW_TURN * delta)))
 	fov = TPS_FOV + RIDE_FOV * rush - PUNCH_FOV * punched
 	var eye := focus + up * (TPS_LOOK_HEIGHT + RIDE_HIGH * saddled)
-	var distance := TPS_DISTANCE * (1.0 + RIDE_BACK * saddled) * (1.0 - CLOSE_TPS * closing) / zoom
+	var distance := TPS_DISTANCE * (1.0 + RIDE_BACK * saddled + SAIL_BACK * boated) * (1.0 - CLOSE_TPS * closing) / zoom
 	var free := free_distance(distance)
 	# Duvara hemen yaklaş (içine girmesin), duvar bitince yumuşakça açıl
 	tps_reach = free if free < tps_reach or delta == 0.0 else lerpf(tps_reach, free, 1.0 - exp(-TPS_BACK_OFF * delta))
@@ -325,6 +335,9 @@ func free_distance(wanted: float) -> float:
 func following_by_click() -> bool:
 	if target == null or not "walking" in target:
 		return false
+	var sail: PlanetSail = target.get("sail")
+	if sail and sail.aboard():
+		return sail.speed > 0.5 and sail.driving() and not (pressing and dragged) and not Input.is_physical_key_pressed(KEY_S) and not Input.is_physical_key_pressed(KEY_DOWN)
 	var ride: PlanetRide = target.get("ride")
 	if ride and ride.mounted():
 		return ride.horse.speed > 0.5 and not (pressing and dragged) and not Input.is_physical_key_pressed(KEY_S) and not Input.is_physical_key_pressed(KEY_DOWN)
@@ -343,7 +356,7 @@ func update_camera() -> void:
 	# Düz haritada kamera (+x, +y, +z) köşesindeydi ve -z'ye "ileri" diyorduk: ileri = north, geri = -north
 	global_position = focus + (right + up - north) * (OFFSET + farther)
 	look_at(focus, up)
-	size = VIEW_HEIGHT * (1.0 + RIDE_WIDE * rush) * (1.0 - PUNCH_ZOOM * punched) * (1.0 - CLOSE_ZOOM * closing) / zoom
+	size = VIEW_HEIGHT * (1.0 + RIDE_WIDE * rush + SAIL_WIDE * boated) * (1.0 - PUNCH_ZOOM * punched) * (1.0 - CLOSE_ZOOM * closing) / zoom
 	if trauma > 0:
 		var reach := SHAKE_REACH * trauma * trauma / zoom
 		global_position += (global_basis.x * randf_range(-1, 1) + global_basis.y * randf_range(-1, 1)) * reach
